@@ -1,0 +1,57 @@
+# SIMS-SE08201 — Student Information Management System
+
+Đồ án nhóm môn **APDP (Unit 20)**. ASP.NET Core MVC + EF Core, dựng theo cấu trúc
+Controller → Service → Repository → DbContext, DB và chức năng bám theo LMS ở ASM1.
+
+## Nhóm & phân công
+
+| Thành viên | Module | Nhánh |
+|---|---|---|
+| **ĐĂNG** | Nền tảng, đăng nhập, quản lý người dùng (Adapter) | `feat/dang-auth` |
+| **THẮNG** | Ngành / Môn / Lớp / Ghi danh | `feat/thang-enrollment` |
+| **HIẾU** | Bài tập / Nộp bài / Chấm điểm / Báo cáo (Strategy + Factory) | `feat/hieu-assignment` |
+| **NGỌC** | Điểm danh (Observer) + khung Test | `feat/ngoc-attendance` |
+
+Chi tiết công việc, quy ước code và Git xem trong [`docs/`](docs/) — **clone về đọc trước khi code**:
+- [Kế hoạch & cấu trúc](docs/01_KE_HOACH_VA_CAU_TRUC.md)
+- [Phân công 4 người](docs/02_PHAN_CONG_4_NGUOI.md)
+- [Quy ước code](docs/03_QUY_UOC_CODE.md)
+- [Quy ước Git & GitHub](docs/04_QUY_UOC_GIT_GITHUB.md) — có quy tắc **giải thích chi tiết việc mình làm** (mục 3.1)
+- [Nhật ký cá nhân](docs/nhat-ky/) — mỗi người ghi mình làm gì, làm thế nào
+
+## Cấu trúc
+
+```
+SIMS/                 web (ASP.NET Core MVC)
+  Controllers/        Login, Dashboard, Home, Users (Admin)
+  Services/           logic nghiệp vụ  (+ Interfaces/)
+  Repositories/       truy cập dữ liệu EF (+ Interfaces/)
+  Models/             ViewModel
+  SimsDB/             Entities / SimsDbContext / Seed
+  Views/
+SIMS.Tests/           xUnit (UserService...)
+```
+
+## Chạy local
+
+Cần .NET SDK (máy đang dùng net11.0). Tại thư mục gốc repo:
+
+```powershell
+dotnet run --project SIMS --urls http://localhost:5080
+```
+
+Mở http://localhost:5080. DB SQLite (`sims.db`) tự tạo + seed sẵn tài khoản mẫu
+(mật khẩu `123456`):
+
+| Email | Vai trò |
+|---|---|
+| admin@sims.edu | ADMIN |
+| teacher@sims.edu | TEACHER |
+| an@sims.edu (BH00001) | STUDENT |
+| binh@sims.edu (BH00002) | STUDENT |
+
+## Chạy test
+
+```powershell
+dotnet test
+```

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "SIMS",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "SIMS", "--urls", "http://localhost:5080"],
+      "port": 5080
+    }
+  ]
+}

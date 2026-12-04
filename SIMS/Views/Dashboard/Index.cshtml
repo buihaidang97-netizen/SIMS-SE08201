@@ -1,0 +1,29 @@
+@{
+    ViewData["Title"] = "Trang chủ";
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+}
+<h2>Xin chào, @User.Identity?.Name</h2>
+<p class="text-muted">Vai trò: <strong>@role</strong></p>
+
+<div class="row mt-4">
+    @if (role == Roles.Admin)
+    {
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Người dùng</h5>
+                    <p class="card-text">Quản lý tài khoản, phân vai trò.</p>
+                    <a class="btn btn-outline-primary btn-sm" asp-controller="Users" asp-action="Index">Mở</a>
+                </div>
+            </div>
+        </div>
+    }
+    else if (role == Roles.Teacher)
+    {
+        <p>Khu vực giảng viên: lớp học, bài tập, điểm danh (các nhóm khác phát triển).</p>
+    }
+    else
+    {
+        <p>Khu vực sinh viên: ghi danh lớp, nộp bài, xem điểm (các nhóm khác phát triển).</p>
+    }
+</div>
