@@ -13,6 +13,7 @@ Bộ tài liệu kế hoạch cho đồ án **Unit 20 – Applied Programming an
 | [`02_PHAN_CONG_4_NGUOI.md`](02_PHAN_CONG_4_NGUOI.md) | **Chia việc + chức năng cho từng người**: module, file phải tạo, pattern, test, phần báo cáo | **Cả 4 người** |
 | [`03_QUY_UOC_CODE.md`](03_QUY_UOC_CODE.md) | Quy ước đặt tên, quy tắc theo tầng, SOLID, 4 design pattern đặt ở đâu | **Cả 4 người** |
 | [`04_QUY_UOC_GIT_GITHUB.md`](04_QUY_UOC_GIT_GITHUB.md) | Luồng Git, đặt tên nhánh, commit, Pull Request, cặp review, **quy ước up GitHub cho từng người** | **Cả 4 người** |
+| [`05_HUONG_DAN_CHI_TIET.md`](05_HUONG_DAN_CHI_TIET.md) | **Spec đầy đủ + việc từng người**: toàn cảnh chức năng, kiến trúc MVC+3 tầng (có View), **việc chi tiết ĐĂNG/THẮNG/HIẾU/NGỌC**, cách dùng AI không lộ code AI, luồng Git (HIẾU merge) | **Cả 4 người** |
 
 ## Tóm tắt nhanh
 
