@@ -8,8 +8,8 @@ Controller → Service → Repository → DbContext, DB và chức năng bám th
 | Thành viên | Module | Nhánh |
 |---|---|---|
 | **ĐĂNG** | Nền tảng, đăng nhập, quản lý người dùng (Adapter) | `feat/dang-auth` |
-| **THẮNG** | Ngành / Môn / Lớp / Ghi danh | `feat/thang-enrollment` |
-| **HIẾU** | Bài tập / Nộp bài / Chấm điểm / Báo cáo (Strategy + Factory) | `feat/hieu-assignment` |
+| **THẮNG** | Bài tập / Nộp bài / Chấm điểm / Báo cáo (Strategy + Factory) | `feat/thang-assignment` |
+| **HIẾU** | Ngành / Môn / Lớp / Ghi danh + **bấm Merge PR** | `feat/hieu-enrollment` |
 | **NGỌC** | Điểm danh (Observer) + khung Test | `feat/ngoc-attendance` |
 
 Chi tiết công việc, quy ước code và Git xem trong [`docs/`](docs/) — **clone về đọc trước khi code**:
@@ -40,8 +40,7 @@ Cần .NET SDK (máy đang dùng net11.0). Tại thư mục gốc repo:
 dotnet run --project SIMS --urls http://localhost:5080
 ```
 
-Mở http://localhost:5080. DB SQLite (`sims.db`) tự tạo + seed sẵn tài khoản mẫu
-(mật khẩu `123456`):
+Mở http://localhost:5080. Cần **SQL Server LocalDB** (cài kèm Visual Studio); lần đầu chạy, `DbSeeder` tự tạo database `SIMS` + nạp dữ liệu mẫu **15 bản mỗi bảng**. Tài khoản đăng nhập mẫu (mật khẩu `123456`):
 
 | Email | Vai trò |
 |---|---|

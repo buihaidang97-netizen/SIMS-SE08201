@@ -59,7 +59,7 @@ Chia theo **lát cắt chức năng**: mỗi người làm **trọn gói** từ 
 - Controller: `Admin/MajorController`, `Admin/SubjectController`, `Admin/ClassController`, `Student/EnrollmentController`.
 - View: danh sách/tạo/sửa Major–Subject–Class; trang sinh viên đăng ký lớp.
 
-**Trọng tâm nghiệp vụ (đây là phần "lõi" P5):** `EnrollmentService.Enroll(student, class)` áp **6 quy tắc** (bê từ prototype ASM1):
+**Trọng tâm nghiệp vụ (phần "lõi" P5):** hàm ghi danh trong `EnrollmentService` (tên tự đặt) áp **6 quy tắc** (bê từ prototype ASM1):
 1. sinh viên đang active; 2. ngành khớp; 3. đủ điều kiện tiên quyết; 4. lớp còn chỗ (Capacity); 5. không đăng ký trùng; 6. không vượt giới hạn tín chỉ.
 
 **Test (P7):** 1 case thành công + 6 case từng quy tắc bị từ chối (giống 7 test ASM1).
@@ -80,7 +80,7 @@ Chia theo **lát cắt chức năng**: mỗi người làm **trọn gói** từ 
 - Pattern: `Patterns/Observer/` – `IAssignmentObserver` + `AssignmentPublisher`, `StudentNotifier`, `DeadlineReminderScheduler` (khi tạo bài tập → thông báo).
 
 **Trách nhiệm chung cả nhóm – Test (P6/P7/M4):**
-- Dựng **khung `SIMS.Tests`** (xUnit): thư mục `Unit/`, `Integration/`, file helper tạo `DbContext` InMemory/SQLite cho test.
+- Dựng **khung `SIMS.Tests`** (xUnit): thư mục `Unit/`, `Integration/`, file helper tạo `DbContext` (EF Core InMemory) cho test.
 - Viết **hướng dẫn chạy test** (`dotnet test`) để mọi người theo.
 - Chủ trì phần báo cáo **P6** (so sánh unit vs integration vs end-to-end), **M4** (công cụ test tự viết vs của hãng – xUnit), **D2** (lợi/hại từng hình thức, lấy ví dụ test thật của cả nhóm).
 

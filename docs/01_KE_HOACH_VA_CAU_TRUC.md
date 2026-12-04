@@ -96,7 +96,7 @@ SIMS.sln
 │
 └─ SIMS.Tests/                        ← Test project (xUnit)                     (khung: NGỌC)
    ├─ Unit/                           ← mỗi người viết test cho Service của mình
-   ├─ Integration/                    ← test Repository + DbContext (InMemory/SQLite)
+   ├─ Integration/                    ← test Repository + DbContext (EF Core InMemory)
    └─ SIMS.Tests.csproj
 ```
 
@@ -126,12 +126,7 @@ Mặc định **SQL Server LocalDB** (giống hệt thầy):
 - `Program.cs`: `options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))`
 - Package: `Microsoft.EntityFrameworkCore.SqlServer`
 - Cần cài **SQL Server Express/LocalDB** (có sẵn khi cài Visual Studio).
-- Project dùng `EnsureCreated()` (không migration): chạy app lần đầu là `DbSeeder` tự tạo database `SIMS`. Đổi entity/cột → xoá database `SIMS` rồi chạy lại.
-
-### Chạy nhanh bằng SQLite (khi máy chưa có LocalDB)
-- Package: `Microsoft.EntityFrameworkCore.Sqlite`
-- `Program.cs`: `options.UseSqlite("Data Source=sims.db")`
-- Hợp cho test nhanh; khi nộp bài thì dùng SQL Server cho giống thầy.
+- Project dùng `EnsureCreated()` (không migration): chạy app lần đầu là `DbSeeder` tự tạo database `SIMS` + nạp dữ liệu mẫu 15 bản/bảng. Đổi entity/cột → xoá database `SIMS` rồi chạy lại.
 
 > Tầng Repository không đổi khi đổi DB → đây chính là minh chứng **DIP** để viết vào M3.
 

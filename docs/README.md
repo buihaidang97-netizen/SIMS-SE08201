@@ -19,7 +19,7 @@ Bộ tài liệu kế hoạch cho đồ án **Unit 20 – Applied Programming an
 
 - **Công nghệ:** ASP.NET Core MVC (.NET 8), Entity Framework Core, Razor Views, xUnit (test).
 - **Kiến trúc:** `Controller → Service (+Interface) → Repository (+Interface) → DbContext → Entities` + Dependency Injection trong `Program.cs`.
-- **Database:** **SQL Server LocalDB** (giống hệt thầy; cài kèm Visual Studio) – có cách chạy nhanh bằng **SQLite** khi máy chưa có LocalDB ở [`01`](01_KE_HOACH_VA_CAU_TRUC.md#database).
+- **Database:** **SQL Server LocalDB** (giống hệt thầy; cài kèm Visual Studio). `DbSeeder` tự tạo DB + nạp **dữ liệu mẫu 15 bản/bảng** khi chạy app lần đầu – xem [`01`](01_KE_HOACH_VA_CAU_TRUC.md#database).
 - **Nhóm:** 4 người, chia theo **lát cắt chức năng** (mỗi người làm trọn Controller→Service→Repository→View→Test cho module của mình), dùng chung phần nền.
 - **Repo:** 1 repo GitHub chung, nhánh `main` được bảo vệ, mọi thay đổi vào `main` qua **Pull Request có review**.
 

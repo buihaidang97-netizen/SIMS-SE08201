@@ -37,7 +37,7 @@ git clone https://github.com/buihaidang97-netizen/SIMS-SE08201.git
 cd SIMS-SE08201
 dotnet run --project SIMS
 ```
-Dự án dùng **SQL Server LocalDB** (cài kèm Visual Studio; nếu chưa có thì tải *SQL Server Express LocalDB*). Mở địa chỉ `Now listening on: http://localhost:xxxx`. Lần đầu chạy, `Program.cs` gọi `DbSeeder.Seed(...)` tạo database `SIMS` trong LocalDB + 4 tài khoản mẫu (mật khẩu `123456`): `admin@sims.edu` (ADMIN), `teacher@sims.edu` (TEACHER), `an@sims.edu` / `binh@sims.edu` (STUDENT).
+Dự án dùng **SQL Server LocalDB** (cài kèm Visual Studio; nếu chưa có thì tải *SQL Server Express LocalDB*). Mở địa chỉ `Now listening on: http://localhost:xxxx`. Lần đầu chạy, `Program.cs` gọi `DbSeeder.Seed(...)` tạo database `SIMS` trong LocalDB + nạp **dữ liệu mẫu 15 bản mỗi bảng** (ngành, môn, lớp, buổi học, ghi danh, bài tập, nộp bài, điểm danh). Tài khoản đăng nhập mẫu (mật khẩu `123456`): `admin@sims.edu` (ADMIN), `teacher@sims.edu` (TEACHER), `an@sims.edu` / `binh@sims.edu` (STUDENT).
 
 > Thêm/sửa entity xong mà DB báo thiếu bảng/cột → **tắt app, xoá database `SIMS` rồi chạy lại** (project dùng `EnsureCreated()`, không migration — xem [mục G](#g-lỗi-hay-gặp)).
 
@@ -105,109 +105,70 @@ Mỗi method nghiệp vụ trong Service có 1–2 dòng `///` nói *làm gì + 
 
 ## D. Việc chi tiết từng người
 
-> Mỗi phần dưới đây đủ chi tiết để **đưa cho AI đọc là hiểu và code được**. Field/entity là gợi ý chuẩn — thêm bớt hợp lý khi cần.
+> **Khung dữ liệu đã dựng sẵn:** toàn bộ **entity + `SimsDbContext` + dữ liệu mẫu 15 bản/bảng** đã có trong repo (`SIMS/SimsDB/`). Mỗi người **không tạo lại entity** — chỉ viết **Repository → Service → Controller → View + test** cho phần của mình.
+>
+> **Không quy định sẵn hàm.** Phần dưới chỉ nêu *yêu cầu nghiệp vụ* và *file/tầng* cần làm. **Tên hàm mỗi người tự đặt** theo quy ước ở [`03` mục 1](03_QUY_UOC_CODE.md); **luồng đi của file** theo [mục C](#c-quy-trình-code-1-module) và khuôn 3 tầng ở [`03` mục 2](03_QUY_UOC_CODE.md).
 
 ### D.1. ĐĂNG — Nền tảng, Xác thực & Vai trò (Lead, nghiệm thu cuối)
 
-**Dựng khung trước (đã xong phần lớn):** solution `SIMS.sln`, project `SIMS` + `SIMS.Tests`, `SimsDbContext` + `User`, `Program.cs` (DI + pipeline + route `Login/Index`), `appsettings.json`, `.gitignore`, `Views/Shared/_Layout.cshtml` + `_ViewImports` + `_ViewStart`.
+**Đã dựng khung:** solution, `SimsDbContext` + toàn bộ entity, `DbSeeder` (15 bản/bảng), `Program.cs` (DI + pipeline + route `Login/Index`), `appsettings.json`, `.gitignore`, Layout.
 
-**Module sở hữu:**
-- Entity: `User` (`UserId, StudentCode, MajorId, Role, Email, HashPassword, FullName, DateOfBirth, Gender, Address, Phone, Avatar, CreatedAt`) — đã có. Class `Roles` (`ADMIN/TEACHER/STUDENT`).
-- Service/Repo: `IUserService`/`UserService`, `IUserRepository`/`UserRepository` — đăng nhập (BCrypt), CRUD user.
-- Controller: `LoginController` (đăng nhập/đăng xuất), `Admin/UserController` (CRUD user + gán vai trò), `DashboardController`, `HomeController`.
-- View: Login, Admin/User (danh sách/tạo/sửa), Dashboard, Shared.
-- Phân quyền: `[Authorize(Roles = Roles.Admin)]`… ; `Program.cs` set `LoginPath=/Login`, `AccessDeniedPath=/Login/Denied`.
-- **M3:** `Patterns/Adapter/` — ghi chú Repository chính là Adapter bọc `DbContext`.
+**Phần việc:**
+- Entity: `User` + class `Roles` (`ADMIN/TEACHER/STUDENT`) — đã có.
+- Service/Repo: đăng nhập (so khớp mật khẩu bằng **BCrypt**), CRUD user, gán vai trò.
+- Controller/View: `LoginController` (đăng nhập/đăng xuất), `Admin/UserController` (CRUD user + vai trò), `DashboardController`, `HomeController`.
+- Phân quyền `[Authorize(Roles = ...)]`; `Program.cs` set `LoginPath=/Login`, `AccessDeniedPath=/Login/Denied`.
+- **M3:** `Patterns/Adapter/` — ghi chú Repository là Adapter bọc `DbContext`.
 
-**Logic chính (BCrypt):**
-```csharp
-public async Task<User?> LoginAsync(string email, string password)
-{
-    var user = await _users.GetByEmailAsync(email);
-    if (user == null) return null;
-    return BCrypt.Net.BCrypt.Verify(password, user.HashPassword) ? user : null;
-}
-```
+**Yêu cầu nghiệp vụ:** sai email hoặc mật khẩu → báo lỗi, không cho vào; mật khẩu lưu dạng băm BCrypt.
 **Test (P7):** đăng nhập đúng/sai mật khẩu; tạo user trùng email bị chặn; Student không vào được trang Admin.
 **Báo cáo:** kiến trúc tổng thể + SOLID tổng quan (M3) + mục Adapter.
 **Việc tích hợp:** giữ `main` sạch; **nghiệm thu** chức năng trước khi HIẾU merge.
 
 ### D.2. THẮNG — Bài tập, Chấm điểm, Báo cáo
 
-**Entity cần tạo:**
-```csharp
-class Assignment { int AssignmentId; int ClassId; string Title; string Type; int MaxScore; DateTime Deadline; } // Type: "Essay" | "Quiz"
-class Submission { int SubmissionId; int AssignmentId; int UserId; string Content; DateTime SubmittedAt; int? Score; }
-```
-**Service/Repo:** `IAssignmentService`/`AssignmentService` (+repo), `IGradingService`/`GradingService`, `IReportService`/`ReportService`.
-**Controller:** `Teacher/AssignmentController`, `Teacher/GradingController`, `Student/SubmissionController`, `Admin/ReportController`.
-**View:** tạo bài tập, nộp bài, chấm điểm, trang xuất báo cáo.
+**Entity liên quan (đã có):** `Assignment` (ClassId, Title, Type "Essay"/"Quiz", MaxScore, Deadline), `Submission` (AssignmentId, UserId, Content, SubmittedAt, Score).
+**Tầng/file cần làm:** Service/Repo cho bài tập + chấm điểm + báo cáo; Controller `Teacher/AssignmentController`, `Teacher/GradingController`, `Student/SubmissionController`, `Admin/ReportController`; View tạo bài tập, nộp bài, chấm điểm, xuất báo cáo.
 
-**Pattern (M3):**
-- **Strategy** `Patterns/Strategy/`: `IAssignmentGrader` + `EssayGrader`, `QuizGrader`; `GradingService` chọn grader theo `Assignment.Type`.
-  ```csharp
-  public interface IAssignmentGrader { int Grade(Submission s, Assignment a); }
-  // GradingService: Type=="Quiz" -> QuizGrader, "Essay" -> EssayGrader
-  ```
-- **Factory** `Patterns/Factory/`: `IReportExporter` + `CsvReportExporter`, `PdfReportExporter`; `ReportExporterFactory.Create(format)` (format lạ → `NotSupportedException`).
+**Yêu cầu nghiệp vụ:**
+- Giáo viên ra bài tập cho lớp; sinh viên nộp bài.
+- **Chấm điểm theo loại bài** — pattern **Strategy** (`Patterns/Strategy/`): mỗi loại ("Essay", "Quiz") là một cách chấm riêng; chọn cách chấm theo `Assignment.Type`.
+- **Xuất báo cáo** CSV/PDF — pattern **Factory** (`Patterns/Factory/`): chọn bộ xuất theo định dạng; định dạng lạ → ném `NotSupportedException`.
 
-**Test (P7):** chọn đúng grader theo loại bài; quiz 0 câu hỏi ném lỗi; factory trả đúng exporter; format lạ ném `NotSupportedException`.
+**Test (P7):** chọn đúng cách chấm theo loại bài; quiz 0 câu hỏi báo lỗi; factory trả đúng bộ xuất; định dạng lạ ném lỗi.
 **Báo cáo:** OCP qua Strategy & Factory; ví dụ test cho D2.
 
 ### D.3. HIẾU — Đào tạo & Ghi danh (phần lõi P5, + **người merge PR**)
 
-**Entity cần tạo:**
-```csharp
-class Major        { int MajorId; string Code; string Name; }
-class Subject      { int SubjectId; string Code; string Name; int Credits; int? PrerequisiteId; }
-class ClassRoom    { int ClassId; int SubjectId; string Code; int Capacity; string Semester; int? TeacherId; }
-class Enrollment   { int EnrollmentId; int UserId; int ClassId; DateTime EnrolledAt; string Status; }
-```
-(Có thể thêm `MajorSubject`, `ClassSession` nếu cần cho tiên quyết/điểm danh — bàn với NGỌC về `ClassSession`.)
+**Entity liên quan (đã có):** `Major`, `Subject` (có `MajorId`, `PrerequisiteId`, `Credits`), `ClassRoom` (SubjectId, Capacity, Semester, TeacherId), `ClassSession`, `Enrollment` (UserId, ClassId, Status).
+**Tầng/file cần làm:** Service/Repo cho Major/Subject/Class và cho ghi danh; Controller `Admin/MajorController`, `Admin/SubjectController`, `Admin/ClassController`, `Student/EnrollmentController`; View quản lý Major–Subject–Class + trang sinh viên đăng ký lớp.
 
-**Service/Repo:** `IClassService`/`ClassService` (+repo) cho Major/Subject/Class; `IEnrollmentService`/`EnrollmentService` (+repo) cho ghi danh.
-**Controller:** `Admin/MajorController`, `Admin/SubjectController`, `Admin/ClassController`, `Student/EnrollmentController`.
-**View:** danh sách/tạo/sửa Major–Subject–Class; trang sinh viên chọn & đăng ký lớp.
+**Yêu cầu nghiệp vụ lõi (P5) — ghi danh phải áp đủ 6 quy tắc:**
+1. Sinh viên đang active (Role STUDENT).
+2. Ngành khớp (Subject thuộc Major của sinh viên).
+3. Đủ môn tiên quyết (`Subject.PrerequisiteId`).
+4. Lớp còn chỗ (số đã ghi danh < `ClassRoom.Capacity`).
+5. Không đăng ký trùng (chưa có Enrollment cùng UserId + ClassId).
+6. Không vượt giới hạn tín chỉ kỳ (tổng `Credits` ≤ 24).
 
-**Logic lõi — `EnrollmentService.EnrollAsync` áp 6 quy tắc (khung để điền):**
-```csharp
-/// Ghi danh sinh viên vào lớp. Trả về kết quả kèm lý do nếu bị từ chối.
-public async Task<EnrollmentResult> EnrollAsync(int studentId, int classId)
-{
-    // 1. Sinh viên đang active (Role == STUDENT, còn hiệu lực)
-    // 2. Ngành khớp (Subject thuộc Major của sinh viên)
-    // 3. Đủ điều kiện tiên quyết (đã qua Subject.PrerequisiteId)
-    // 4. Lớp còn chỗ (số đã ghi danh < ClassRoom.Capacity)
-    // 5. Không đăng ký trùng (chưa có Enrollment cùng UserId + ClassId)
-    // 6. Không vượt giới hạn tín chỉ (tổng Credits kỳ này <= 24)
-    // → nếu qua hết: tạo Enrollment, trả Success
-}
-```
-Dùng enum `EnrollmentResult { Success, NotActive, MajorMismatch, PrerequisiteMissing, ClassFull, Duplicated, CreditExceeded }`.
+Qua hết 6 quy tắc → tạo `Enrollment`; nếu trượt → trả về **lý do bị từ chối** (nên dùng enum kết quả). Tên hàm/enum tự đặt theo quy ước.
 **Test (P7):** 1 case thành công + 6 case từng quy tắc bị từ chối.
 **Báo cáo:** SRP & OCP qua module ghi danh; ví dụ unit test cho D2.
-**Việc tích hợp (MỚI):** **HIẾU là người bấm Merge** các PR đã được review Approve vào `main` (chọn *Squash and merge*), rồi xoá nhánh. ĐĂNG nghiệm thu trước khi HIẾU merge. Xem [mục F](#f-luồng-git--merge).
+**Việc tích hợp:** **HIẾU là người bấm Merge** PR đã review Approve + ĐĂNG nghiệm thu vào `main` (*Squash and merge*), rồi xoá nhánh. Không tự merge PR của mình. Xem [mục F](#f-luồng-git--merge).
 
 ### D.4. NGỌC — Điểm danh, Thông báo & Trưởng mảng Test
 
-**Entity cần tạo:**
-```csharp
-class Attendance { int AttendanceId; int ClassId; int UserId; DateTime Date; string Status; } // Status: "P" | "A" | "L"
-```
-(Nếu dùng `ClassSession`: `Attendance` trỏ `SessionId` thay cho `ClassId + Date` — thống nhất với THẮNG.)
-**Service/Repo:** `IAttendanceService`/`AttendanceService` (+repo).
-**Controller:** `Teacher/AttendanceController`. **View:** điểm danh theo buổi học (danh sách SV, chọn P/A/L).
+**Entity liên quan (đã có):** `Attendance` (ClassSessionId, UserId, Status "P"/"A"/"L"), `ClassSession`.
+**Tầng/file cần làm:** Service/Repo cho điểm danh; Controller `Teacher/AttendanceController`; View điểm danh theo buổi học (danh sách SV, chọn P/A/L).
 
-**Pattern (M3) — Observer** `Patterns/Observer/`: khi tạo Assignment → thông báo.
-```csharp
-public interface IAssignmentObserver { void OnAssignmentCreated(Assignment a); }
-// AssignmentPublisher giữ danh sách observer, gọi hết khi có bài mới:
-//   StudentNotifier (báo sinh viên), DeadlineReminderScheduler (đặt nhắc hạn nộp)
-```
+**Yêu cầu nghiệp vụ:**
+- Ghi điểm danh theo buổi học (`ClassSession`), mỗi sinh viên một trạng thái P/A/L.
+- **Thông báo** — pattern **Observer** (`Patterns/Observer/`): khi tạo bài tập mới → gọi hết các bên đăng ký (báo sinh viên, đặt nhắc hạn nộp).
+
 **Khung test chung (P6/P7/M4 — NGỌC chủ trì):**
-- Dựng `SIMS.Tests` (xUnit): thư mục `Unit/`, `Integration/`, helper tạo `DbContext` InMemory/SQLite cho test.
+- Dựng `SIMS.Tests` (xUnit): thư mục `Unit/`, `Integration/`, helper tạo `DbContext` (EF Core InMemory) cho test.
 - Viết hướng dẫn `dotnet test` cho cả nhóm.
-**Test riêng:** điểm danh ghi đúng P/A/L; Observer gọi đủ mọi subscriber khi publish.
+**Test riêng:** điểm danh ghi đúng P/A/L; Observer gọi đủ mọi bên đăng ký khi publish.
 **Báo cáo:** P6 (unit vs integration vs end-to-end), M4 (test tự viết vs xUnit), D2.
 
 ---

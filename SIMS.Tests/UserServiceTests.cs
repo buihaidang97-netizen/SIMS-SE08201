@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using SIMS.Repositories;
 using SIMS.Services;
@@ -10,16 +9,13 @@ namespace SIMS.Tests;
 
 public class UserServiceTests : IDisposable
 {
-    private readonly SqliteConnection _connection;
     private readonly SimsDbContext _db;
     private readonly UserService _service;
 
     public UserServiceTests()
     {
-        _connection = new SqliteConnection("DataSource=:memory:");
-        _connection.Open();
         _db = new SimsDbContext(new DbContextOptionsBuilder<SimsDbContext>()
-            .UseSqlite(_connection).Options);
+            .UseInMemoryDatabase($"sims-test-{Guid.NewGuid()}").Options);
         _db.Database.EnsureCreated();
         _service = new UserService(new UserRepository(_db));
     }
@@ -68,9 +64,5 @@ public class UserServiceTests : IDisposable
         Assert.True(BCrypt.Net.BCrypt.Verify("secret123", stored.HashPassword));
     }
 
-    public void Dispose()
-    {
-        _db.Dispose();
-        _connection.Dispose();
-    }
+    public void Dispose() => _db.Dispose();
 }

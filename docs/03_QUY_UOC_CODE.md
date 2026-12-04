@@ -38,32 +38,29 @@ Mục tiêu: cả 4 người viết ra code **nhìn như của một người**,
 **Entity vs ViewModel**
 - Entity chỉ để map DB. Đẩy ra View bằng **ViewModel/DTO** (trong `Models/`), không ném thẳng entity có mật khẩu ra View.
 
-### Mẫu chuẩn (copy làm khuôn)
+### Khuôn 3 tầng (copy cấu trúc — tên hàm tự đặt)
 ```csharp
-// Interfaces/IEnrollmentService.cs
+// Interfaces/IXxxService.cs
 namespace SIMS.Interfaces;
-public interface IEnrollmentService
+public interface IXxxService
 {
-    Task<EnrollmentResult> EnrollAsync(int studentId, int classId);
+    // khai báo hàm nghiệp vụ của bạn (tên tự đặt theo mục 1)
 }
 
-// Services/EnrollmentService.cs
+// Services/XxxService.cs
 namespace SIMS.Services;
-public class EnrollmentService : IEnrollmentService
+public class XxxService : IXxxService
 {
-    private readonly IEnrollmentRepository _repo;
-    public EnrollmentService(IEnrollmentRepository repo) => _repo = repo;
+    private readonly IXxxRepository _repo;
+    public XxxService(IXxxRepository repo) => _repo = repo;
 
-    public async Task<EnrollmentResult> EnrollAsync(int studentId, int classId)
-    {
-        // ... 6 quy tắc nghiệp vụ ở đây ...
-    }
+    // ... logic nghiệp vụ của bạn ...
 }
 ```
 Đăng ký DI trong `Program.cs` (mỗi người thêm dòng của mình):
 ```csharp
-builder.Services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
-builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
+builder.Services.AddScoped<IXxxRepository, XxxRepository>();
+builder.Services.AddScoped<IXxxService, XxxService>();
 ```
 
 ## 3. SOLID – áp ở đâu (phục vụ M3)
@@ -72,7 +69,7 @@ builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 |---|---|
 | **SRP** | Mỗi tầng 1 việc: Controller ≠ Service ≠ Repository |
 | **OCP** | Thêm loại chấm điểm / định dạng báo cáo = thêm class mới (Strategy/Factory), không sửa code cũ |
-| **LSP** | Mọi Repository cài cùng Interface phải hành xử như nhau (CSV/SQLite/SQL Server thay được) |
+| **LSP** | Mọi Repository cài cùng Interface phải hành xử như nhau (đổi SQL Server ↔ InMemory vẫn chạy) |
 | **ISP** | Interface nhỏ, tách riêng theo nhu cầu (vd đọc vs ghi) |
 | **DIP** | Service phụ thuộc Interface, bản cài cụ thể được bơm qua DI trong `Program.cs` |
 
@@ -80,15 +77,15 @@ builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 
 | Pattern | Nhóm | Vị trí | Chủ |
 |---|---|---|---|
-| **Factory** | Creational | `Patterns/Factory/` – chọn `IReportExporter` theo format | HIẾU |
+| **Factory** | Creational | `Patterns/Factory/` – chọn `IReportExporter` theo format | THẮNG |
 | **Adapter** | Structural | `Repositories/` – bọc `DbContext` sau Interface | ĐĂNG |
-| **Strategy** | Behavioural | `Patterns/Strategy/` – chọn `IAssignmentGrader` lúc chạy | HIẾU |
+| **Strategy** | Behavioural | `Patterns/Strategy/` – chọn `IAssignmentGrader` lúc chạy | THẮNG |
 | **Observer** | Behavioural | `Patterns/Observer/` – publish bài tập → nhiều subscriber | NGỌC |
 
 ## 5. Comment & format
 
 - Comment giải thích **tại sao**, không mô tả lại code hiển nhiên.
-- Mỗi **method nghiệp vụ** trong Service (vd `EnrollAsync`, `GradeAsync`) có 1–2 dòng `///` nói *hàm làm gì* và *quy tắc chính*, để người review và thầy hiểu nhanh mà không phải đọc hết thân hàm.
+- Mỗi **method nghiệp vụ** trong Service (hàm bạn tự đặt tên) có 1–2 dòng `///` nói *hàm làm gì* và *quy tắc chính*, để người review và thầy hiểu nhanh mà không phải đọc hết thân hàm.
 - Format bằng tính năng mặc định của Visual Studio (`Ctrl+K, Ctrl+D`) trước khi commit.
 - Tiếng Anh cho tên định danh; comment có thể tiếng Việt.
 - Việc *giải thích mình làm gì / sửa gì* bằng commit body, mô tả PR và nhật ký cá nhân là **bắt buộc** – xem [`04_QUY_UOC_GIT_GITHUB.md`](04_QUY_UOC_GIT_GITHUB.md) mục 3.1.
