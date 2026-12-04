@@ -1,29 +1,53 @@
+@using System.Security.Claims
 @{
-    ViewData["Title"] = "Trang chủ";
-    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+    ViewData["Title"] = "Tổng quan";
+    var role = User.FindFirst(ClaimTypes.Role)?.Value;
 }
-<h2>Xin chào, @User.Identity?.Name</h2>
-<p class="text-muted">Vai trò: <strong>@role</strong></p>
+<div class="hero-v p-6 md:p-8 text-white">
+    <p class="text-sm text-white/80">Xin chào,</p>
+    <h2 class="mt-1 text-2xl md:text-3xl font-bold">@User.Identity?.Name</h2>
+    <p class="mt-2 text-sm text-white/80">Chào mừng quay lại hệ thống quản lý thông tin sinh viên SIMS.</p>
+</div>
 
-<div class="row mt-4">
+<div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
     @if (role == Roles.Admin)
     {
-        <div class="col-md-4 mb-3">
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">Người dùng</h5>
-                    <p class="card-text">Quản lý tài khoản, phân vai trò.</p>
-                    <a class="btn btn-outline-primary btn-sm" asp-controller="Users" asp-action="Index">Mở</a>
-                </div>
-            </div>
+        <a asp-controller="Users" asp-action="Index" class="card-v card-lift p-5 block">
+            <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <i data-lucide="users" class="w-5 h-5"></i>
+            </span>
+            <h3 class="mt-3 font-semibold text-slate-900">Người dùng</h3>
+            <p class="mt-1 text-sm text-slate-500">Quản lý tài khoản, phân vai trò Quản trị / Giảng viên / Sinh viên.</p>
+            <span class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-emerald-600">Mở <i data-lucide="arrow-right" class="w-4 h-4"></i></span>
+        </a>
+
+        <div class="card-v p-5 opacity-70">
+            <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400"><i data-lucide="graduation-cap" class="w-5 h-5"></i></span>
+            <h3 class="mt-3 font-semibold text-slate-900">Lớp &amp; Môn học</h3>
+            <p class="mt-1 text-sm text-slate-500">Chuyên ngành, môn học, lớp học — nhóm THẮNG đang phát triển.</p>
+        </div>
+        <div class="card-v p-5 opacity-70">
+            <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400"><i data-lucide="file-pen-line" class="w-5 h-5"></i></span>
+            <h3 class="mt-3 font-semibold text-slate-900">Bài tập &amp; Điểm danh</h3>
+            <p class="mt-1 text-sm text-slate-500">Chấm điểm, báo cáo, điểm danh — nhóm HIẾU &amp; NGỌC đang phát triển.</p>
         </div>
     }
     else if (role == Roles.Teacher)
     {
-        <p>Khu vực giảng viên: lớp học, bài tập, điểm danh (các nhóm khác phát triển).</p>
+        <div class="card-v p-5 sm:col-span-2 lg:col-span-3">
+            <h3 class="font-semibold text-slate-900">Khu vực giảng viên</h3>
+            <p class="mt-1 text-sm text-slate-500">Lớp phụ trách, bài tập, điểm danh sẽ xuất hiện ở đây khi các nhóm hoàn thành.</p>
+        </div>
     }
     else
     {
-        <p>Khu vực sinh viên: ghi danh lớp, nộp bài, xem điểm (các nhóm khác phát triển).</p>
+        <div class="card-v p-5 sm:col-span-2 lg:col-span-3">
+            <h3 class="font-semibold text-slate-900">Khu vực sinh viên</h3>
+            <p class="mt-1 text-sm text-slate-500">Ghi danh lớp, nộp bài, xem điểm sẽ xuất hiện ở đây khi các nhóm hoàn thành.</p>
+        </div>
     }
 </div>
+
+@section Scripts {
+    <script>if (window.lucide) lucide.createIcons();</script>
+}

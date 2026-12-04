@@ -2,38 +2,52 @@
 @{
     ViewData["Title"] = "Thêm người dùng";
 }
-<h2>Thêm người dùng</h2>
+<a asp-action="Index" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800 mb-4">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i> Danh sách người dùng
+</a>
 
-<form asp-action="Create" method="post" style="max-width: 520px;">
-    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
-    <div class="mb-3">
-        <label asp-for="FullName" class="form-label">Họ tên</label>
-        <input asp-for="FullName" class="form-control" />
-        <span asp-validation-for="FullName" class="text-danger small"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="Email" class="form-label">Email</label>
-        <input asp-for="Email" class="form-control" />
-        <span asp-validation-for="Email" class="text-danger small"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="Role" class="form-label">Vai trò</label>
-        <select asp-for="Role" class="form-select">
-            @foreach (var r in Roles.All)
-            {
-                <option value="@r">@r</option>
-            }
-        </select>
-    </div>
-    <div class="mb-3">
-        <label asp-for="StudentCode" class="form-label">Mã sinh viên</label>
-        <input asp-for="StudentCode" class="form-control" />
-    </div>
-    <div class="mb-3">
-        <label asp-for="Password" class="form-label">Mật khẩu</label>
-        <input asp-for="Password" class="form-control" />
-        <span asp-validation-for="Password" class="text-danger small"></span>
-    </div>
-    <button type="submit" class="btn btn-primary">Lưu</button>
-    <a class="btn btn-link" asp-action="Index">Hủy</a>
-</form>
+<div class="card-v p-6 max-w-xl">
+    <h2 class="text-lg font-bold text-slate-900 mb-5">Thêm người dùng</h2>
+
+    <form asp-action="Create" method="post" class="space-y-4">
+        <div asp-validation-summary="ModelOnly" class="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 empty:hidden"></div>
+
+        <div>
+            <label asp-for="FullName" class="block text-xs font-medium text-slate-600 mb-1.5">Họ tên</label>
+            <input asp-for="FullName" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+            <span asp-validation-for="FullName" class="text-rose-600 text-xs"></span>
+        </div>
+        <div>
+            <label asp-for="Email" class="block text-xs font-medium text-slate-600 mb-1.5">Email</label>
+            <input asp-for="Email" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+            <span asp-validation-for="Email" class="text-rose-600 text-xs"></span>
+        </div>
+        <div>
+            <label asp-for="Role" class="block text-xs font-medium text-slate-600 mb-1.5">Vai trò</label>
+            <select asp-for="Role" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100">
+                @foreach (var r in Roles.All)
+                {
+                    <option value="@r">@r</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label asp-for="StudentCode" class="block text-xs font-medium text-slate-600 mb-1.5">Mã sinh viên <span class="text-slate-400">(nếu là sinh viên)</span></label>
+            <input asp-for="StudentCode" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+        </div>
+        <div>
+            <label asp-for="Password" class="block text-xs font-medium text-slate-600 mb-1.5">Mật khẩu</label>
+            <input asp-for="Password" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+            <span asp-validation-for="Password" class="text-rose-600 text-xs"></span>
+        </div>
+
+        <div class="flex items-center gap-2 pt-2">
+            <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors">Lưu</button>
+            <a asp-action="Index" class="rounded-xl px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100 transition-colors">Hủy</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>if (window.lucide) lucide.createIcons();</script>
+}

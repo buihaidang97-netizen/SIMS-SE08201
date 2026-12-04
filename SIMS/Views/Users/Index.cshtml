@@ -1,34 +1,57 @@
 @model List<User>
 @{
     ViewData["Title"] = "Quản lý người dùng";
+    string RoleBadge(string r) => r switch
+    {
+        Roles.Admin => "bg-rose-50 text-rose-600 border-rose-200",
+        Roles.Teacher => "bg-amber-50 text-amber-600 border-amber-200",
+        _ => "bg-emerald-50 text-emerald-600 border-emerald-200"
+    };
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Người dùng</h2>
-    <a class="btn btn-primary" asp-action="Create">Thêm người dùng</a>
+<div class="flex items-center justify-between gap-3 mb-5">
+    <div>
+        <h2 class="text-lg font-bold text-slate-900">Người dùng</h2>
+        <p class="text-sm text-slate-500">@Model.Count tài khoản trong hệ thống</p>
+    </div>
+    <a asp-action="Create" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-600 transition-colors">
+        <i data-lucide="plus" class="w-4 h-4"></i> Thêm người dùng
+    </a>
 </div>
 
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Mã SV</th>
-            <th>Họ tên</th>
-            <th>Email</th>
-            <th>Vai trò</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var u in Model)
-        {
-            <tr>
-                <td>@u.UserId</td>
-                <td>@u.StudentCode</td>
-                <td>@u.FullName</td>
-                <td>@u.Email</td>
-                <td>@u.Role</td>
-                <td><a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@u.UserId">Sửa</a></td>
+<div class="card-v overflow-hidden">
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-5 py-3">ID</th>
+                <th class="px-5 py-3">Mã SV</th>
+                <th class="px-5 py-3">Họ tên</th>
+                <th class="px-5 py-3">Email</th>
+                <th class="px-5 py-3">Vai trò</th>
+                <th class="px-5 py-3"></th>
             </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody class="divide-y divide-slate-50">
+            @foreach (var u in Model)
+            {
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                    <td class="px-5 py-3 text-slate-400">@u.UserId</td>
+                    <td class="px-5 py-3 font-mono text-slate-600">@(string.IsNullOrEmpty(u.StudentCode) ? "—" : u.StudentCode)</td>
+                    <td class="px-5 py-3 font-medium text-slate-900">@u.FullName</td>
+                    <td class="px-5 py-3 text-slate-600">@u.Email</td>
+                    <td class="px-5 py-3">
+                        <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium @RoleBadge(u.Role)">@u.Role</span>
+                    </td>
+                    <td class="px-5 py-3 text-right">
+                        <a asp-action="Edit" asp-route-id="@u.UserId" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Sửa
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>if (window.lucide) lucide.createIcons();</script>
+}

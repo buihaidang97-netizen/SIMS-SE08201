@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using SIMS.Interfaces;
 using SIMS.Models;
+using SIMS.SimsDB.Entities;
 
 namespace SIMS.Controllers;
 
@@ -37,6 +38,48 @@ public class LoginController : Controller
             return View(model);
         }
 
+        await SignInAsync(user);
+        return RedirectToAction("Index", "Dashboard");
+    }
+
+    [HttpGet]
+    public IActionResult Register()
+    {
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToAction("Index", "Dashboard");
+        return View();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Register(RegisterViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        var newUser = new User
+        {
+            FullName = model.FullName,
+            Email = model.Email,
+            StudentCode = string.IsNullOrWhiteSpace(model.StudentCode) ? null : model.StudentCode.Trim(),
+            Role = Roles.Student
+        };
+
+        try
+        {
+            await _users.CreateAsync(newUser, model.Password);
+        }
+        catch (InvalidOperationException ex)
+        {
+            ModelState.AddModelError(nameof(model.Email), ex.Message);
+            return View(model);
+        }
+
+        await SignInAsync(newUser);
+        return RedirectToAction("Index", "Dashboard");
+    }
+
+    private async Task SignInAsync(User user)
+    {
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
@@ -46,8 +89,6 @@ public class LoginController : Controller
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
-
-        return RedirectToAction("Index", "Dashboard");
     }
 
     public async Task<IActionResult> Logout()
