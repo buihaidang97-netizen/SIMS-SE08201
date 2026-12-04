@@ -41,6 +41,18 @@ Tài liệu chốt **phong cách giao diện** cho SIMS, bám theo dự án **SD
 - Nội dung: `text-sm`; ghi chú phụ: `text-xs` màu `--ink-3`.
 - Con số thống kê: `font-bold tabular-nums`, cỡ `text-xl`→`text-3xl`.
 
+**Bảng cỡ chữ chuẩn:**
+
+| Dùng cho | Class | Cỡ |
+|---|---|---|
+| Tiêu đề trang | `text-2xl font-bold` | 24px |
+| Heading thẻ / header | `text-base font-semibold` | 16px |
+| Nội dung / nhãn | `text-sm` | 14px |
+| Ghi chú phụ, placeholder | `text-xs` | 12px / 11px |
+| Số thống kê | `text-xl`→`text-3xl` | 20–30px |
+
+> Không tự chế cỡ chữ ngoài thang trên; luôn dùng thang Tailwind (`text-*`).
+
 ## 4. Bố cục (layout)
 
 - **Sidebar** `#sidebar`: cố định trái, gradient xanh lá đậm, bo góc, nổi bóng; desktop là rail 72px nở 256px khi hover. Gồm: logo + tên app; các nhóm nav (`bento-nav-group` chữ nhỏ in hoa) + link (`bento-nav-link`); khối tài khoản + nút đăng xuất ở đáy.
@@ -51,9 +63,21 @@ Tài liệu chốt **phong cách giao diện** cho SIMS, bám theo dự án **SD
 
 ## 5. Bo góc, bóng, khoảng cách
 
-- Bo góc: thẻ `1.25rem` (rounded-2xl); nút/ô nhỏ `0.75rem`; khung lớn `24px`.
 - Bóng thẻ: nhẹ ở trạng thái thường, **nhấc lên + bóng xanh** khi hover (`translateY(-3px)`).
 - Khoảng cách chuẩn: trong thẻ `p-6`; giữa các thẻ `gap-5`; nhóm nhỏ `gap-2.5/gap-3`.
+
+**Bảng bo góc chuẩn:**
+
+| Thành phần | Bo góc |
+|---|---|
+| Khung workspace (surface) | `24px` |
+| Sidebar nổi | `22px` |
+| Thẻ `bento-card` | `1.25rem` (20px, rounded-2xl) |
+| Nút, ô nhập, select, textarea | `0.75rem` (12px) |
+| Icon button nhỏ | `0.6rem` (~10px) |
+| Badge / pill | bo tràn (`9999px`, rounded-full) |
+
+> Không tự chế bán kính khác; dùng đúng thang trên cho mọi View.
 
 ## 6. Thành phần (components)
 
@@ -102,8 +126,8 @@ Tài liệu chốt **phong cách giao diện** cho SIMS, bám theo dự án **SD
 
 | Vai trò | Trang |
 |---|---|
-| **ADMIN** | Tổng quan, Người dùng, Chuyên ngành, Môn học, Lớp học, Thống kê & Báo cáo, Thông báo |
-| **TEACHER** | Tổng quan, Lớp phụ trách, Điểm danh, Bài tập & Chấm bài, Thống kê lớp, Thông báo |
-| **STUDENT** | Tổng quan, Thời khóa biểu / Lớp, Điểm danh, Bài tập & Quiz, Bảng điểm, Thông báo |
+| **ADMIN** | Tổng quan, Người dùng (CRUD + gán quyền), Chuyên ngành, Môn học, Lớp học (chi tiết: roster + buổi học), Ghi danh, Thống kê & Báo cáo (xuất CSV/PDF), Thông báo |
+| **TEACHER** | Tổng quan, Lớp phụ trách, Buổi học, Điểm danh, Bài tập & Chấm bài (Essay/Quiz), Thống kê lớp, Thông báo |
+| **STUDENT** | Tổng quan, **Thời khóa biểu**, Ghi danh lớp, Lớp của tôi, Điểm danh, Bài tập & Quiz (nộp bài / làm quiz), Bảng điểm, Thông báo |
 
-> SIMS bỏ các phần AI/RAG/Ticket của bản LMS gốc — chỉ giữ nghiệp vụ lõi (người dùng, đào tạo, ghi danh, bài tập/chấm điểm, điểm danh, báo cáo).
+> SIMS bám sát giao diện dự án **SDLC (Smart LMS)** và **bỏ hoàn toàn phần chatbot AI** (không giữ lại). Các màn nghiệp vụ còn lại giữ nguyên tinh thần SDLC: người dùng, đào tạo, ghi danh, thời khóa biểu, bài tập/nộp bài/quiz, chấm điểm, điểm danh, báo cáo, thông báo.
