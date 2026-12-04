@@ -115,11 +115,11 @@ git push
    ```
 3. Gán **người review** theo cặp (mục bên dưới).
 4. Người review xem code, comment; tác giả sửa nếu cần.
-5. Review **Approve** → tác giả bấm **Merge** (chọn *Squash and merge* cho gọn lịch sử).
+5. Review **Approve** → **ĐĂNG nghiệm thu** → **HIẾU bấm Merge** (chọn *Squash and merge* cho gọn lịch sử). Tác giả không tự merge PR của mình.
 6. Xoá nhánh đã merge trên GitHub.
 
 ### Cặp review (ai duyệt của ai)
-- ĐĂNG ⇄ THẮNG, HIẾU ⇄ NGỌC, và **ĐĂNG duyệt PR cuối trước khi vào `main`** (giữ nền ổn định).
+- ĐĂNG ⇄ THẮNG, HIẾU ⇄ NGỌC. **ĐĂNG nghiệm thu chức năng; HIẾU là người bấm Merge vào `main`** (giữ nền ổn định).
 - ❌ Không ai tự approve + merge PR của chính mình.
 
 ## 6. Bảo vệ nhánh `main` (ĐĂNG thiết lập trên GitHub)
@@ -153,9 +153,9 @@ appsettings.*.Local.json
 
 ## 9. Cheat-sheet cho TỪNG người
 
-**ĐĂNG (nền + lead):** tạo repo → push nền lên `main` → bật branch protection + mời collaborator → sau đó làm `feat/dang-auth` → duyệt PR cuối.
+**ĐĂNG (nền + lead):** tạo repo → push nền lên `main` → bật branch protection + mời collaborator → sau đó làm `feat/dang-auth` → **nghiệm thu** chức năng (HIẾU merge).
 **THẮNG:** `pull main` → `feat/thang-enrollment` → code Major/Subject/Class/Enrollment + test → PR, nhờ ĐĂNG review.
-**HIẾU:** `pull main` → `feat/hieu-assignment` → code Assignment/Submission/Grading/Report + Strategy/Factory + test → PR, nhờ NGỌC review.
+**HIẾU:** `pull main` → `feat/hieu-assignment` → code Assignment/Submission/Grading/Report + Strategy/Factory + test → PR, nhờ NGỌC review. **Phụ trách bấm Merge các PR đã duyệt + ĐĂNG nghiệm thu vào `main`.**
 **NGỌC:** `pull main` → `feat/ngoc-attendance` → code Attendance + Observer + **khung SIMS.Tests** → PR, nhờ HIẾU review.
 
 ## 10. Việc chung cuối kỳ

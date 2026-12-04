@@ -8,7 +8,7 @@ Chia theo **lát cắt chức năng**: mỗi người làm **trọn gói** từ 
 
 ## ĐĂNG — Nền tảng, Xác thực & Vai trò (Team Lead / Integrator)
 
-**Vai trò:** dựng khung trước cho cả nhóm, giữ nhánh `main` sạch, duyệt PR cuối.
+**Vai trò:** dựng khung trước cho cả nhóm, giữ nhánh `main` sạch, **nghiệm thu** chức năng trước khi vào `main` (HIẾU là người bấm Merge).
 
 **Làm TRƯỚC TIÊN (tuần 1), push `main` để người khác pull:**
 - Tạo solution `SIMS.sln` + web project `SIMS` + test project `SIMS.Tests`.
@@ -65,6 +65,8 @@ Chia theo **lát cắt chức năng**: mỗi người làm **trọn gói** từ 
 **Test (P7):** chọn đúng grader theo loại bài; quiz 0 câu hỏi ném lỗi; factory trả đúng exporter; format lạ ném `NotSupportedException`.
 
 **Báo cáo:** OCP qua Strategy & Factory; ví dụ test cho D2.
+
+**Việc tích hợp:** HIẾU là người **bấm Merge** các PR đã được review Approve + ĐĂNG nghiệm thu vào `main` (*Squash and merge*), rồi xoá nhánh. Không tự merge PR của chính mình.
 
 ---
 
