@@ -1,3 +1,3 @@
-# Nhật ký – HIẾU (Bài tập / Nộp bài / Chấm điểm / Báo cáo)
+# Nhật ký – HIẾU (Ngành / Môn / Lớp / Ghi danh)
 
 <!-- Thêm mục mới lên trên cùng. Xem mẫu trong README.md cùng thư mục. -->

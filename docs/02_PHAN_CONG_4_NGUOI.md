@@ -31,7 +31,25 @@ Chia theo **lát cắt chức năng**: mỗi người làm **trọn gói** từ 
 
 ---
 
-## THẮNG — Tổ chức đào tạo & Ghi danh (Enrollment)
+## THẮNG — Bài tập, Nộp bài, Chấm điểm & Báo cáo
+
+**Module sở hữu:**
+- Entity: `Assignment`, `Submission`.
+- Interface/Service/Repository: `IAssignmentService`/`AssignmentService`, `IAssignmentRepository`/`AssignmentRepository`, `IGradingService`/`GradingService`, `IReportService`/`ReportService`.
+- Controller: `Teacher/AssignmentController`, `Teacher/GradingController`, `Student/SubmissionController`, `Admin/ReportController`.
+- View: tạo bài tập, nộp bài, chấm điểm, trang xuất báo cáo.
+
+**Pattern sở hữu (cho M3):**
+- `Patterns/Strategy/`: `IAssignmentGrader` + `EssayGrader`, `QuizGrader`; `GradingService` chọn grader theo loại bài.
+- `Patterns/Factory/`: `IReportExporter` + `CsvReportExporter`, `PdfReportExporter`; `ReportExporterFactory.Create(format)`.
+
+**Test (P7):** chọn đúng grader theo loại bài; quiz 0 câu hỏi ném lỗi; factory trả đúng exporter; format lạ ném `NotSupportedException`.
+
+**Báo cáo:** OCP qua Strategy & Factory; ví dụ test cho D2.
+
+---
+
+## HIẾU — Tổ chức đào tạo & Ghi danh (Enrollment) + người merge PR
 
 **Module sở hữu:**
 - Entity: `Major`, `Subject`, `MajorSubject`, `ClassRoom`, `ClassSession`, `Enrollment`.
@@ -47,24 +65,6 @@ Chia theo **lát cắt chức năng**: mỗi người làm **trọn gói** từ 
 **Test (P7):** 1 case thành công + 6 case từng quy tắc bị từ chối (giống 7 test ASM1).
 
 **Báo cáo:** SRP & OCP qua module ghi danh; ví dụ test đơn vị cho D2.
-
----
-
-## HIẾU — Bài tập, Nộp bài, Chấm điểm & Báo cáo
-
-**Module sở hữu:**
-- Entity: `Assignment`, `Submission`.
-- Interface/Service/Repository: `IAssignmentService`/`AssignmentService`, `IAssignmentRepository`/`AssignmentRepository`, `IGradingService`/`GradingService`, `IReportService`/`ReportService`.
-- Controller: `Teacher/AssignmentController`, `Teacher/GradingController`, `Student/SubmissionController`, `Admin/ReportController`.
-- View: tạo bài tập, nộp bài, chấm điểm, trang xuất báo cáo.
-
-**Pattern sở hữu (cho M3):**
-- `Patterns/Strategy/`: `IAssignmentGrader` + `EssayGrader`, `QuizGrader`; `GradingService` chọn grader theo loại bài.
-- `Patterns/Factory/`: `IReportExporter` + `CsvReportExporter`, `PdfReportExporter`; `ReportExporterFactory.Create(format)`.
-
-**Test (P7):** chọn đúng grader theo loại bài; quiz 0 câu hỏi ném lỗi; factory trả đúng exporter; format lạ ném `NotSupportedException`.
-
-**Báo cáo:** OCP qua Strategy & Factory; ví dụ test cho D2.
 
 **Việc tích hợp:** HIẾU là người **bấm Merge** các PR đã được review Approve + ĐĂNG nghiệm thu vào `main` (*Squash and merge*), rồi xoá nhánh. Không tự merge PR của chính mình.
 
@@ -93,8 +93,8 @@ Chia theo **lát cắt chức năng**: mỗi người làm **trọn gói** từ 
 | TV | Entity chính | Pattern | Controller tiêu biểu | Phần báo cáo |
 |----|--------------|---------|----------------------|--------------|
 | **ĐĂNG** | User | Adapter (ghi chú) | Login, Admin/User, Dashboard | Kiến trúc + SOLID tổng quan |
-| **THẮNG** | Major, Subject, ClassRoom, Enrollment | — | Admin/Class, Student/Enrollment | SRP, OCP (ghi danh) |
-| **HIẾU** | Assignment, Submission | Strategy, Factory | Teacher/Grading, Admin/Report | OCP (Strategy/Factory) |
+| **THẮNG** | Assignment, Submission | Strategy, Factory | Teacher/Grading, Admin/Report | OCP (Strategy/Factory) |
+| **HIẾU** | Major, Subject, ClassRoom, Enrollment | — | Admin/Class, Student/Enrollment | SRP, OCP (ghi danh) |
 | **NGỌC** | Attendance | Observer | Teacher/Attendance | P6, M4, D2 (test) |
 
 ## Nguyên tắc tránh đụng việc

@@ -10,8 +10,8 @@ Mục tiêu: 4 người làm song song trên **1 repo** mà không ghi đè nhau
 | | Tên + MSSV | GitHub username | Module | Nhánh làm việc |
 |---|---|---|---|---|
 | ĐĂNG | ____________ | @________ | Nền tảng + Auth | `feat/dang-auth` |
-| THẮNG | ____________ | @________ | Ghi danh / lớp | `feat/thang-enrollment` |
-| HIẾU | ____________ | @________ | Bài tập / chấm điểm | `feat/hieu-assignment` |
+| THẮNG | ____________ | @________ | Bài tập / chấm điểm | `feat/thang-assignment` |
+| HIẾU | ____________ | @________ | Ghi danh / lớp | `feat/hieu-enrollment` |
 | NGỌC | ____________ | @________ | Điểm danh + Test | `feat/ngoc-attendance` |
 
 ## 1. Thiết lập ban đầu (mỗi người làm 1 lần)
@@ -29,7 +29,7 @@ cd SIMS-SE08201
 
 - Nhánh chính: **`main`** – luôn chạy được, chỉ cập nhật qua Pull Request.
 - Nhánh tính năng: **`feat/<ten>-<mô-tả-ngắn>`**
-  - `feat/thang-enrollment-rules`, `feat/hieu-grading-strategy`
+  - `feat/hieu-enrollment-rules`, `feat/thang-grading-strategy`
 - Nhánh sửa lỗi: **`fix/<ten>-<mô-tả>`** → `fix/ngoc-attendance-null`
 - **Mỗi chức năng một nhánh**, làm xong merge rồi mới mở nhánh mới. Không code lung tung trên `main`.
 
@@ -74,22 +74,22 @@ git checkout main
 git pull origin main
 
 # 2. Tạo / quay về nhánh của mình
-git checkout -b feat/thang-enrollment      # lần đầu
-# (các lần sau: git checkout feat/thang-enrollment)
+git checkout -b feat/hieu-enrollment      # lần đầu
+# (các lần sau: git checkout feat/hieu-enrollment)
 
 # 3. Code... rồi commit
 git add .
 git commit -m "feat: them EnrollmentRepository"
 
 # 4. Đẩy nhánh của mình lên GitHub
-git push -u origin feat/thang-enrollment
+git push -u origin feat/hieu-enrollment
 ```
 
 **Trước khi mở PR, đồng bộ lại với main** để tránh conflict lớn:
 ```powershell
 git checkout main
 git pull origin main
-git checkout feat/thang-enrollment
+git checkout feat/hieu-enrollment
 git merge main            # xử lý conflict nếu có, tại máy mình
 git push
 ```
@@ -154,8 +154,8 @@ appsettings.*.Local.json
 ## 9. Cheat-sheet cho TỪNG người
 
 **ĐĂNG (nền + lead):** tạo repo → push nền lên `main` → bật branch protection + mời collaborator → sau đó làm `feat/dang-auth` → **nghiệm thu** chức năng (HIẾU merge).
-**THẮNG:** `pull main` → `feat/thang-enrollment` → code Major/Subject/Class/Enrollment + test → PR, nhờ ĐĂNG review.
-**HIẾU:** `pull main` → `feat/hieu-assignment` → code Assignment/Submission/Grading/Report + Strategy/Factory + test → PR, nhờ NGỌC review. **Phụ trách bấm Merge các PR đã duyệt + ĐĂNG nghiệm thu vào `main`.**
+**THẮNG:** `pull main` → `feat/thang-assignment` → code Assignment/Submission/Grading/Report + Strategy/Factory + test → PR, nhờ ĐĂNG review.
+**HIẾU:** `pull main` → `feat/hieu-enrollment` → code Major/Subject/Class/Enrollment + test → PR, nhờ NGỌC review. **Phụ trách bấm Merge các PR đã duyệt + ĐĂNG nghiệm thu vào `main`.**
 **NGỌC:** `pull main` → `feat/ngoc-attendance` → code Attendance + Observer + **khung SIMS.Tests** → PR, nhờ HIẾU review.
 
 ## 10. Việc chung cuối kỳ

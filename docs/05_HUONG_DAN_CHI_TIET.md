@@ -18,11 +18,11 @@ SIMS là hệ quản lý thông tin sinh viên, 3 vai trò: **ADMIN**, **TEACHER
 |---|---|---|---|
 | Xác thực & phân quyền | Đăng nhập, đăng xuất, chặn theo vai trò | Tất cả | **ĐĂNG** |
 | Quản lý người dùng | CRUD user, gán vai trò | ADMIN | **ĐĂNG** |
-| Quản lý đào tạo | CRUD Ngành / Môn / Lớp học | ADMIN | **THẮNG** |
-| Ghi danh lớp | Sinh viên đăng ký lớp, **áp 6 quy tắc** | STUDENT | **THẮNG** |
-| Bài tập & nộp bài | Giáo viên ra bài, sinh viên nộp | TEACHER / STUDENT | **HIẾU** |
-| Chấm điểm | Chấm theo loại bài (**Strategy**) | TEACHER | **HIẾU** |
-| Báo cáo | Xuất CSV/PDF (**Factory**) | ADMIN | **HIẾU** |
+| Quản lý đào tạo | CRUD Ngành / Môn / Lớp học | ADMIN | **HIẾU** |
+| Ghi danh lớp | Sinh viên đăng ký lớp, **áp 6 quy tắc** | STUDENT | **HIẾU** |
+| Bài tập & nộp bài | Giáo viên ra bài, sinh viên nộp | TEACHER / STUDENT | **THẮNG** |
+| Chấm điểm | Chấm theo loại bài (**Strategy**) | TEACHER | **THẮNG** |
+| Báo cáo | Xuất CSV/PDF (**Factory**) | ADMIN | **THẮNG** |
 | Điểm danh | Ghi P/A/L theo buổi học | TEACHER | **NGỌC** |
 | Thông báo | Ra bài tập → báo sinh viên (**Observer**) | hệ thống | **NGỌC** |
 | Khung test | `SIMS.Tests` + hướng dẫn chạy test | cả nhóm | **NGỌC** (chủ trì) |
@@ -37,15 +37,15 @@ git clone https://github.com/buihaidang97-netizen/SIMS-SE08201.git
 cd SIMS-SE08201
 dotnet run --project SIMS
 ```
-Mở địa chỉ `Now listening on: http://localhost:xxxx`. Lần đầu chạy, `Program.cs` gọi `DbSeeder.Seed(...)` tạo file `SIMS/sims.db` + 4 tài khoản mẫu (mật khẩu `123456`): `admin@sims.edu` (ADMIN), `teacher@sims.edu` (TEACHER), `an@sims.edu` / `binh@sims.edu` (STUDENT).
+Dự án dùng **SQL Server LocalDB** (cài kèm Visual Studio; nếu chưa có thì tải *SQL Server Express LocalDB*). Mở địa chỉ `Now listening on: http://localhost:xxxx`. Lần đầu chạy, `Program.cs` gọi `DbSeeder.Seed(...)` tạo database `SIMS` trong LocalDB + 4 tài khoản mẫu (mật khẩu `123456`): `admin@sims.edu` (ADMIN), `teacher@sims.edu` (TEACHER), `an@sims.edu` / `binh@sims.edu` (STUDENT).
 
-> Thêm/sửa entity xong mà DB báo thiếu bảng/cột → **tắt app, xoá `SIMS/sims.db`, chạy lại** (project dùng `EnsureCreated()`, không migration — xem [mục G](#g-lỗi-hay-gặp)).
+> Thêm/sửa entity xong mà DB báo thiếu bảng/cột → **tắt app, xoá database `SIMS` rồi chạy lại** (project dùng `EnsureCreated()`, không migration — xem [mục G](#g-lỗi-hay-gặp)).
 
 ### B.2. Kiến trúc: MVC + 3 tầng (Controller → Service → Repository)
 
 ```
           (1) request
-Trình duyệt ───────────────►  Controller  ──gọi──►  Service ──►  Repository ──►  SimsDbContext ──►  SQLite
+Trình duyệt ───────────────►  Controller  ──gọi──►  Service ──►  Repository ──►  SimsDbContext ──►  SQL Server
      ▲                          │                   (logic)      (truy vấn EF)     (DbSet)
      │                          │  ◄──────────────── dữ liệu trả về ───────────────────────────────┘
      │                          │
@@ -132,7 +132,29 @@ public async Task<User?> LoginAsync(string email, string password)
 **Báo cáo:** kiến trúc tổng thể + SOLID tổng quan (M3) + mục Adapter.
 **Việc tích hợp:** giữ `main` sạch; **nghiệm thu** chức năng trước khi HIẾU merge.
 
-### D.2. THẮNG — Đào tạo & Ghi danh (phần lõi P5)
+### D.2. THẮNG — Bài tập, Chấm điểm, Báo cáo
+
+**Entity cần tạo:**
+```csharp
+class Assignment { int AssignmentId; int ClassId; string Title; string Type; int MaxScore; DateTime Deadline; } // Type: "Essay" | "Quiz"
+class Submission { int SubmissionId; int AssignmentId; int UserId; string Content; DateTime SubmittedAt; int? Score; }
+```
+**Service/Repo:** `IAssignmentService`/`AssignmentService` (+repo), `IGradingService`/`GradingService`, `IReportService`/`ReportService`.
+**Controller:** `Teacher/AssignmentController`, `Teacher/GradingController`, `Student/SubmissionController`, `Admin/ReportController`.
+**View:** tạo bài tập, nộp bài, chấm điểm, trang xuất báo cáo.
+
+**Pattern (M3):**
+- **Strategy** `Patterns/Strategy/`: `IAssignmentGrader` + `EssayGrader`, `QuizGrader`; `GradingService` chọn grader theo `Assignment.Type`.
+  ```csharp
+  public interface IAssignmentGrader { int Grade(Submission s, Assignment a); }
+  // GradingService: Type=="Quiz" -> QuizGrader, "Essay" -> EssayGrader
+  ```
+- **Factory** `Patterns/Factory/`: `IReportExporter` + `CsvReportExporter`, `PdfReportExporter`; `ReportExporterFactory.Create(format)` (format lạ → `NotSupportedException`).
+
+**Test (P7):** chọn đúng grader theo loại bài; quiz 0 câu hỏi ném lỗi; factory trả đúng exporter; format lạ ném `NotSupportedException`.
+**Báo cáo:** OCP qua Strategy & Factory; ví dụ test cho D2.
+
+### D.3. HIẾU — Đào tạo & Ghi danh (phần lõi P5, + **người merge PR**)
 
 **Entity cần tạo:**
 ```csharp
@@ -164,28 +186,6 @@ public async Task<EnrollmentResult> EnrollAsync(int studentId, int classId)
 Dùng enum `EnrollmentResult { Success, NotActive, MajorMismatch, PrerequisiteMissing, ClassFull, Duplicated, CreditExceeded }`.
 **Test (P7):** 1 case thành công + 6 case từng quy tắc bị từ chối.
 **Báo cáo:** SRP & OCP qua module ghi danh; ví dụ unit test cho D2.
-
-### D.3. HIẾU — Bài tập, Chấm điểm, Báo cáo (+ **người merge PR**)
-
-**Entity cần tạo:**
-```csharp
-class Assignment { int AssignmentId; int ClassId; string Title; string Type; int MaxScore; DateTime Deadline; } // Type: "Essay" | "Quiz"
-class Submission { int SubmissionId; int AssignmentId; int UserId; string Content; DateTime SubmittedAt; int? Score; }
-```
-**Service/Repo:** `IAssignmentService`/`AssignmentService` (+repo), `IGradingService`/`GradingService`, `IReportService`/`ReportService`.
-**Controller:** `Teacher/AssignmentController`, `Teacher/GradingController`, `Student/SubmissionController`, `Admin/ReportController`.
-**View:** tạo bài tập, nộp bài, chấm điểm, trang xuất báo cáo.
-
-**Pattern (M3):**
-- **Strategy** `Patterns/Strategy/`: `IAssignmentGrader` + `EssayGrader`, `QuizGrader`; `GradingService` chọn grader theo `Assignment.Type`.
-  ```csharp
-  public interface IAssignmentGrader { int Grade(Submission s, Assignment a); }
-  // GradingService: Type=="Quiz" -> QuizGrader, "Essay" -> EssayGrader
-  ```
-- **Factory** `Patterns/Factory/`: `IReportExporter` + `CsvReportExporter`, `PdfReportExporter`; `ReportExporterFactory.Create(format)` (format lạ → `NotSupportedException`).
-
-**Test (P7):** chọn đúng grader theo loại bài; quiz 0 câu hỏi ném lỗi; factory trả đúng exporter; format lạ ném `NotSupportedException`.
-**Báo cáo:** OCP qua Strategy & Factory; ví dụ test cho D2.
 **Việc tích hợp (MỚI):** **HIẾU là người bấm Merge** các PR đã được review Approve vào `main` (chọn *Squash and merge*), rồi xoá nhánh. ĐĂNG nghiệm thu trước khi HIẾU merge. Xem [mục F](#f-luồng-git--merge).
 
 ### D.4. NGỌC — Điểm danh, Thông báo & Trưởng mảng Test
@@ -254,9 +254,9 @@ Chi tiết ở [`04_QUY_UOC_GIT_GITHUB.md`](04_QUY_UOC_GIT_GITHUB.md). Tóm tắ
 | Hiện tượng | Nguyên nhân | Cách xử |
 |---|---|---|
 | Sửa `.cshtml` chạy không thấy đổi | View biên dịch vào DLL | Tắt app, chạy lại `dotnet run` |
-| Thêm entity/cột, DB báo thiếu bảng/cột | `EnsureCreated` không sửa DB đã có | Tắt app, xoá `SIMS/sims.db`, chạy lại |
+| Thêm entity/cột, DB báo thiếu bảng/cột | `EnsureCreated` không sửa DB đã có | Tắt app, xoá database `SIMS` (VS → SQL Server Object Explorer → chuột phải DB `SIMS` → Delete, hoặc `dotnet ef database drop -f`), chạy lại |
 | `address already in use` | Port bận | `dotnet run --project SIMS --urls http://localhost:5090` |
-| `database is locked` | Còn app đang mở `sims.db` | Tắt hết app rồi thử lại |
+| Không kết nối được LocalDB | Chưa cài / chưa chạy LocalDB | `sqllocaldb start MSSQLLocalDB`; kiểm tra chuỗi kết nối trong `appsettings.json` |
 | Conflict `Program.cs` / `SimsDbContext.cs` | Nhiều người thêm dòng | Giữ **cả hai** phần, xoá `<<<<`/`====`/`>>>>`, build lại ([`04` mục 8](04_QUY_UOC_GIT_GITHUB.md)) |
 
 ---

@@ -120,18 +120,18 @@ Chữ `(TVx)` = người chịu trách nhiệm chính file đó – chi tiết �
 
 ## 5. Database
 
-Mặc định **SQLite** cho dễ chạy & test:
+Mặc định **SQL Server LocalDB** (giống hệt thầy):
 
-- `appsettings.json`: `"DefaultConnection": "Data Source=sims.db"`
-- `Program.cs`: `options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection"))`
-- Package: `Microsoft.EntityFrameworkCore.Sqlite`
-- Tạo DB: `dotnet ef migrations add Init` rồi `dotnet ef database update`.
-
-### Đổi sang SQL Server (giống hệt thầy)
+- `appsettings.json`: `"DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=SIMS;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"`
+- `Program.cs`: `options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))`
 - Package: `Microsoft.EntityFrameworkCore.SqlServer`
-- `Program.cs`: `options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultSqlServer"))`
-- `appsettings.json`: `"DefaultSqlServer": "Server=(localdb)\\MSSQLLocalDB;Database=SIMS;Trusted_Connection=True;TrustServerCertificate=True"`
-- Cần cài **SQL Server Express/LocalDB**.
+- Cần cài **SQL Server Express/LocalDB** (có sẵn khi cài Visual Studio).
+- Project dùng `EnsureCreated()` (không migration): chạy app lần đầu là `DbSeeder` tự tạo database `SIMS`. Đổi entity/cột → xoá database `SIMS` rồi chạy lại.
+
+### Chạy nhanh bằng SQLite (khi máy chưa có LocalDB)
+- Package: `Microsoft.EntityFrameworkCore.Sqlite`
+- `Program.cs`: `options.UseSqlite("Data Source=sims.db")`
+- Hợp cho test nhanh; khi nộp bài thì dùng SQL Server cho giống thầy.
 
 > Tầng Repository không đổi khi đổi DB → đây chính là minh chứng **DIP** để viết vào M3.
 

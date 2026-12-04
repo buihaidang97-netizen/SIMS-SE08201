@@ -9,7 +9,7 @@ using SIMS.SimsDB.Seed;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<SimsDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
