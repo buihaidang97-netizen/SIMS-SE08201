@@ -1,0 +1,95 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân";
+    string RoleBadge(string r) => r switch
+    {
+        Roles.Admin => "bg-rose-50 text-rose-600 border-rose-200",
+        Roles.Teacher => "bg-amber-50 text-amber-600 border-amber-200",
+        _ => "bg-emerald-50 text-emerald-600 border-emerald-200"
+    };
+    string inputCls = "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
+}
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+        <i data-lucide="check-circle-2" class="w-4 h-4"></i> @ok
+    </div>
+}
+
+<div class="grid gap-5 lg:grid-cols-3">
+    <div class="card-v p-6 lg:col-span-2">
+        <h2 class="text-lg font-bold text-slate-900 mb-5">Thông tin cá nhân</h2>
+
+        <form asp-action="Index" method="post" class="space-y-4">
+            <div asp-validation-summary="ModelOnly" class="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 empty:hidden"></div>
+
+            <div>
+                <label asp-for="FullName" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
+                <input asp-for="FullName" class="@inputCls" />
+                <span asp-validation-for="FullName" class="text-rose-600 text-xs"></span>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label asp-for="Phone" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
+                    <input asp-for="Phone" class="@inputCls" />
+                    <span asp-validation-for="Phone" class="text-rose-600 text-xs"></span>
+                </div>
+                <div>
+                    <label asp-for="DateOfBirth" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
+                    <input asp-for="DateOfBirth" type="date" class="@inputCls" />
+                </div>
+            </div>
+            <div>
+                <label asp-for="Gender" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
+                <select asp-for="Gender" class="@inputCls">
+                    <option value="">—</option>
+                    <option value="1">Nam</option>
+                    <option value="2">Nữ</option>
+                </select>
+            </div>
+            <div>
+                <label asp-for="Address" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
+                <input asp-for="Address" class="@inputCls" />
+            </div>
+
+            <div class="flex items-center gap-2 pt-2">
+                <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors">
+                    <i data-lucide="save" class="w-4 h-4"></i> Lưu thay đổi
+                </button>
+                <a asp-action="ChangePassword" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="key-round" class="w-4 h-4"></i> Đổi mật khẩu
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="card-v p-6 h-fit">
+        <h3 class="font-semibold text-slate-900 mb-4">Tài khoản</h3>
+        <dl class="space-y-3 text-sm">
+            <div>
+                <dt class="text-xs text-slate-400">Email đăng nhập</dt>
+                <dd class="text-slate-700">@Model.Email</dd>
+            </div>
+            <div>
+                <dt class="text-xs text-slate-400">Vai trò</dt>
+                <dd><span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium @RoleBadge(Model.Role)">@Model.Role</span></dd>
+            </div>
+            @if (!string.IsNullOrEmpty(Model.StudentCode))
+            {
+                <div>
+                    <dt class="text-xs text-slate-400">Mã sinh viên</dt>
+                    <dd class="font-mono text-slate-700">@Model.StudentCode</dd>
+                </div>
+            }
+            <div>
+                <dt class="text-xs text-slate-400">Ngày tạo</dt>
+                <dd class="text-slate-700">@Model.CreatedAt.ToString("dd/MM/yyyy")</dd>
+            </div>
+        </dl>
+    </div>
+</div>
+
+@section Scripts {
+    <script>if (window.lucide) lucide.createIcons();</script>
+}

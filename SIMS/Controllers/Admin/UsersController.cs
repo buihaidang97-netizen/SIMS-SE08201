@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SIMS.Interfaces;
@@ -81,6 +82,20 @@ public class UsersController : Controller
         user.StudentCode = form.StudentCode;
         await _users.UpdateAsync(user, form.Password);
 
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        if (id == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!))
+        {
+            TempData["Error"] = "Không thể xóa tài khoản đang đăng nhập.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        await _users.DeleteAsync(id);
         return RedirectToAction(nameof(Index));
     }
 }

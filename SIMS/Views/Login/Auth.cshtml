@@ -1,0 +1,461 @@
+@model AuthViewModel
+@using Microsoft.Extensions.Options
+@inject IOptions<SIMS.Models.FirebaseOptions> FbOpts
+@{
+    ViewData["Title"] = Model.Mode == "register" ? "Đăng ký" : "Đăng nhập";
+    Layout = null;
+    var fb = FbOpts.Value;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — SIMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        html { scrollbar-gutter: stable both-edges; }
+        body { margin: 0; font-family: 'Inter','Be Vietnam Pro',-apple-system,sans-serif; color: #0f172a; min-height: 100vh;
+            display: flex; align-items: safe center; justify-content: center; padding: 1rem;
+            background:
+                radial-gradient(1100px 600px at 85% -10%, rgba(16,185,129,.16), transparent 60%),
+                radial-gradient(820px 500px at -10% 112%, rgba(13,148,107,.10), transparent 55%),
+                #eef2f0; }
+
+        .auth-card { position: relative; width: 100%; max-width: 940px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+            border-radius: 1.5rem; overflow: hidden; background: #fff;
+            border: 1px solid rgba(15,23,42,.08); box-shadow: 0 40px 90px -40px rgba(0,0,0,.55);
+             }
+
+        .auth-panel { visibility: hidden; min-width: 0; align-self: center; grid-row: 1;
+            padding: clamp(1.75rem, 3vw, 2.5rem); }
+        .auth-panel.login { grid-column: 1; align-self: stretch; display: flex; flex-direction: column; }
+        .login > .login-fields { margin-block: auto; }
+        .login > .demo-accounts { margin-top: auto; padding-top: .75rem; }
+        .login > [onclick="socialLogin('google')"] { margin-bottom: .75rem; }
+        .auth-panel.register { grid-column: 2; align-self: stretch; display: flex; flex-direction: column; }
+        .register .registration-fields { flex: 1; align-content: space-between; }
+        .field-pair > div { min-width: 0; }
+        .field-validation-error { display: block; margin-top: .25rem; }
+        #authCard[data-mode="login"] .auth-panel.login,
+        #authCard[data-mode="register"] .auth-panel.register { visibility: visible; }
+        .auth-hero { position: absolute; top: 0; right: 0; width: 50%; height: 100%; z-index: 5;
+            display: grid; align-content: center; justify-items: start; gap: 1.5rem; padding: clamp(1.75rem, 3vw, 2.5rem); overflow: hidden; color: #eafff7;
+            background: linear-gradient(150deg, #0f9d6b 0%, #10b981 46%, #0ea5a4 100%);
+            touch-action: pan-y; user-select: none; cursor: grab; }
+        .auth-hero.dragging { cursor: grabbing; }
+        .auth-hero::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+            background-image: radial-gradient(rgba(52,211,153,.18) 1px, transparent 1px); background-size: 22px 22px; }
+        .auth-hero::after { content: ''; position: absolute; width: 340px; height: 340px; border-radius: 9999px;
+            left: -120px; bottom: -120px; background: radial-gradient(circle, rgba(16,185,129,.35), transparent 70%); }
+        #authCard[data-mode="register"] .auth-hero { transform: translateX(-100%); }
+        .hero-face { position: relative; z-index: 2; }
+        #authCard[data-mode="register"] .hero-face.for-login { display: none; }
+        #authCard[data-mode="login"] .hero-face.for-register { display: none; }
+
+        .field { position: relative; }
+        .field > [data-lucide], .field > svg { pointer-events: none; position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: #94a3b8; }
+        .inp { display: block; min-height: 42px; width: 100%; border-radius: .8rem; padding: .55rem .9rem .55rem 2.4rem; font-size: .875rem;
+            background: #f1f5f9; border: 1px solid #e2e8f0; transition: border-color .15s ease, box-shadow .15s ease; }
+        .inp:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,.12); }
+        .field.pw .inp { padding-right: 2.6rem; }
+        .field > .eye { position: absolute; right: .55rem; top: 50%; transform: translateY(-50%);
+            display: flex; align-items: center; justify-content: center; width: 26px; height: 26px;
+            color: #94a3b8; background: none; border: none; cursor: pointer; padding: 0; }
+        .field > .eye:hover { color: #475569; }
+        .field > .eye i, .field > .eye svg { width: 16px; height: 16px; }
+        .registration-fields { display: grid; gap: .65rem; }
+        .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+        .registration-fields .btn { margin: 0; }
+        @@media (max-width: 419px) {
+            .field-pair { grid-template-columns: minmax(0, 1fr); }
+        }
+        @@media (min-width: 768px) and (max-height: 750px) {
+            .auth-panel { padding: 1.5rem; }
+        }
+        .pw-meter { height: 5px; border-radius: 9999px; background: #e2e8f0; overflow: hidden; }
+        .pw-meter > i { display: block; height: 100%; width: 0; border-radius: 9999px; transition: width .2s ease, background .2s ease; }
+        .btn { width: 100%; border-radius: .8rem; padding: .6rem; font-weight: 600; font-size: .875rem; cursor: pointer;
+            color: #04150f; background: linear-gradient(135deg, #34d399, #10b981); border: none;
+            box-shadow: 0 14px 30px -12px rgba(16,185,129,.6); transition: transform .15s ease, filter .15s ease; }
+        .btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+        .hero-switch { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem 1.1rem; border-radius: 9999px;
+            font-size: .8125rem; font-weight: 600; color: #eafff7; cursor: pointer;
+            background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25);
+            transition: background .15s ease, transform .15s ease; }
+        .hero-switch:hover { background: rgba(255,255,255,.2); transform: translateY(-1px); }
+        .ghost { border-radius: .7rem; padding: .5rem; font-size: .75rem; font-weight: 600; cursor: pointer;
+            color: #0f766e; background: #ecfdf5; border: 1px solid #a7f3d0; transition: background .15s ease; }
+        .ghost:hover { background: #d1fae5; }
+
+        /* mobile: ẩn hero, panel chiếm trọn */
+        @@media (max-width: 767px) {
+            .auth-card { max-width: 440px; grid-template-columns: minmax(0, 1fr); }
+            .auth-hero { display: none; }
+            .auth-panel.login, .auth-panel.register { grid-column: 1; padding: 1.5rem; }
+            .field .inp { font-size: 1rem; }
+        }
+        #policy { margin: auto; width: min(32rem, calc(100% - 2rem)); max-height: 90dvh; border: 0; padding: 0; border-radius: 1rem; }
+        #policy::backdrop { background: rgba(15,23,42,.45); }
+        .policy-content { padding: 1.25rem; display: grid; gap: .85rem; }
+        #policyText { overflow-y: auto; max-height: min(32dvh, 13rem); padding: 1rem; background: #f1f5f9; border-radius: .75rem; font-size: .875rem; }
+        #policyText h3 { font-weight: 600; margin-bottom: .25rem; }
+        #policyText p + h3 { margin-top: .8rem; }
+        #registerSubmit:disabled, #confirmPolicy:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+    </style>
+</head>
+<body>
+    <div class="auth-card" id="authCard" data-mode="@Model.Mode">
+
+        <div class="auth-hero">
+            <div class="hero-face for-login">
+                <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 text-sm font-bold backdrop-blur">SIMS</span>
+            </div>
+            <div class="hero-face for-register">
+                <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 text-sm font-bold backdrop-blur">SIMS</span>
+            </div>
+
+            <div class="hero-face for-login">
+                <h1 class="text-2xl font-bold leading-snug">Bắt đầu nào</h1>
+                <p class="mt-3 text-sm text-white/80 max-w-xs">Chưa có tài khoản? Tạo tài khoản sinh viên để ghi danh lớp, nộp bài và xem điểm.</p>
+            </div>
+            <div class="hero-face for-register">
+                <h1 class="text-2xl font-bold leading-snug">Chào mừng trở lại</h1>
+                <p class="mt-3 text-sm text-white/80 max-w-xs">Đăng nhập để quản lý người dùng, lớp học, điểm danh của SIMS.</p>
+            </div>
+
+            <div>
+                <div class="hero-face for-login">
+                    <p class="text-xs text-white/70 mb-2.5">Đã có sẵn tài khoản?</p>
+                    <button type="button" class="hero-switch" data-switch="register">Đăng ký ngay <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+                </div>
+                <div class="hero-face for-register">
+                    <p class="text-xs text-white/70 mb-2.5">Người dùng mới?</p>
+                    <button type="button" class="hero-switch" data-switch="login"><i data-lucide="arrow-left" class="w-4 h-4"></i> Đăng nhập</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="auth-panel login">
+            <h2 class="text-xl font-bold text-slate-900">Đăng nhập</h2>
+            <p class="mt-1 mb-3 text-sm text-slate-500">Nhập email và mật khẩu để tiếp tục.</p>
+
+            @if (TempData["AuthOk"] != null)
+            {
+                <div class="mb-3 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-700">@TempData["AuthOk"]</div>
+            }
+            @if (TempData["AuthError"] != null)
+            {
+                <div class="mb-3 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">@TempData["AuthError"]</div>
+            }
+
+            <form asp-controller="Login" asp-action="Index" method="post" class="login-fields space-y-2.5">
+                <div asp-validation-summary="ModelOnly" class="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 empty:hidden"></div>
+                <div>
+                    <label asp-for="Login.Email" class="block text-xs font-medium text-slate-600 mb-1.5">Email</label>
+                    <div class="field"><i data-lucide="mail"></i><input asp-for="Login.Email" class="inp" placeholder="admin@@sims.edu" /></div>
+                    <span asp-validation-for="Login.Email" class="text-rose-600 text-xs"></span>
+                </div>
+                <div>
+                    <label asp-for="Login.Password" class="block text-xs font-medium text-slate-600 mb-1.5">Mật khẩu</label>
+                    <div class="field pw"><i data-lucide="lock"></i><input asp-for="Login.Password" class="inp" placeholder="••••••" /><button type="button" class="eye" onclick="togglePw(this)" aria-label="Hiện/ẩn mật khẩu"><i data-lucide="eye"></i></button></div>
+                    <span asp-validation-for="Login.Password" class="text-rose-600 text-xs"></span>
+                </div>
+                <div class="-mt-1 text-right">
+                    <a asp-controller="Login" asp-action="Forgot" class="text-xs font-medium text-emerald-600 hover:text-emerald-700">Quên mật khẩu?</a>
+                </div>
+                <button type="submit" class="btn mt-1">Đăng nhập</button>
+            </form>
+
+            <div class="mt-3 flex items-center gap-3 text-[11px] text-slate-400">
+                <span class="h-px flex-1 bg-slate-200"></span>HOẶC<span class="h-px flex-1 bg-slate-200"></span>
+            </div>
+            @if (fb.Enabled)
+            {
+                <button type="button" onclick="socialLogin('google')" aria-label="Đăng nhập bằng Google" class="mt-2.5 flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                    <svg class="w-5 h-5" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+                    Đăng nhập với Google
+                </button>
+                <form id="fbForm" asp-controller="Login" asp-action="Firebase" method="post" class="hidden">
+                    <input type="hidden" name="rulesViewed" value="false" /><input type="hidden" name="acceptRules" value="false" />
+                    <input type="hidden" name="idToken" id="fbToken" value="@ViewData["PendingGoogleToken"]" />
+                </form>
+            }
+            else
+            {
+                <p class="mt-3 text-center text-[11px] text-slate-400">Google / Facebook / Apple sẽ bật khi cấu hình Firebase — xem <span class="font-mono">docs/FIREBASE_SETUP.md</span>.</p>
+            }
+
+            <div class="demo-accounts border-t border-slate-100">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Điền nhanh demo (mật khẩu 123456)</p>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" class="ghost" onclick="fillDemo('admin@@sims.edu')">Admin</button>
+                    <button type="button" class="ghost" onclick="fillDemo('teacher@@sims.edu')">Giảng viên</button>
+                    <button type="button" class="ghost" onclick="fillDemo('an@@sims.edu')">Sinh viên</button>
+                </div>
+            </div>
+
+            <p class="mt-5 text-center text-sm text-slate-500 md:hidden">
+                Chưa có tài khoản? <button type="button" class="font-semibold text-emerald-600" data-switch="register">Đăng ký</button>
+            </p>
+        </div>
+
+        <div class="auth-panel register">
+            <h2 class="text-xl font-bold text-slate-900">Tạo tài khoản</h2>
+            <p class="mt-1 mb-4 text-sm text-slate-500">Điền thông tin để tạo tài khoản sinh viên.</p>
+
+            <form asp-controller="Login" asp-action="Register" method="post" class="registration-fields">
+                <div>
+                    <label asp-for="Register.FullName" class="block text-xs font-medium text-slate-600 mb-1.5">Họ tên</label>
+                    <div class="field"><i data-lucide="user-round"></i><input asp-for="Register.FullName" class="inp" placeholder="Nguyễn Văn A" /></div>
+                    <span asp-validation-for="Register.FullName" class="text-rose-600 text-xs"></span>
+                </div>
+                <div>
+                    <label asp-for="Register.Email" class="block text-xs font-medium text-slate-600 mb-1.5">Email</label>
+                    <div class="field"><i data-lucide="mail"></i><input asp-for="Register.Email" class="inp" placeholder="ban@@email.com" /></div>
+                    <span asp-validation-for="Register.Email" class="text-rose-600 text-xs"></span>
+                </div>
+                <div class="field-pair">
+                    <div>
+                        <label asp-for="Register.Phone" class="block text-xs font-medium text-slate-600 mb-1.5">Số điện thoại</label>
+                        <div class="field"><i data-lucide="phone"></i><input asp-for="Register.Phone" class="inp" placeholder="09xx xxx xxx" inputmode="tel" /></div>
+                        <span asp-validation-for="Register.Phone" class="text-rose-600 text-xs"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Register.StudentCode" class="block text-xs font-medium text-slate-600 mb-1.5">Mã sinh viên <span class="text-slate-400">(nếu có)</span></label>
+                        <div class="field"><i data-lucide="hash"></i><input asp-for="Register.StudentCode" class="inp" placeholder="BH0xxxx" /></div>
+                    </div>
+                </div>
+                <div class="field-pair">
+                    <div>
+                        <label asp-for="Register.Password" class="block text-xs font-medium text-slate-600 mb-1.5">Mật khẩu</label>
+                        <div class="field pw"><i data-lucide="lock"></i><input asp-for="Register.Password" class="inp" placeholder="••••••" oninput="pwStrength(this)" /><button type="button" class="eye" onclick="togglePw(this)" aria-label="Hiện/ẩn mật khẩu"><i data-lucide="eye"></i></button></div>
+                        <span asp-validation-for="Register.Password" class="text-rose-600 text-xs"></span>
+                        <div class="pw-meter mt-1.5"><i></i></div>
+                        <p class="pw-text mt-1 text-[11px] text-slate-400">Độ mạnh mật khẩu</p>
+                    </div>
+                    <div>
+                        <label asp-for="Register.ConfirmPassword" class="block text-xs font-medium text-slate-600 mb-1.5">Nhập lại</label>
+                        <div class="field pw"><i data-lucide="lock-keyhole"></i><input asp-for="Register.ConfirmPassword" class="inp" placeholder="••••••" /><button type="button" class="eye" onclick="togglePw(this)" aria-label="Hiện/ẩn mật khẩu"><i data-lucide="eye"></i></button></div>
+                        <span asp-validation-for="Register.ConfirmPassword" class="text-rose-600 text-xs"></span>
+                    </div>
+                </div>
+                <div>
+                    <button type="button" id="openPolicy" class="text-sm font-semibold text-emerald-700 underline">Đọc chính sách sử dụng SIMS</button>
+                    <p id="consentStatus" class="text-xs text-slate-500" aria-live="polite">Cần đọc và đồng ý trước khi đăng ký.</p>
+                    <input type="hidden" name="Register.RulesViewed" value="false" />
+                    <input type="hidden" name="Register.AcceptRules" value="false" />
+                    <span asp-validation-for="Register.RulesViewed" class="text-rose-600 text-xs"></span>
+                    <span asp-validation-for="Register.AcceptRules" class="text-rose-600 text-xs"></span>
+                </div>
+                <button id="registerSubmit" disabled type="submit" class="btn mt-1">Đăng ký</button>
+            </form>
+
+            <p class="mt-5 text-center text-sm text-slate-500 md:hidden">
+                Đã có tài khoản? <button type="button" class="font-semibold text-emerald-600" data-switch="login">Đăng nhập</button>
+            </p>
+        </div>
+    </div>
+
+    <dialog id="policy" aria-labelledby="policyTitle">
+        <div class="policy-content">
+            <h2 id="policyTitle" class="text-xl font-bold">Chính sách sử dụng SIMS</h2>
+            <p class="text-sm text-slate-600">Bản demo dành cho sinh viên. Cuộn đến cuối để mở ô xác nhận.</p>
+            <div id="policyText" tabindex="0" role="region" aria-label="Nội dung chính sách">
+                <h3>Tài khoản sinh viên</h3>
+                <p>Dùng một tài khoản cho các hoạt động học tập của bạn. Khi thực hành với bản demo, hãy dùng thông tin mẫu do giảng viên cung cấp và email thử nghiệm mà bạn có thể nhận mã xác minh.</p>
+                <h3>Bảo vệ tài khoản</h3>
+                <p>Giữ riêng mật khẩu và mã OTP. Khi dùng máy ở phòng thực hành, hãy đăng xuất trước khi rời máy.</p>
+                <h3>Lớp học và điểm danh</h3>
+                <p>Chỉ ghi danh vào lớp được phân công và điểm danh cho chính mình. Nếu thấy sai lớp hoặc sai kết quả điểm danh, hãy báo giảng viên để đối chiếu.</p>
+                <h3>Bài nộp và điểm số</h3>
+                <p>Nộp đúng bài của mình và ghi nguồn khi tham khảo tài liệu. Nếu có thắc mắc về điểm, gửi tên học phần và tên bài cho giảng viên phụ trách.</p>
+                <h3>Quyền riêng tư</h3>
+                <p>Chỉ xem hồ sơ và kết quả học tập trong phạm vi được cấp quyền. Tránh đưa số điện thoại thật, bảng điểm hoặc ảnh chụp thông tin của người khác lên hệ thống demo.</p>
+            </div>
+            <label class="text-sm"><input type="checkbox" id="policyConsent" disabled /> Tôi đã đọc và đồng ý với chính sách sử dụng SIMS.</label>
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="policyDialog.close()">Đóng</button>
+                <button type="button" id="confirmPolicy" class="ghost" disabled>Xác nhận</button>
+            </div>
+        </div>
+    </dialog>
+    <script>
+        if (window.lucide) lucide.createIcons();
+        var card = document.getElementById('authCard');
+        const hero = card.querySelector('.auth-hero');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let drag = null;
+        let motion = null;
+
+        function settleHero(mode, start) {
+            const changed = mode !== card.dataset.mode;
+            const end = mode === 'register' ? -100 : 0;
+            if (motion) motion.cancel();
+            card.dataset.mode = mode;
+            hero.style.removeProperty('transform');
+            if (!hero.offsetWidth || reducedMotion.matches) return;
+            hero.style.transformOrigin = end === 0 ? 'right center' : 'left center';
+            const at = 'translateX(' + end + '%)';
+            const frames = [{ transform: 'translateX(' + start + '%)', easing: 'ease-in' }];
+            if (changed) {
+                frames.push({ transform: at, offset: .56 },
+                    { transform: at + ' scaleX(.92)', offset: .65, easing: 'ease-out' },
+                    { transform: at + ' scaleX(1.025)', offset: .82, easing: 'ease-in-out' });
+            }
+            frames.push({ transform: at });
+            motion = hero.animate(frames, { duration: changed ? 460 : 165 });
+        }
+
+        hero.addEventListener('pointerdown', function (event) {
+            if (!event.isPrimary || event.button !== 0 || event.target.closest('button') ||
+                motion?.playState === 'running') return;
+            drag = { id: event.pointerId, x: event.clientX, start: card.dataset.mode === 'register' ? -100 : 0 };
+            drag.position = drag.start;
+            hero.setPointerCapture(event.pointerId);
+            hero.classList.add('dragging');
+        });
+        hero.addEventListener('pointermove', function (event) {
+            if (drag?.id !== event.pointerId || !hero.offsetWidth) return;
+            const delta = (event.clientX - drag.x) * 100 / hero.offsetWidth;
+            drag.position = Math.max(-100, Math.min(0, drag.start + delta));
+            hero.style.transform = 'translateX(' + drag.position + '%)';
+        });
+        function finishDrag(event) {
+            if (drag?.id !== event.pointerId) return;
+            const position = drag.position;
+            const switchSide = event.type === 'pointerup' && Math.abs(position - drag.start) >= 25;
+            drag = null;
+            hero.classList.remove('dragging');
+            const opposite = card.dataset.mode === 'login' ? 'register' : 'login';
+            settleHero(switchSide ? opposite : card.dataset.mode, position);
+        }
+        hero.addEventListener('pointerup', finishDrag);
+        hero.addEventListener('pointercancel', finishDrag);
+        hero.addEventListener('lostpointercapture', finishDrag);
+        document.querySelectorAll('[data-switch]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                const width = hero.offsetWidth;
+                const start = width ? (hero.getBoundingClientRect().left -
+                    (card.getBoundingClientRect().left + card.clientLeft + card.clientWidth / 2)) * 100 / width : 0;
+                settleHero(button.dataset.switch, start);
+            });
+        });
+        const policyDialog = document.getElementById('policy');
+        const policyText = document.getElementById('policyText');
+        const consent = document.getElementById('policyConsent');
+        const confirmPolicy = document.getElementById('confirmPolicy');
+        const registerSubmit = document.getElementById('registerSubmit');
+        const googleForm = document.getElementById('fbForm');
+        let googlePending = Boolean(googleForm && googleForm.elements.idToken.value);
+        function checkPolicyEnd() {
+            if (policyDialog.open && policyText.scrollTop + policyText.clientHeight >= policyText.scrollHeight - 1)
+                consent.disabled = false;
+        }
+        function openPolicy() {
+            policyDialog.showModal();
+            policyText.focus();
+            checkPolicyEnd();
+        }
+        document.getElementById('openPolicy').addEventListener('click', openPolicy);
+        policyText.addEventListener('scroll', checkPolicyEnd);
+        window.addEventListener('resize', checkPolicyEnd);
+        function setRegistrationConsent(accepted) {
+            registerSubmit.form.elements['Register.RulesViewed'].value = String(!consent.disabled);
+            registerSubmit.form.elements['Register.AcceptRules'].value = String(accepted);
+            registerSubmit.disabled = !accepted;
+            document.getElementById('consentStatus').textContent = accepted
+                ? 'Bạn đã đồng ý với chính sách sử dụng.' : 'Cần đọc và đồng ý trước khi đăng ký.';
+        }
+        consent.addEventListener('change', function () {
+            confirmPolicy.disabled = !consent.checked;
+            if (!consent.checked) setRegistrationConsent(false);
+        });
+        confirmPolicy.addEventListener('click', function () {
+            if (consent.disabled || !consent.checked) return;
+            if (googlePending) {
+                googleForm.elements.rulesViewed.value = 'true';
+                googleForm.elements.acceptRules.value = 'true';
+                googleForm.requestSubmit();
+            } else {
+                setRegistrationConsent(true);
+            }
+            policyDialog.close();
+        });
+        policyDialog.addEventListener('close', function () { googlePending = false; });
+        if (googlePending) openPolicy();
+
+        function fillDemo(email) {
+            document.getElementById('Login_Email').value = email;
+            document.getElementById('Login_Password').value = '123456';
+        }
+        function togglePw(btn) {
+            var input = btn.parentElement.querySelector('input');
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.innerHTML = '<i data-lucide="' + (show ? 'eye-off' : 'eye') + '"></i>';
+            if (window.lucide) lucide.createIcons();
+        }
+        function pwStrength(input) {
+            var v = input.value;
+            var score = 0;
+            if (v.length >= 6) score++;
+            if (v.length >= 10) score++;
+            if (/[a-z]/.test(v) && /[A-Z]/.test(v)) score++;
+            if (/\d/.test(v)) score++;
+            if (/[^A-Za-z0-9]/.test(v)) score++;
+            var steps = [
+                { w: '0%', c: '#e2e8f0', t: 'Độ mạnh mật khẩu', cls: 'text-slate-400' },
+                { w: '25%', c: '#ef4444', t: 'Rất yếu', cls: 'text-rose-500' },
+                { w: '45%', c: '#f97316', t: 'Yếu', cls: 'text-orange-500' },
+                { w: '70%', c: '#eab308', t: 'Trung bình', cls: 'text-yellow-600' },
+                { w: '90%', c: '#22c55e', t: 'Mạnh', cls: 'text-green-600' },
+                { w: '100%', c: '#16a34a', t: 'Rất mạnh', cls: 'text-green-700' }
+            ];
+            var idx = v.length === 0 ? 0 : Math.min(score, 4) + 1;
+            var s = steps[idx];
+            var bar = input.closest('div').parentElement.querySelector('.pw-meter > i');
+            var txt = input.closest('div').parentElement.querySelector('.pw-text');
+            if (bar) { bar.style.width = s.w; bar.style.background = s.c; }
+            if (txt) { txt.textContent = s.t; txt.className = 'pw-text mt-1 text-[11px] ' + s.cls; }
+        }
+    </script>
+    @if (fb.Enabled)
+    {
+        <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+        <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+        <script>
+            firebase.initializeApp({
+                apiKey: "@fb.ApiKey",
+                authDomain: "@fb.AuthDomain",
+                projectId: "@fb.ProjectId",
+                appId: "@fb.AppId",
+                messagingSenderId: "@fb.MessagingSenderId",
+                storageBucket: "@fb.StorageBucket"
+            });
+            function socialLogin() {
+                var provider = new firebase.auth.GoogleAuthProvider();
+                firebase.auth().signInWithPopup(provider)
+                    .then(function (res) { return res.user.getIdToken(); })
+                    .then(function (token) {
+                        document.getElementById('fbToken').value = token;
+                        document.getElementById('fbForm').submit();
+                    })
+                    .catch(function (err) {
+                        if (err && err.code === 'auth/popup-closed-by-user') return;
+                        if (err && err.code === 'auth/unauthorized-domain') {
+                            alert('Domain hiện tại chưa được cấp phép trên Firebase. Hãy mở bằng http://localhost:5081/Login thay vì 127.0.0.1.');
+                            return;
+                        }
+                        alert('Đăng nhập Google thất bại: ' + (err && err.message ? err.message : err));
+                    });
+            }
+        </script>
+    }
+</body>
+</html>

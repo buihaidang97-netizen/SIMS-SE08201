@@ -1,0 +1,58 @@
+@model ForgotPasswordViewModel
+@{
+    ViewData["Title"] = "Quên mật khẩu";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — SIMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter',-apple-system,sans-serif; color: #0f172a; min-height: 100vh; margin: 0;
+            display: flex; align-items: center; justify-content: center; padding: 1rem;
+            background: radial-gradient(1100px 600px at 85% -10%, rgba(16,185,129,.16), transparent 60%),
+                radial-gradient(820px 500px at -10% 112%, rgba(13,148,107,.10), transparent 55%), #eef2f0; }
+        @@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+        .card { width: 100%; max-width: 420px; border-radius: 1.5rem; background: #fff; padding: 2.25rem 2rem;
+            border: 1px solid rgba(15,23,42,.08); box-shadow: 0 30px 70px -35px rgba(0,0,0,.5);
+            animation: rise .5s cubic-bezier(.22,1,.36,1) both; }
+        .field { position: relative; }
+        .field > i { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: #94a3b8; }
+        .inp { width: 100%; border-radius: .8rem; padding: .6rem .9rem .6rem 2.4rem; font-size: .875rem;
+            background: #f1f5f9; border: 1px solid #e2e8f0; }
+        .inp:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,.12); }
+        .btn { width: 100%; border-radius: .8rem; padding: .7rem; font-weight: 600; cursor: pointer; margin-top: 1rem;
+            color: #04150f; background: linear-gradient(135deg, #34d399, #10b981); border: none;
+            box-shadow: 0 14px 30px -12px rgba(16,185,129,.6); }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="inline-flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-bold text-white mb-4" style="background:linear-gradient(135deg,#10b981,#0ea5a4)">SIMS</div>
+        <h1 class="text-xl font-bold text-slate-900">Quên mật khẩu</h1>
+        <p class="mt-1 mb-5 text-sm text-slate-500">Nhập email tài khoản. Mình gửi mã 6 số để xác nhận rồi cho đặt lại mật khẩu mới.</p>
+
+        <form asp-controller="Login" asp-action="Forgot" method="post" class="space-y-3">
+            <div asp-validation-summary="ModelOnly" class="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 empty:hidden"></div>
+            <div>
+                <label asp-for="Email" class="block text-xs font-medium text-slate-600 mb-1.5">Email</label>
+                <div class="field"><i data-lucide="mail"></i><input asp-for="Email" class="inp" placeholder="ban@@email.com" autofocus /></div>
+                <span asp-validation-for="Email" class="text-rose-600 text-xs"></span>
+            </div>
+            <button type="submit" class="btn">Gửi mã xác nhận</button>
+        </form>
+
+        <p class="mt-4 text-center text-sm text-slate-500">
+            <a asp-controller="Login" asp-action="Index" class="font-semibold text-emerald-600">← Về đăng nhập</a>
+        </p>
+    </div>
+    <script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>
