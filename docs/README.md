@@ -3,7 +3,7 @@
 Bộ tài liệu kế hoạch cho đồ án **Unit 20 – Applied Programming and Design Principles (ASM2)**: xây dựng ứng dụng **SIMS** bằng **ASP.NET Core MVC**, đúng cấu trúc giảng viên hướng dẫn
 (tham khảo: `thanhtrieut3h/SE08201-SIMS-ASP-NET`), nghiệp vụ lấy từ dự án LMS của nhóm.
 
-> **Trạng thái:** mới ở bước lập kế hoạch. Chưa code. Đọc hết 4 tài liệu dưới đây trước khi tạo repo.
+> **Trạng thái nhánh đợt1:** đã có Auth/OTP/Firebase/Profile từ main. Đợt này bổ sung helper InMemory dùng chung, áp dụng vào UserServiceTests và hướng dẫn chạy/thêm test; xem tài liệu17. Các phần điểm danh, lịch học và thông báo của Ngọc được tách vào các nhánh sau, không nằm trong gói này.
 
 ## Mục lục tài liệu
 
@@ -14,6 +14,7 @@ Bộ tài liệu kế hoạch cho đồ án **Unit 20 – Applied Programming an
 | [`03_QUY_UOC_CODE.md`](03_QUY_UOC_CODE.md) | Quy ước đặt tên, quy tắc theo tầng, SOLID, 4 design pattern đặt ở đâu | **Cả 4 người** |
 | [`04_QUY_UOC_GIT_GITHUB.md`](04_QUY_UOC_GIT_GITHUB.md) | Luồng Git, đặt tên nhánh, commit, Pull Request, cặp review, **quy ước up GitHub cho từng người** | **Cả 4 người** |
 | [`05_HUONG_DAN_CHI_TIET.md`](05_HUONG_DAN_CHI_TIET.md) | **Spec đầy đủ + việc từng người**: toàn cảnh chức năng, kiến trúc MVC+3 tầng (có View), **việc chi tiết ĐĂNG/THẮNG/HIẾU/NGỌC**, cách dùng AI không lộ code AI, luồng Git (HIẾU merge) | **Cả 4 người** |
+| [`17_HUONG_DAN_KIEM_THU_CHUNG.md`](17_HUONG_DAN_KIEM_THU_CHUNG.md) | Hướng dẫn test đợt1, helper InMemory, giới hạn provider, thêm test và lưu TRX/coverage | **Cả nhóm** |
 
 ## Tóm tắt nhanh
 
