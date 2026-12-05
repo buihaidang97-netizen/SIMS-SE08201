@@ -1,0 +1,117 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using SIMS.Interfaces;
+using SIMS.Models;
+
+namespace SIMS.Services;
+
+public class OtpService : IOtpService
+{
+    private const string PendingKey = "pending_otp";
+    private const int OtpLength = 6;
+    private const int MaxAttempts = 5;
+    private static readonly TimeSpan OtpLifetime = TimeSpan.FromMinutes(2);
+
+    private readonly IHttpContextAccessor _http;
+    private readonly IEmailSender _email;
+
+    public OtpService(IHttpContextAccessor http, IEmailSender email)
+    {
+        _http = http;
+        _email = email;
+    }
+
+    private ISession Session => _http.HttpContext?.Session
+        ?? throw new InvalidOperationException("Session không khả dụng.");
+
+    /// <summary>Sinh mã OTP 6 số, lưu vào Session với hạn 2 phút và gửi email xác thực.</summary>
+    public async Task IssueAsync(PendingOtp pending)
+    {
+        pending.Code = NewCode();
+        pending.ExpiresAt = DateTime.UtcNow.Add(OtpLifetime);
+        Save(pending);
+
+        var body = $"<p>Mã xác thực SIMS của bạn là:</p>"
+                 + $"<p style=\"font-size:28px;font-weight:700;letter-spacing:6px\">{pending.Code}</p>"
+                 + $"<p>Mã có hiệu lực trong {OtpLifetime.TotalMinutes:0} phút.</p>";
+        await _email.SendAsync(pending.Email, "Mã xác thực SIMS", body);
+    }
+
+    /// <summary>Tạo phiên OTP mẫu phục vụ màn hình xem trước trong môi trường phát triển.</summary>
+    public OtpViewModel CreatePreview()
+    {
+        var pending = new PendingOtp
+        {
+            Purpose = "register",
+            Email = $"otptest_{Guid.NewGuid():N}@sims.local",
+            Code = NewCode(),
+            ExpiresAt = DateTime.UtcNow.Add(OtpLifetime),
+            FullName = "Người Thử",
+            Phone = "0900000000",
+            Password = "preview123"
+        };
+        Save(pending);
+
+        return new OtpViewModel
+        {
+            Email = "ban@example.com",
+            Length = OtpLength,
+            Purpose = "register",
+            DevCode = pending.Code
+        };
+    }
+
+    /// <summary>Đọc phiên OTP đang chờ xác nhận trong Session hiện tại.</summary>
+    public PendingOtp? GetCurrent()
+    {
+        var json = Session.GetString(PendingKey);
+        return string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<PendingOtp>(json);
+    }
+
+    /// <summary>Kiểm tra mã OTP: xử lý thiếu phiên, quá hạn 2 phút và giới hạn 5 lần nhập sai.</summary>
+    public OtpVerifyResult Verify(string? code)
+    {
+        var pending = GetCurrent();
+        if (pending == null)
+            return new OtpVerifyResult(OtpStatus.Missing);
+
+        if (DateTime.UtcNow > pending.ExpiresAt)
+        {
+            Clear();
+            return new OtpVerifyResult(OtpStatus.Expired, pending);
+        }
+
+        if ((code ?? "").Trim() != pending.Code)
+        {
+            pending.Attempts++;
+            if (pending.Attempts >= MaxAttempts)
+            {
+                Clear();
+                return new OtpVerifyResult(OtpStatus.TooManyAttempts, pending);
+            }
+            Save(pending);
+            return new OtpVerifyResult(OtpStatus.Invalid, pending, MaxAttempts - pending.Attempts);
+        }
+
+        return new OtpVerifyResult(OtpStatus.Ok, pending);
+    }
+
+    /// <summary>Dựng ViewModel hiển thị trang nhập OTP (kèm DevCode khi chưa cấu hình SMTP).</summary>
+    public OtpViewModel BuildViewModel(PendingOtp pending) => new()
+    {
+        Email = pending.Email,
+        Length = OtpLength,
+        Purpose = pending.Purpose,
+        DevCode = _email.IsConfigured ? null : pending.Code
+    };
+
+    /// <summary>Xóa phiên OTP khỏi Session sau khi xác minh xong hoặc hết hiệu lực.</summary>
+    public void Clear() => Session.Remove(PendingKey);
+
+    private void Save(PendingOtp pending) =>
+        Session.SetString(PendingKey, JsonSerializer.Serialize(pending));
+
+    private static string NewCode() =>
+        RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D" + OtpLength);
+}
+

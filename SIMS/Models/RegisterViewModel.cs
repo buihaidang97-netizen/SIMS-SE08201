@@ -11,6 +11,11 @@ public class RegisterViewModel
     [EmailAddress(ErrorMessage = "Email không hợp lệ")]
     public string Email { get; set; } = "";
 
+    [Required(ErrorMessage = "Nhập số điện thoại")]
+    [Phone(ErrorMessage = "Số điện thoại không hợp lệ")]
+    [Display(Name = "Số điện thoại")]
+    public string Phone { get; set; } = "";
+
     [Display(Name = "Mã sinh viên")]
     public string? StudentCode { get; set; }
 
@@ -23,4 +28,10 @@ public class RegisterViewModel
     [Compare(nameof(Password), ErrorMessage = "Mật khẩu nhập lại không khớp")]
     [DataType(DataType.Password)]
     public string ConfirmPassword { get; set; } = "";
+
+    [AllowedValues(true, ErrorMessage = "Vui lòng xem hết chính sách sử dụng.")]
+    public bool RulesViewed { get; set; }
+
+    [AllowedValues(true, ErrorMessage = "Bạn cần đồng ý với nội quy để đăng ký.")]
+    public bool AcceptRules { get; set; }
 }

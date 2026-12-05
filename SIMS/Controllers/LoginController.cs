@@ -1,6 +1,3 @@
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using SIMS.Interfaces;
 using SIMS.Models;
@@ -10,11 +7,23 @@ namespace SIMS.Controllers;
 
 public class LoginController : Controller
 {
-    private readonly IUserService _users;
+    private const string ResetOkKey = "reset_ok";
 
-    public LoginController(IUserService users)
+    private readonly IAuthUserService _users;
+    private readonly IOtpService _otp;
+    private readonly IAuthCookieService _cookie;
+    private readonly IFirebaseTokenVerifier _firebase;
+
+    public LoginController(
+        IAuthUserService users,
+        IOtpService otp,
+        IAuthCookieService cookie,
+        IFirebaseTokenVerifier firebase)
     {
         _users = users;
+        _otp = otp;
+        _cookie = cookie;
+        _firebase = firebase;
     }
 
     [HttpGet]
@@ -22,23 +31,24 @@ public class LoginController : Controller
     {
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToAction("Index", "Dashboard");
-        return View();
+        return View("Auth", new AuthViewModel());
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Index(LoginViewModel model)
+    public async Task<IActionResult> Index([Bind(Prefix = "Login")] LoginViewModel login)
     {
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid)
+            return View("Auth", new AuthViewModel { Login = login, Mode = "login" });
 
-        var user = await _users.LoginAsync(model.Email, model.Password);
+        var user = await _users.LoginAsync(login.Email, login.Password);
         if (user == null)
         {
-            ModelState.AddModelError("", "Email hoặc mật khẩu không đúng.");
-            return View(model);
+            ModelState.AddModelError(string.Empty, "Email hoặc mật khẩu không đúng.");
+            return View("Auth", new AuthViewModel { Login = login, Mode = "login" });
         }
 
-        await SignInAsync(user);
+        await _cookie.SignInAsync(user);
         return RedirectToAction("Index", "Dashboard");
     }
 
@@ -47,53 +57,225 @@ public class LoginController : Controller
     {
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToAction("Index", "Dashboard");
-        return View();
+        return View("Auth", new AuthViewModel { Mode = "register" });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Register(RegisterViewModel model)
+    public async Task<IActionResult> Register([Bind(Prefix = "Register")] RegisterViewModel register)
     {
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid)
+            return View("Auth", new AuthViewModel { Register = register, Mode = "register" });
 
-        var newUser = new User
+        if (await _users.EmailExistsAsync(register.Email))
         {
-            FullName = model.FullName,
-            Email = model.Email,
-            StudentCode = string.IsNullOrWhiteSpace(model.StudentCode) ? null : model.StudentCode.Trim(),
-            Role = Roles.Student
-        };
-
-        try
-        {
-            await _users.CreateAsync(newUser, model.Password);
+            ModelState.AddModelError("Register.Email", $"Email {register.Email} đã tồn tại.");
+            return View("Auth", new AuthViewModel { Register = register, Mode = "register" });
         }
-        catch (InvalidOperationException ex)
+
+        await _otp.IssueAsync(new PendingOtp
         {
-            ModelState.AddModelError(nameof(model.Email), ex.Message);
+            Purpose = "register",
+            Email = register.Email.Trim(),
+            FullName = register.FullName.Trim(),
+            Phone = register.Phone.Trim(),
+            StudentCode = string.IsNullOrWhiteSpace(register.StudentCode) ? null : register.StudentCode.Trim(),
+            Password = register.Password
+        });
+        return RedirectToAction(nameof(Otp));
+    }
+
+    [HttpGet]
+    public IActionResult Otp()
+    {
+        var pending = _otp.GetCurrent();
+        if (pending == null)
+            return RedirectToAction(nameof(Index));
+        return View(_otp.BuildViewModel(pending));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Otp(string code)
+    {
+        var ajax = Request.Headers["X-Requested-With"] == "XMLHttpRequest";
+        var result = _otp.Verify(code);
+
+        if (result.Status == OtpStatus.Missing)
+            return ajax ? Json(new { ok = false, redirect = Url.Action(nameof(Index)) }) : RedirectToAction(nameof(Index));
+
+        var pending = result.Pending!;
+        var back = pending.Purpose == "reset" ? nameof(Forgot) : nameof(Register);
+
+        if (result.Status == OtpStatus.Expired)
+        {
+            const string expired = "Mã đã hết hạn, vui lòng thử lại.";
+            if (ajax) return Json(new { ok = false, message = expired, redirect = Url.Action(back) });
+            TempData["AuthError"] = expired;
+            return RedirectToAction(back);
+        }
+
+        if (result.Status == OtpStatus.TooManyAttempts)
+        {
+            const string tooMany = "Bạn đã nhập sai quá nhiều lần, vui lòng thử lại.";
+            if (ajax) return Json(new { ok = false, message = tooMany, redirect = Url.Action(back) });
+            TempData["AuthError"] = tooMany;
+            return RedirectToAction(back);
+        }
+
+        if (result.Status == OtpStatus.Invalid)
+        {
+            var wrong = $"Mã không đúng. Còn {result.RemainingAttempts} lần thử.";
+            if (ajax) return Json(new { ok = false, message = wrong });
+            ModelState.AddModelError(string.Empty, wrong);
+            return View(_otp.BuildViewModel(pending));
+        }
+
+        if (pending.Purpose == "register")
+        {
+            var user = new User
+            {
+                FullName = pending.FullName ?? "",
+                Email = pending.Email,
+                Phone = pending.Phone ?? "",
+                StudentCode = pending.StudentCode,
+                Role = Roles.Student
+            };
+            try
+            {
+                await _users.CreateAsync(user, pending.Password ?? "");
+            }
+            catch (InvalidOperationException)
+            {
+                _otp.Clear();
+                if (ajax) return Json(new { ok = false, message = "Email đã tồn tại.", redirect = Url.Action(nameof(Register)) });
+                TempData["AuthError"] = "Email đã tồn tại.";
+                return RedirectToAction(nameof(Register));
+            }
+            _otp.Clear();
+            await _cookie.SignInAsync(user);
+            var home = Url.Action("Index", "Dashboard");
+            return ajax ? Json(new { ok = true, redirect = home }) : Redirect(home!);
+        }
+
+        _otp.Clear();
+        HttpContext.Session.SetString(ResetOkKey, pending.Email);
+        var reset = Url.Action(nameof(ResetPassword));
+        return ajax ? Json(new { ok = true, redirect = reset }) : Redirect(reset!);
+    }
+
+    [HttpGet]
+    public IActionResult OtpPreview() => View("Otp", _otp.CreatePreview());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendOtp()
+    {
+        var pending = _otp.GetCurrent();
+        if (pending == null)
+            return RedirectToAction(nameof(Index));
+
+        pending.Attempts = 0;
+        await _otp.IssueAsync(pending);
+        return RedirectToAction(nameof(Otp));
+    }
+
+    [HttpGet]
+    public IActionResult Forgot()
+    {
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToAction("Index", "Dashboard");
+        return View(new ForgotPasswordViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Forgot(ForgotPasswordViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        if (!await _users.EmailExistsAsync(model.Email))
+        {
+            ModelState.AddModelError(nameof(model.Email), "Email này chưa có tài khoản.");
             return View(model);
         }
 
-        await SignInAsync(newUser);
-        return RedirectToAction("Index", "Dashboard");
+        await _otp.IssueAsync(new PendingOtp { Purpose = "reset", Email = model.Email.Trim() });
+        return RedirectToAction(nameof(Otp));
     }
 
-    private async Task SignInAsync(User user)
+    [HttpGet]
+    public IActionResult ResetPassword()
     {
-        var claims = new List<Claim>
+        var email = HttpContext.Session.GetString(ResetOkKey);
+        if (string.IsNullOrEmpty(email))
+            return RedirectToAction(nameof(Forgot));
+        ViewData["Email"] = email;
+        return View(new ResetPasswordViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+    {
+        var email = HttpContext.Session.GetString(ResetOkKey);
+        if (string.IsNullOrEmpty(email))
+            return RedirectToAction(nameof(Forgot));
+
+        ViewData["Email"] = email;
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var user = await _users.GetByEmailAsync(email);
+        if (user == null)
         {
-            new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-            new(ClaimTypes.Name, user.FullName),
-            new(ClaimTypes.Email, user.Email),
-            new(ClaimTypes.Role, user.Role)
-        };
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
+            HttpContext.Session.Remove(ResetOkKey);
+            TempData["AuthError"] = "Không tìm thấy tài khoản.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        await _users.UpdateAsync(user, model.Password);
+        HttpContext.Session.Remove(ResetOkKey);
+        TempData["AuthOk"] = "Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Firebase(string idToken, bool rulesViewed, bool acceptRules)
+    {
+        if (string.IsNullOrWhiteSpace(idToken))
+            return RedirectToAction(nameof(Index));
+
+        FirebaseUser fbUser;
+        try
+        {
+            fbUser = await _firebase.VerifyAsync(idToken);
+        }
+        catch
+        {
+            TempData["AuthError"] = "Đăng nhập mạng xã hội thất bại, thử lại.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if ((!rulesViewed || !acceptRules) && !await _users.EmailExistsAsync(fbUser.Email))
+        {
+            ViewData["PendingGoogleToken"] = idToken;
+            return View("Auth", new AuthViewModel { Mode = "login" });
+        }
+
+        var user = await _users.ProvisionExternalAsync(fbUser.Email, fbUser.Name);
+        var needProfile = !_users.IsProfileComplete(user);
+        await _cookie.SignInAsync(user, needProfile);
+        return needProfile
+            ? RedirectToAction("Index", "Profile")
+            : RedirectToAction("Index", "Dashboard");
     }
 
     public async Task<IActionResult> Logout()
     {
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await _cookie.SignOutAsync();
         return RedirectToAction(nameof(Index));
     }
 

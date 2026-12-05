@@ -1,0 +1,496 @@
+@model OtpViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    Layout = null;
+    var hasError = !ViewData.ModelState.IsValid;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — SIMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter',-apple-system,sans-serif; min-height: 100vh; margin: 0;
+            display: flex; align-items: center; justify-content: center; padding: 1rem; align-items: safe center;
+            background: linear-gradient(150deg, #065f46 0%, #0f9d6b 42%, #0ea5a4 100%); }
+        .blob { position: fixed; border-radius: 50%; filter: blur(70px); opacity: .5; pointer-events: none; }
+        .blob.a { width: 380px; height: 380px; top: -120px; right: -90px; background: #34d399; }
+        .blob.b { width: 420px; height: 420px; bottom: -160px; left: -120px; background: #0d9488; }
+
+        @@keyframes rise { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
+        @@keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        @@keyframes ping { 0% { transform: scale(1); opacity: .7; } 75%,100% { transform: scale(2.1); opacity: 0; } }
+        @@keyframes shake { 10%,90%{transform:translateX(-1px)} 20%,80%{transform:translateX(3px)} 30%,50%,70%{transform:translateX(-7px)} 40%,60%{transform:translateX(7px)} }
+        @@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
+        @@keyframes checkIn { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+        @@keyframes spin { to { transform: rotate(360deg); } }
+
+        .glass { position: relative; width: 100%; max-width: 420px; border-radius: 1.75rem; padding: 2.4rem 2rem 2rem;
+            background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28);
+            box-shadow: 0 40px 80px -30px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.3);
+            backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%);
+            color: #fff; text-align: center; animation: rise .55s cubic-bezier(.22,1,.36,1) both; }
+        .glass.shake { animation: shake .45s ease 1; }
+
+        .mail { position: relative; width: 60px; height: 60px; margin: 0 auto 1.1rem; border-radius: 1.1rem;
+            display: flex; align-items: center; justify-content: center; animation: float 3.4s ease-in-out infinite;
+            background: linear-gradient(145deg, rgba(255,255,255,.35), rgba(255,255,255,.12));
+            border: 1px solid rgba(255,255,255,.4); box-shadow: 0 14px 30px -12px rgba(0,0,0,.5); }
+        .mail svg { width: 28px; height: 28px; stroke: #fff; }
+        .dot { position: absolute; top: -3px; right: -3px; width: 15px; height: 15px; border-radius: 50%;
+            background: #f43f5e; border: 2px solid rgba(255,255,255,.85); }
+        .dot::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; background: #f43f5e; animation: ping 1.8s ease-out infinite; }
+
+        .msg { margin-top: 1rem; border-radius: .85rem; padding: .6rem .8rem; font-size: .82rem; font-weight: 600;
+            background: rgba(220,38,38,.72); border: 1px solid rgba(254,202,202,.85); color: #fff;
+            box-shadow: 0 10px 22px -12px rgba(190,18,60,.7); }
+
+        .otp-page { width: min(100%, 27rem); display: grid; justify-items: center; }
+        .glass { max-width: none; padding: clamp(1.15rem,5vw,2.2rem); }
+        .otp-stage { position: relative; margin: .8rem auto; height: 11rem; --signal: #a7f3d0; }
+        .otp { position: absolute; inset: 0; }
+        .otp input { position: absolute; top: 50%; left: 50%;
+            width: min(14.5%, 3rem); height: 3.15rem; padding: 0; text-align: center; line-height: 1;
+            font-family: inherit; font-size: 1.45rem; font-weight: 700; color: white; opacity: 1; -webkit-text-fill-color: currentColor;
+            border-radius: .78rem; border: 1px solid #ffffff70; background: #ffffff20;
+            transform: translate(-50%, -50%) rotate(var(--a0)) translateX(var(--r0)) rotate(calc(-1 * var(--a0)));
+            caret-color: #a7f3d0; will-change: transform, opacity;
+            transition: transform .42s cubic-bezier(.22,1,.36,1), opacity .3s, background .25s, border-color .25s, box-shadow .25s; }
+        .otp input:focus { outline: 2px solid #a7f3d0; outline-offset: 2px; }
+        .otp input.filled { background: #ffffff38; }
+        .otp.bad input { border-color: #fecdd3; }
+
+        .otp-stage.verifying input {
+            background: rgba(16, 185, 129, .32); border-color: rgba(167, 243, 208, .85);
+            box-shadow: 0 0 18px rgba(110, 231, 183, .55), inset 0 0 8px rgba(255,255,255,.35);
+            animation: vortexIn .72s var(--vdelay) cubic-bezier(.42, .02, .75, .28) forwards; }
+
+        /* Whirlpool Vortex Swirl SVG */
+        .otp-vortex { position: absolute; inset: 0; margin: auto; width: 11.5rem; height: 11.5rem;
+            opacity: 0; pointer-events: none; transform: scale(.6) rotate(0deg);
+            transition: opacity .3s ease, transform .5s ease; }
+        .verifying .otp-vortex { opacity: 1; transform: scale(1); }
+        .otp-vortex .swirl-group { transform-origin: 100px 100px; }
+        .verifying .otp-vortex .swirl-group { animation: vortexSpin 1.35s linear infinite; }
+        .otp-vortex path { fill: none; stroke: url(#vortexGrad); stroke-width: 2.2; stroke-linecap: round;
+            filter: drop-shadow(0 0 6px rgba(110,231,183,.55)); }
+        .otp-vortex .swirl-inner { stroke-width: 1.6; opacity: .75; }
+        .verified .otp-vortex { opacity: 0; transform: scale(.35) rotate(160deg); transition: opacity .45s .25s ease, transform .55s .25s ease; }
+        .rejected .otp-vortex { opacity: 0; transform: scale(1.25); transition: opacity .3s .15s ease, transform .35s .15s ease; }
+        .verified { --signal: #6ee7b7; }
+        .rejected { --signal: #fb7185; }
+
+        /* Precision Vault Lock Hub */
+        .otp-lock { position: absolute; inset: 0; margin: auto; width: 4.25rem; height: 4.25rem;
+            display: grid; place-items: center; pointer-events: none; z-index: 3;
+            opacity: 0; transform: scale(.55);
+            transition: opacity .28s ease, transform .46s cubic-bezier(.34,1.56,.64,1); }
+        .verifying .otp-lock { opacity: 1; transform: scale(1); transition-delay: .08s; }
+
+        .lock-ring-svg { position: absolute; inset: -10px; width: calc(100% + 20px); height: calc(100% + 20px); overflow: visible; }
+        .lock-track { fill: none; stroke: rgba(255,255,255,.16); stroke-width: 1.5; }
+        .lock-arc { fill: none; stroke: #a7f3d0; stroke-width: 2.3; stroke-linecap: round;
+            stroke-dasharray: 62 180; transform-origin: 50% 50%;
+            filter: drop-shadow(0 0 6px rgba(167,243,208,.8)); }
+        .verifying .lock-arc { animation: vaultScan .95s linear infinite; }
+        .verified .lock-arc { animation: none; stroke: #6ee7b7; stroke-dasharray: 240 0;
+            transition: stroke-dasharray .4s .12s cubic-bezier(.22,1,.36,1), stroke .2s .12s;
+            filter: drop-shadow(0 0 10px rgba(110,231,183,.95)); }
+        .rejected .lock-arc { animation: none; stroke: #fb7185; stroke-dasharray: 240 0;
+            transition: stroke-dasharray .3s .08s ease, stroke .2s .08s;
+            filter: drop-shadow(0 0 10px rgba(251,113,133,.9)); }
+
+        .lock-ripple { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--signal); opacity: 0; }
+        .lock-ripple.r2 { border-width: 1px; }
+
+        .lock-core { position: relative; width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+            display: grid; place-items: center;
+            background: radial-gradient(120% 120% at 30% 20%, rgba(255,255,255,.28) 0%, rgba(16,84,68,.92) 45%, rgba(6,38,31,.98) 100%);
+            border: 1.5px solid rgba(255,255,255,.45);
+            box-shadow: 0 14px 28px -8px rgba(0,0,0,.6), inset 0 1.5px 2px rgba(255,255,255,.45), inset 0 -4px 10px rgba(0,0,0,.35);
+            transition: background .35s .12s ease, border-color .3s .12s ease, box-shadow .35s .12s ease, transform .35s cubic-bezier(.34,1.56,.64,1); }
+        .lock-core::after { content: ''; position: absolute; inset: -40%; width: 55%; height: 180%;
+            background: linear-gradient(105deg, transparent 20%, rgba(255,255,255,.6) 50%, transparent 80%);
+            transform: translateX(-180%) rotate(22deg); pointer-events: none; }
+
+        .verified .lock-core {
+            background: radial-gradient(120% 120% at 30% 20%, #6ee7b7 0%, #10b981 48%, #047857 100%);
+            border-color: rgba(236,253,245,.92);
+            box-shadow: 0 0 0 4px rgba(110,231,183,.25), 0 0 36px rgba(52,211,153,.9), inset 0 2px 3px rgba(255,255,255,.65); }
+        .rejected .lock-core {
+            background: radial-gradient(120% 120% at 30% 20%, #fda4af 0%, #e11d48 52%, #881337 100%);
+            border-color: rgba(255,228,230,.85);
+            box-shadow: 0 0 0 4px rgba(251,113,133,.25), 0 0 30px rgba(244,63,94,.8), inset 0 2px 3px rgba(255,255,255,.45); }
+
+        .lock-svg { width: 2.1rem; height: 2.1rem; overflow: visible; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
+        .lock-shackle { fill: none; stroke: #fff; stroke-width: 2.1; stroke-linecap: round;
+            transform-box: fill-box; transform-origin: 85% 100%;
+            transition: transform .52s .18s cubic-bezier(.34,1.56,.64,1); }
+        .lock-body { fill: rgba(255,255,255,.16); stroke: #fff; stroke-width: 1.9; stroke-linejoin: round; }
+        .lock-keyhole { fill: #a7f3d0; transition: opacity .2s .15s ease, transform .2s .15s ease; transform-box: fill-box; transform-origin: center; }
+        .verifying .lock-keyhole { animation: corePulse .85s ease-in-out infinite; }
+        .verified .lock-keyhole, .rejected .lock-keyhole { animation: none; opacity: 0; transform: scale(.4); }
+
+        .lock-check { fill: none; stroke: #fff; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round;
+            stroke-dasharray: 20; stroke-dashoffset: 20; }
+        .lock-cross { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round;
+            stroke-dasharray: 14; stroke-dashoffset: 14; }
+
+        .lock-sparks { position: absolute; inset: 0; pointer-events: none; }
+        .lock-sparks i { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px;
+            border-radius: 50%; background: #d1fae5; box-shadow: 0 0 8px #6ee7b7; opacity: 0;
+            transform: rotate(calc(var(--a) * 45deg)) translateY(0) scale(.4); }
+
+        @@media (prefers-reduced-motion: no-preference) {
+            .verified .lock-core { animation: vaultPop .65s .12s cubic-bezier(.22,1,.36,1) both; }
+            .verified .lock-core::after { animation: vaultSheen .75s .24s ease-out both; }
+            .verified .lock-shackle { transform: translateY(-4.5px) rotate(26deg); }
+            .verified .lock-check { animation: drawMark .42s .26s cubic-bezier(.22,1,.36,1) forwards; }
+            .verified .lock-ripple.r1 { animation: rippleOut .95s .14s cubic-bezier(.16,1,.3,1) forwards; }
+            .verified .lock-ripple.r2 { animation: rippleOut 1.1s .28s cubic-bezier(.16,1,.3,1) forwards; }
+            .verified .lock-sparks i { animation: sparkBurst .85s .18s cubic-bezier(.16,1,.3,1) forwards; }
+
+            .rejected .otp-lock { animation: lockRecoil .58s .1s cubic-bezier(.36,.07,.19,.97) both; }
+            .rejected .lock-shackle { animation: shackleJam .45s .1s ease-in-out both; }
+            .rejected .lock-cross { animation: drawMark .32s .2s ease-out forwards; }
+            .rejected .lock-ripple.r1 { animation: rippleOut .75s .12s ease-out forwards; }
+        }
+        @@keyframes vortexIn {
+            0% {
+                transform: translate(-50%, -50%) rotate(var(--a0)) translateX(var(--r0)) rotate(calc(-1 * var(--a0))) scale(1);
+                opacity: 1;
+            }
+            28% {
+                transform: translate(-50%, -50%) rotate(calc(var(--a0) + 125deg)) translateX(calc(var(--r0) * .76)) rotate(calc(-1 * var(--a0) - 95deg)) scale(.9);
+                opacity: 1;
+            }
+            58% {
+                transform: translate(-50%, -50%) rotate(calc(var(--a0) + 300deg)) translateX(calc(var(--r0) * .42)) rotate(calc(-1 * var(--a0) - 220deg)) scale(.66);
+                opacity: .92;
+            }
+            84% {
+                transform: translate(-50%, -50%) rotate(calc(var(--a0) + 475deg)) translateX(calc(var(--r0) * .13)) rotate(calc(-1 * var(--a0) - 350deg)) scale(.32);
+                opacity: .6;
+            }
+            100% {
+                transform: translate(-50%, -50%) rotate(calc(var(--a0) + 610deg)) translateX(0%) rotate(calc(-1 * var(--a0) - 470deg)) scale(.05);
+                opacity: 0;
+            }
+        }
+        @@keyframes vortexSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @@keyframes vaultScan {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @@keyframes corePulse {
+            0%, 100% { opacity: .65; transform: scale(.9); }
+            50% { opacity: 1; transform: scale(1.22); }
+        }
+        @@keyframes vaultPop {
+            0% { transform: scale(1); }
+            35% { transform: scale(1.2); }
+            65% { transform: scale(.95); }
+            100% { transform: scale(1.06); }
+        }
+        @@keyframes vaultSheen {
+            0% { transform: translateX(-180%) rotate(22deg); }
+            100% { transform: translateX(280%) rotate(22deg); }
+        }
+        @@keyframes drawMark { to { stroke-dashoffset: 0; } }
+        @@keyframes rippleOut {
+            0% { opacity: .9; transform: scale(.95); }
+            100% { opacity: 0; transform: scale(2.2); }
+        }
+        @@keyframes sparkBurst {
+            0% { opacity: 0; transform: rotate(calc(var(--a) * 45deg)) translateY(-20px) scale(.5); }
+            25% { opacity: 1; transform: rotate(calc(var(--a) * 45deg)) translateY(-35px) scale(1.15); }
+            100% { opacity: 0; transform: rotate(calc(var(--a) * 45deg)) translateY(-56px) scale(0); }
+        }
+        @@keyframes lockRecoil {
+            0%, 100% { transform: translateX(0) rotate(0); }
+            15% { transform: translateX(-8px) rotate(-7deg); }
+            32% { transform: translateX(7px) rotate(6deg); }
+            48% { transform: translateX(-6px) rotate(-4deg); }
+            65% { transform: translateX(4px) rotate(3deg); }
+            82% { transform: translateX(-2px) rotate(-1deg); }
+        }
+        @@keyframes shackleJam {
+            0%, 100% { transform: translateY(0); }
+            25% { transform: translateY(-2.2px); }
+            50% { transform: translateY(.6px); }
+            75% { transform: translateY(-1.4px); }
+        }
+        @@media (prefers-reduced-motion: reduce) {
+            *, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+        }
+        .btn { width: 100%; border-radius: .9rem; padding: .85rem; font-weight: 700; font-size: .95rem; cursor: pointer;
+            margin-top: 1.3rem; color: #06281f; background: #fff; border: none;
+            box-shadow: 0 16px 32px -14px rgba(0,0,0,.5); transition: transform .15s, filter .15s, background .3s, color .3s;
+            display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+        .btn:hover:not(:disabled) { transform: translateY(-1px); }
+        .btn:disabled { cursor: default; opacity: .9; }
+        .btn.ok { background: linear-gradient(135deg,#34d399,#10b981); color: #fff; }
+        .spin { width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid rgba(6,40,31,.25);
+            border-top-color: #06281f; animation: spin .7s linear infinite; display: none; }
+        .btn.ok .spin { border-color: rgba(255,255,255,.4); border-top-color: #fff; }
+
+        .foot { margin-top: 1.25rem; display: flex; align-items: center; justify-content: space-between; font-size: .83rem; }
+        .foot a { color: rgba(255,255,255,.8); text-decoration: none; }
+        .foot a:hover { color: #fff; }
+        .resend { display: inline-flex; align-items: center; gap: .4rem; background: none; border: none; cursor: pointer;
+            color: #fff; font-weight: 600; font-family: inherit; font-size: .83rem; }
+        .resend:disabled { color: rgba(255,255,255,.6); cursor: default; }
+        .resend .spin2 { width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35);
+            border-top-color: #fff; animation: spin 1s linear infinite; }
+
+        .dev { margin-top: 1rem; display: inline-flex; align-items: center; gap: .55rem; padding: .5rem .75rem;
+            border-radius: 999px; background: rgba(4,20,15,.5); border: 1px solid rgba(255,255,255,.18);
+            font-size: .78rem; color: rgba(255,255,255,.85); backdrop-filter: blur(6px); }
+        .dev b { font-family: ui-monospace,monospace; letter-spacing: 3px; color: #fff; font-size: .9rem; }
+        .dev button { background: rgba(255,255,255,.14); border: none; color: #fff; border-radius: 999px;
+            padding: .22rem .6rem; font-size: .74rem; font-weight: 600; cursor: pointer; font-family: inherit; }
+        .dev button:hover { background: rgba(255,255,255,.26); }
+    </style>
+</head>
+<body>
+    <div class="blob a"></div>
+    <div class="blob b"></div>
+
+    <div class="otp-page">
+        <div class="glass @(hasError ? "shake" : "")" id="card">
+            <div class="mail">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                <span class="dot"></span>
+            </div>
+            <h1 class="text-2xl font-extrabold">@Model.Title</h1>
+            <p class="mt-1.5 text-sm text-white/75">@Model.Subtitle</p>
+            <p class="mt-1 text-sm font-semibold">@Model.Email</p>
+
+            <div class="msg" id="msg" role="alert" style="@(hasError ? "" : "display:none")">
+                @if (hasError) { <span asp-validation-summary="All"></span> }
+            </div>
+
+            <form asp-controller="Login" asp-action="Otp" method="post" id="otpForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="code" id="code" />
+                <div class="otp-stage" id="otpStage">
+                <svg class="otp-vortex" viewBox="0 0 200 200" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="vortexGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#a7f3d0" stop-opacity="0" />
+                            <stop offset="55%" stop-color="#6ee7b7" stop-opacity=".8" />
+                            <stop offset="100%" stop-color="#ffffff" stop-opacity=".95" />
+                        </linearGradient>
+                    </defs>
+                    <g class="swirl-group">
+                        <path d="M 100,14 C 154,14 186,58 176,108 C 168,148 134,166 102,158 C 76,152 64,128 74,106" />
+                        <path d="M 174,143 C 147,190 93,195 54,161 C 23,134 25,95 48,72 C 67,53 95,54 109,74" />
+                        <path d="M 26,143 C -1,96 21,46 70,30 C 109,18 142,38 150,70 C 156,96 141,119 117,121" />
+                        <path class="swirl-inner" d="M 100,42 C 134,42 154,70 146,102 C 140,126 118,136 98,130" />
+                        <path class="swirl-inner" d="M 100,158 C 66,158 46,130 54,98 C 60,74 82,64 102,70" />
+                    </g>
+                </svg>
+                <div class="otp @(hasError ? "bad" : "")" id="boxes">
+                    @for (var i = 0; i < Model.Length; i++)
+                    {
+                        var half = (Model.Length - 1) / 2.0;
+                        var dist = Math.Abs(i - half);
+                        var r0 = Math.Round(dist * 116);
+                        var a0 = i < half ? 180 : 0;
+                        var ringIdx = (int)Math.Floor(dist);
+                        var vdelay = ringIdx * 65;
+                        <input type="text" inputmode="numeric" maxlength="@Model.Length" autocomplete="@(i == 0 ? "one-time-code" : "off")" style="--i:@i; --a0:@(a0)deg; --r0:@(r0)%; --vdelay:@(vdelay)ms" aria-label="Chữ số @(i + 1)" />
+                    }
+                </div>
+                <div class="otp-lock" aria-hidden="true">
+                    <span class="lock-ripple r1"></span>
+                    <span class="lock-ripple r2"></span>
+                    <div class="lock-sparks">
+                        @for (var a = 0; a < 8; a++)
+                        {
+                            <i style="--a:@a"></i>
+                        }
+                    </div>
+                    <svg class="lock-ring-svg" viewBox="0 0 84 84">
+                        <circle class="lock-track" cx="42" cy="42" r="38" />
+                        <circle class="lock-arc" cx="42" cy="42" r="38" />
+                    </svg>
+                    <div class="lock-core">
+                        <svg class="lock-svg" viewBox="0 0 24 24">
+                            <path class="lock-shackle" d="M7.5 10.5V7.2a4.5 4.5 0 0 1 9 0v3.3" />
+                            <rect class="lock-body" x="4.5" y="10.5" width="15" height="10.5" rx="3" />
+                            <circle class="lock-keyhole" cx="12" cy="15.75" r="1.65" />
+                            <path class="lock-check" d="M8.8 15.8l2.2 2.2 4.4-4.5" />
+                            <path class="lock-cross" d="M9.6 13.4l4.8 4.8M14.4 13.4l-4.8 4.8" />
+                        </svg>
+                    </div>
+                </div>
+                </div>
+                <button type="submit" class="btn" id="verifyBtn">
+                    <span class="spin" id="spin"></span><span id="btnLabel" aria-live="polite">Xác nhận</span>
+                </button>
+            </form>
+
+            <div class="foot">
+                <a asp-controller="Login" asp-action="Index">← Quay lại</a>
+                <form asp-controller="Login" asp-action="ResendOtp" method="post" id="resendForm">
+                    <button type="submit" class="resend" id="resendBtn" disabled>
+                        <span class="spin2" id="resendSpin"></span><span id="resendLabel">Gửi lại mã</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.DevCode))
+        {
+            <div class="dev">
+                <span>Chế độ test · mã:</span><b id="devCode">@Model.DevCode</b>
+                <button type="button" id="devFill">Điền nhanh</button>
+                <button type="button" id="devWrong">Thử sai</button>
+            </div>
+        }
+    </div>
+
+    <script>
+        var boxes = Array.prototype.slice.call(document.querySelectorAll('#boxes input'));
+        var hidden = document.getElementById('code');
+        var form = document.getElementById('otpForm');
+        var card = document.getElementById('card');
+        var boxRow = document.getElementById('boxes');
+        var stage = document.getElementById('otpStage');
+        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var btn = document.getElementById('verifyBtn');
+        var spin = document.getElementById('spin');
+        var btnLabel = document.getElementById('btnLabel');
+        var msg = document.getElementById('msg');
+        var token = document.querySelector('#otpForm input[name="__RequestVerificationToken"]').value;
+        var busy = false;
+
+        function sync() { hidden.value = boxes.map(function (b) { return b.value; }).join(''); }
+        function full() { return boxes.every(function (b) { return b.value; }); }
+
+        function showMsg(text) {
+            msg.textContent = text;
+            msg.style.display = '';
+            card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+            boxRow.classList.add('bad');
+        }
+        function clearBoxes() {
+            boxes.forEach(function (b) { b.value = ''; });
+            sync(); boxes.forEach(function (b) { b.classList.remove('filled'); });
+            if (boxes[0]) boxes[0].focus();
+        }
+        function setLoading(on) {
+            busy = on; btn.disabled = on;
+            stage.classList.toggle('verifying', on);
+            boxes.forEach(function (b) { b.disabled = on; });
+            spin.style.display = on ? 'inline-block' : 'none';
+            btnLabel.textContent = on ? 'Đang xác nhận…' : 'Xác nhận';
+        }
+        const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+        async function displayResult(result) {
+            const state = result.ok ? 'verified' : 'rejected';
+            stage.classList.add(state);
+            spin.style.display = 'none';
+            btnLabel.textContent = result.ok ? 'Đã xác minh' : 'Xác minh thất bại';
+            btn.classList.toggle('ok', result.ok);
+            if (!result.ok) showMsg(result.message || 'Mã không đúng. Vui lòng nhập lại.');
+            const resultDuration = result.ok ? 1850 : 1650;
+            await pause(reduceMotion.matches ? 450 : resultDuration);
+            if (result.redirect) {
+                window.location.assign(result.redirect);
+                return;
+            }
+            stage.classList.remove(state);
+            setLoading(false);
+            clearBoxes();
+        }
+        function verify() {
+            if (busy || !full()) return;
+            sync(); setLoading(true); msg.style.display = 'none';
+            var fd = new FormData();
+            fd.append('code', hidden.value);
+            fd.append('__RequestVerificationToken', token);
+            const response = fetch(form.action, {
+                method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: fd
+            }).then(r => r.json());
+            Promise.all([response, pause(reduceMotion.matches ? 0 : 840)])
+                .then(([result]) => displayResult(result))
+                .catch(function () {
+                    setLoading(false);
+                    showMsg('Không kết nối được máy chủ. Vui lòng thử lại.');
+                });        }
+
+        boxes.forEach(function (box, i) {
+            box.addEventListener('input', function () {
+                const digits = box.value.replace(/\D/g, '');
+                box.value = '';
+                writeDigits(i, digits);
+            });
+            box.addEventListener('focus', function () { box.select(); });
+            box.addEventListener('keydown', function (e) {
+                if (e.key === 'Backspace' && !box.value && i > 0) {
+                    e.preventDefault();
+                    boxes[i - 1].value = '';
+                    boxes[i - 1].classList.remove('filled');
+                    boxes[i - 1].focus();
+                    sync();
+                }
+            });
+            box.addEventListener('paste', function (e) {
+                e.preventDefault();
+                const digits = e.clipboardData.getData('text').replace(/\D/g, '');
+                if (digits) writeDigits(digits.length >= boxes.length ? 0 : i, digits);
+            });
+        });
+        function writeDigits(start, digits) {
+            boxRow.classList.remove('bad');
+            msg.style.display = 'none';
+            Array.from(digits.slice(0, boxes.length - start)).forEach(function (digit, offset) {
+                boxes[start + offset].value = digit;
+            });
+            boxes.forEach(function (box) { box.classList.toggle('filled', Boolean(box.value)); });
+            sync();
+            boxes[Math.min(start + digits.length, boxes.length - 1)].focus();
+            if (full()) verify();
+        }        form.addEventListener('submit', function (e) { e.preventDefault(); verify(); });
+        if (boxes[0]) boxes[0].focus();
+
+        var resendBtn = document.getElementById('resendBtn');
+        var resendLabel = document.getElementById('resendLabel');
+        var resendSpin = document.getElementById('resendSpin');
+        var left = 120;
+        function tick() {
+            if (left <= 0) {
+                resendBtn.disabled = false; resendSpin.style.display = 'none'; resendLabel.textContent = 'Gửi lại mã';
+                return;
+            }
+            resendSpin.style.display = 'inline-block';
+            var m = Math.floor(left / 60), s = left % 60;
+            resendLabel.textContent = 'Gửi lại sau ' + m + ':' + (s < 10 ? '0' + s : s);
+            left--; setTimeout(tick, 1000);
+        }
+        tick();
+
+        var devFill = document.getElementById('devFill');
+        var devWrong = document.getElementById('devWrong');
+        if (devFill) {
+            devFill.addEventListener('click', function () {
+                var c = document.getElementById('devCode').textContent.trim().split('');
+                boxes.forEach(function (b, j) { b.value = c[j] || ''; }); sync(); verify();
+            });
+            devWrong.addEventListener('click', function () {
+                boxes.forEach(function (b) { b.value = '0'; }); sync(); verify();
+            });
+        }
+    </script>
+</body>
+</html>

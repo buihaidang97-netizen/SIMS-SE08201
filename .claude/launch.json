@@ -4,7 +4,7 @@
     {
       "name": "SIMS",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "SIMS", "--urls", "http://localhost:5080"],
+      "runtimeArgs": ["run", "--project", "SIMS", "--urls", "http://localhost:5080", "--environment", "Development"],
       "port": 5080
     }
   ]

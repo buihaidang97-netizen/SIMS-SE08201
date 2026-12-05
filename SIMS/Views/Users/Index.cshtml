@@ -8,6 +8,12 @@
         _ => "bg-emerald-50 text-emerald-600 border-emerald-200"
     };
 }
+@if (TempData["Error"] is string err)
+{
+    <div class="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+        <i data-lucide="alert-circle" class="w-4 h-4"></i> @err
+    </div>
+}
 <div class="flex items-center justify-between gap-3 mb-5">
     <div>
         <h2 class="text-lg font-bold text-slate-900">Người dùng</h2>
@@ -41,10 +47,17 @@
                     <td class="px-5 py-3">
                         <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium @RoleBadge(u.Role)">@u.Role</span>
                     </td>
-                    <td class="px-5 py-3 text-right">
-                        <a asp-action="Edit" asp-route-id="@u.UserId" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">
-                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Sửa
-                        </a>
+                    <td class="px-5 py-3">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <a asp-action="Edit" asp-route-id="@u.UserId" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Sửa
+                            </a>
+                            <form asp-action="Delete" asp-route-id="@u.UserId" method="post" onsubmit="return confirm('Xóa tài khoản @u.FullName?');" class="inline">
+                                <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa
+                                </button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
             }

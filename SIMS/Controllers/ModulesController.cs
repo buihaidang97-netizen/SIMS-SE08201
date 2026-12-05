@@ -23,8 +23,6 @@ public class ModulesController : Controller
     public IActionResult Attendance() => Frame("Điểm danh", "NGỌC", "Điểm danh theo buổi, trạng thái Có mặt/Vắng/Muộn.");
     public IActionResult Schedule() => Frame("Thời khóa biểu", "NGỌC", "Lịch các buổi học theo lớp của sinh viên.");
 
-    public IActionResult Profile() => Frame("Hồ sơ cá nhân", "ĐĂNG", "Xem và cập nhật thông tin tài khoản của bạn.");
-
     private IActionResult Frame(string title, string owner, string note)
     {
         ViewData["Title"] = title;
