@@ -65,6 +65,25 @@ app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Buộc tài khoản Google mới hoàn thiện hồ sơ trước khi truy cập các chức năng khác.
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true
+        && context.User.HasClaim("profile_incomplete", "true"))
+    {
+        var path = context.Request.Path.Value ?? "";
+        var allowed = path.Equals("/Profile", StringComparison.OrdinalIgnoreCase)
+                   || path.Equals("/Profile/Index", StringComparison.OrdinalIgnoreCase)
+                   || path.StartsWith("/Login/Logout", StringComparison.OrdinalIgnoreCase);
+        if (!allowed)
+        {
+            context.Response.Redirect("/Profile");
+            return;
+        }
+    }
+    await next();
+});
+
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Login}/{action=Index}/{id?}");

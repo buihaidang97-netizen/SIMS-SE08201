@@ -83,4 +83,20 @@ public class UserService : IUserService
         await _users.AddAsync(user);
         return user;
     }
+
+    /// <summary>Kiểm tra người dùng đã đủ họ tên, SĐT, ngày sinh, giới tính, địa chỉ (và MSSV nếu là sinh viên).</summary>
+    public bool IsProfileComplete(User user)
+    {
+        if (string.IsNullOrWhiteSpace(user.FullName)
+            || string.IsNullOrWhiteSpace(user.Phone)
+            || string.IsNullOrWhiteSpace(user.Address)
+            || !user.DateOfBirth.HasValue
+            || !user.Gender.HasValue)
+            return false;
+
+        if (user.Role == Roles.Student && string.IsNullOrWhiteSpace(user.StudentCode))
+            return false;
+
+        return true;
+    }
 }

@@ -22,9 +22,12 @@ public class ProfileViewModel
     [Display(Name = "Giới tính")]
     public int? Gender { get; set; }
 
+    [StringLength(20, ErrorMessage = "MSSV tối đa 20 ký tự")]
+    [Display(Name = "Mã sinh viên")]
+    public string? StudentCode { get; set; }
+
     // Chỉ để hiển thị, không cho sửa (email là tài khoản đăng nhập).
     public string Email { get; set; } = "";
     public string Role { get; set; } = "";
-    public string? StudentCode { get; set; }
     public DateTime CreatedAt { get; set; }
 }

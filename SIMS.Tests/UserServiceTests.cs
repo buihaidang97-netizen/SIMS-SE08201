@@ -129,5 +129,31 @@ public class UserServiceTests : IDisposable
         Assert.Equal(1, await _db.Users.CountAsync());
     }
 
+    [Fact]
+    public async Task IsProfileComplete_NewGoogleUser_ReturnsFalse()
+    {
+        var user = await _service.ProvisionExternalAsync("newgoogle@sims.edu", "Google Student");
+
+        Assert.False(_service.IsProfileComplete(user));
+    }
+
+    [Fact]
+    public void IsProfileComplete_FullStudentInfo_ReturnsTrue()
+    {
+        var user = new User
+        {
+            Email = "newgoogle@sims.edu",
+            FullName = "Nguyen Van A",
+            Phone = "0912345678",
+            Address = "Ha Noi",
+            DateOfBirth = new DateTime(2005, 1, 1),
+            Gender = 1,
+            StudentCode = "BH00123",
+            Role = Roles.Student
+        };
+
+        Assert.True(_service.IsProfileComplete(user));
+    }
+
     public void Dispose() => _db.Dispose();
 }

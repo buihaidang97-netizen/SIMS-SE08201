@@ -1,8 +1,11 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SIMS.Interfaces;
 using SIMS.Models;
+using SIMS.SimsDB.Entities;
 
 namespace SIMS.Controllers;
 
@@ -17,6 +20,7 @@ public class ProfileController : Controller
     }
 
     private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private bool IsOnboarding => User.HasClaim("profile_incomplete", "true");
 
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -24,6 +28,7 @@ public class ProfileController : Controller
         var user = await _users.GetByIdAsync(CurrentUserId);
         if (user == null) return NotFound();
 
+        ViewBag.MustCompleteProfile = IsOnboarding;
         return View(new ProfileViewModel
         {
             FullName = user.FullName,
@@ -45,21 +50,53 @@ public class ProfileController : Controller
         var user = await _users.GetByIdAsync(CurrentUserId);
         if (user == null) return NotFound();
 
+        var mustComplete = IsOnboarding;
+        ViewBag.MustCompleteProfile = mustComplete;
+
+        if (mustComplete)
+        {
+            if (string.IsNullOrWhiteSpace(form.Phone))
+                ModelState.AddModelError(nameof(form.Phone), "Nhập số điện thoại");
+            if (!form.DateOfBirth.HasValue)
+                ModelState.AddModelError(nameof(form.DateOfBirth), "Chọn ngày sinh");
+            if (!form.Gender.HasValue)
+                ModelState.AddModelError(nameof(form.Gender), "Chọn giới tính");
+            if (user.Role == Roles.Student && string.IsNullOrWhiteSpace(form.StudentCode))
+                ModelState.AddModelError(nameof(form.StudentCode), "Nhập mã sinh viên");
+            if (string.IsNullOrWhiteSpace(form.Address))
+                ModelState.AddModelError(nameof(form.Address), "Nhập địa chỉ");
+        }
+
         if (!ModelState.IsValid)
         {
             form.Email = user.Email;
             form.Role = user.Role;
-            form.StudentCode = user.StudentCode;
             form.CreatedAt = user.CreatedAt;
             return View(form);
         }
 
-        user.FullName = form.FullName;
-        user.Phone = form.Phone;
-        user.Address = form.Address;
+        user.FullName = form.FullName.Trim();
+        user.Phone = string.IsNullOrWhiteSpace(form.Phone) ? null : form.Phone.Trim();
+        user.Address = string.IsNullOrWhiteSpace(form.Address) ? null : form.Address.Trim();
         user.DateOfBirth = form.DateOfBirth;
         user.Gender = form.Gender;
+        if (user.Role == Roles.Student)
+            user.StudentCode = string.IsNullOrWhiteSpace(form.StudentCode) ? null : form.StudentCode.Trim().ToUpperInvariant();
         await _users.UpdateAsync(user, null);
+
+        if (mustComplete && _users.IsProfileComplete(user))
+        {
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+                new(ClaimTypes.Name, user.FullName),
+                new(ClaimTypes.Email, user.Email),
+                new(ClaimTypes.Role, user.Role)
+            };
+            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
+            return RedirectToAction("Index", "Dashboard");
+        }
 
         TempData["Ok"] = "Đã lưu thông tin cá nhân.";
         return RedirectToAction(nameof(Index));

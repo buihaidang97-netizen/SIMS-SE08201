@@ -17,4 +17,7 @@ public interface IUserService
     // Đăng nhập mạng xã hội (Firebase): tìm user theo email, chưa có thì tạo mới
     // dưới vai trò Sinh viên. Trả về user để cấp cookie.
     Task<User> ProvisionExternalAsync(string email, string fullName);
+
+    // Kiểm tra người dùng đã điền đủ thông tin cá nhân bắt buộc chưa.
+    bool IsProfileComplete(User user);
 }

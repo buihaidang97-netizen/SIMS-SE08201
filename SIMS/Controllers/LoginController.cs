@@ -283,7 +283,10 @@ public class LoginController : Controller
             return View("Auth", new AuthViewModel { Mode = "login" });
         }
         var user = await _users.ProvisionExternalAsync(fbUser.Email, fbUser.Name);
-        await SignInAsync(user);
+        var needProfile = !_users.IsProfileComplete(user);
+        await SignInAsync(user, needProfile);
+        if (needProfile)
+            return RedirectToAction("Index", "Profile");
         return RedirectToAction("Index", "Dashboard");
     }
 
@@ -319,7 +322,7 @@ public class LoginController : Controller
 
     private void ClearPending() => HttpContext.Session.Remove(PendingKey);
 
-    private async Task SignInAsync(User user)
+    private async Task SignInAsync(User user, bool profileIncomplete = false)
     {
         var claims = new List<Claim>
         {
@@ -328,6 +331,8 @@ public class LoginController : Controller
             new(ClaimTypes.Email, user.Email),
             new(ClaimTypes.Role, user.Role)
         };
+        if (profileIncomplete)
+            claims.Add(new Claim("profile_incomplete", "true"));
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
     }

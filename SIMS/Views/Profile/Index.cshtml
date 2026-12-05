@@ -8,8 +8,16 @@
         _ => "bg-emerald-50 text-emerald-600 border-emerald-200"
     };
     string inputCls = "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
+    bool mustComplete = ViewBag.MustCompleteProfile == true;
 }
 
+@if (mustComplete)
+{
+    <div class="mb-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+        <span>Bạn vừa đăng nhập bằng Google. Vui lòng cập nhật đầy đủ thông tin cá nhân để tiếp tục sử dụng hệ thống.</span>
+    </div>
+}
 @if (TempData["Ok"] is string ok)
 {
     <div class="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
@@ -38,28 +46,44 @@
                 <div>
                     <label asp-for="DateOfBirth" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
                     <input asp-for="DateOfBirth" type="date" class="@inputCls" />
+                    <span asp-validation-for="DateOfBirth" class="text-rose-600 text-xs"></span>
                 </div>
             </div>
-            <div>
-                <label asp-for="Gender" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
-                <select asp-for="Gender" class="@inputCls">
-                    <option value="">—</option>
-                    <option value="1">Nam</option>
-                    <option value="2">Nữ</option>
-                </select>
+            <div class="grid gap-4 @(Model.Role == Roles.Student ? "sm:grid-cols-2" : "")">
+                <div>
+                    <label asp-for="Gender" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
+                    <select asp-for="Gender" class="@inputCls">
+                        <option value="">—</option>
+                        <option value="1">Nam</option>
+                        <option value="2">Nữ</option>
+                    </select>
+                    <span asp-validation-for="Gender" class="text-rose-600 text-xs"></span>
+                </div>
+                @if (Model.Role == Roles.Student)
+                {
+                    <div>
+                        <label asp-for="StudentCode" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
+                        <input asp-for="StudentCode" class="@inputCls font-mono uppercase" placeholder="BH0xxxx" />
+                        <span asp-validation-for="StudentCode" class="text-rose-600 text-xs"></span>
+                    </div>
+                }
             </div>
             <div>
                 <label asp-for="Address" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
                 <input asp-for="Address" class="@inputCls" />
+                <span asp-validation-for="Address" class="text-rose-600 text-xs"></span>
             </div>
 
             <div class="flex items-center gap-2 pt-2">
                 <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors">
-                    <i data-lucide="save" class="w-4 h-4"></i> Lưu thay đổi
+                    <i data-lucide="save" class="w-4 h-4"></i> @(mustComplete ? "Hoàn tất & vào hệ thống" : "Lưu thay đổi")
                 </button>
-                <a asp-action="ChangePassword" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
-                    <i data-lucide="key-round" class="w-4 h-4"></i> Đổi mật khẩu
-                </a>
+                @if (!mustComplete)
+                {
+                    <a asp-action="ChangePassword" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                        <i data-lucide="key-round" class="w-4 h-4"></i> Đổi mật khẩu
+                    </a>
+                }
             </div>
         </form>
     </div>
@@ -75,11 +99,13 @@
                 <dt class="text-xs text-slate-400">Vai trò</dt>
                 <dd><span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium @RoleBadge(Model.Role)">@Model.Role</span></dd>
             </div>
-            @if (!string.IsNullOrEmpty(Model.StudentCode))
+            @if (Model.Role == Roles.Student || !string.IsNullOrEmpty(Model.StudentCode))
             {
                 <div>
                     <dt class="text-xs text-slate-400">Mã sinh viên</dt>
-                    <dd class="font-mono text-slate-700">@Model.StudentCode</dd>
+                    <dd class="font-mono @(string.IsNullOrEmpty(Model.StudentCode) ? "text-slate-400 italic font-sans" : "text-slate-700")">
+                        @(string.IsNullOrEmpty(Model.StudentCode) ? "Chưa cập nhật" : Model.StudentCode)
+                    </dd>
                 </div>
             }
             <div>
