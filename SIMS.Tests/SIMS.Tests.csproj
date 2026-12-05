@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -25,6 +25,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SIMS\SIMS.csproj" />
+    <None Include="..\tools\sql\EnsureAttendanceConstraints.sql" Link="EnsureAttendanceConstraints.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\tools\sql\AddAttendanceNote.sql" Link="AddAttendanceNote.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\tools\sql\CreateStudentNotifications.sql" Link="CreateStudentNotifications.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\tools\sql\CreateAssignmentNotificationEvents.sql" Link="CreateAssignmentNotificationEvents.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\tools\sql\CreateAssignmentDeadlineReminders.sql" Link="CreateAssignmentDeadlineReminders.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\tools\sql\UpgradeNgocPrototypeScreens.sql" Link="UpgradeNgocPrototypeScreens.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

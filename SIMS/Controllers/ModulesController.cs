@@ -20,8 +20,17 @@ public class ModulesController : Controller
     public IActionResult Reports() => Frame("Thống kê & báo cáo", "HIẾU", "Báo cáo kết quả học tập, xuất file theo định dạng.");
     public IActionResult Materials() => Frame("Học liệu", "HIẾU", "Tài liệu môn học do giảng viên đăng tải.");
 
-    public IActionResult Attendance() => Frame("Điểm danh", "NGỌC", "Điểm danh theo buổi, trạng thái Có mặt/Vắng/Muộn.");
-    public IActionResult Schedule() => Frame("Thời khóa biểu", "NGỌC", "Lịch các buổi học theo lớp của sinh viên.");
+    public IActionResult Attendance()
+    {
+        if (User.IsInRole(SIMS.SimsDB.Entities.Roles.Teacher))
+            return RedirectToAction("Index", "Attendance");
+        if (User.IsInRole(SIMS.SimsDB.Entities.Roles.Student))
+            return RedirectToAction("History", "StudentLearning");
+
+        return Frame("Điểm danh", "NGỌC", "Điểm danh theo buổi, trạng thái Có mặt/Vắng/Muộn.");
+    }
+    public IActionResult Schedule() => User.IsInRole(SIMS.SimsDB.Entities.Roles.Student)
+        ? RedirectToAction("Schedule", "StudentLearning") : Forbid();
 
     private IActionResult Frame(string title, string owner, string note)
     {

@@ -1,0 +1,37 @@
+@model StudentAttendanceViewModel
+@{ ViewData["Title"] = "Lịch sử điểm danh cá nhân"; }
+<link rel="stylesheet" href="~/css/learning.css" asp-append-version="true" />
+<div class="learning-page">
+    <div class="learning-heading"><div><p class="learning-breadcrumb">Sinh viên / Học tập</p><h2>Lịch sử điểm danh cá nhân</h2><p>Theo dõi chuyên cần của bạn theo lớp và tuần học.</p></div><a asp-action="Schedule" class="learning-button secondary"><i data-lucide="calendar-days" aria-hidden="true"></i>Xem thời khóa biểu</a></div>
+    <div class="learning-stats">
+        <div class="card-v"><span>Tổng số buổi đã điểm danh</span><strong data-history-total>@Model.Rows.Count</strong><small>@(Model.ClassId == null ? "Toàn bộ các lớp" : "Đang lọc theo lớp")</small></div>
+        <div class="card-v"><span>Có mặt đúng giờ</span><strong class="text-present" data-history-present="@Model.Present">@Model.Present <small>(@Model.PresentRate%)</small></strong><small>Tỷ lệ trên các buổi đã điểm danh</small></div>
+        <div class="card-v"><span>Đi muộn</span><strong class="text-late" data-history-late>@Model.Late</strong><small>Buổi học</small></div>
+        <div class="card-v"><span>Vắng mặt</span><strong class="text-absent" data-history-absent>@Model.Absent</strong><small>Buổi học</small></div>
+    </div>
+    <form id="student-attendance-filter" asp-action="History" method="get" class="learning-filter card-v">
+        <div><label for="history-class">Lớp học</label><select name="classId" id="history-class"><option value="">Tất cả các lớp</option>@foreach(var item in Model.Classes) { <option value="@item.ClassId" selected="@(Model.ClassId == item.ClassId)">@item.ClassCode — @item.Subject</option> }</select></div>
+        <div><label for="history-search">Tìm kiếm</label><input id="history-search" name="search" value="@Model.Search" maxlength="100" placeholder="Ngày, tên lớp, môn học, ghi chú…" /></div>
+        <button class="learning-button" type="submit"><i data-lucide="search" aria-hidden="true"></i>Tìm kiếm</button><a asp-action="History" class="learning-button secondary">Đặt lại</a>
+    </form>
+    <p class="learning-scroll-hint">Vuốt ngang bảng để xem đủ trạng thái và ghi chú.</p>
+    <div class="card-v learning-table-wrap"><table class="learning-table"><caption class="sr-only">Lịch sử điểm danh của tài khoản đang đăng nhập</caption><thead><tr><th>Tuần học</th><th>Ngày</th><th>Lớp / Buổi học</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead><tbody>
+    @foreach(var group in Model.Rows.GroupBy(item => StudentAttendanceViewModel.WeekStart(item.Day)).OrderByDescending(item => item.Key))
+    {
+        var rows = group.OrderByDescending(item => item.Date).ThenBy(item => item.SessionId).ToArray();
+        @for(var index = 0; index < rows.Length; index++)
+        {
+            var item = rows[index];
+            <tr data-history-class-id="@item.ClassId">
+                @if(index == 0) { <th scope="rowgroup" rowspan="@rows.Length" class="learning-week"><strong>@group.Key.ToString("dd/MM") – @group.Key.AddDays(6).ToString("dd/MM/yyyy")</strong><span>@group.Count(item => item.Status == "P") có mặt · @group.Count(item => item.Status == "L") muộn · @group.Count(item => item.Status == "A") vắng</span></th> }
+                <td class="learning-date">@item.Day.ToString("dd/MM/yyyy")</td><td><strong>@item.ClassCode — @item.Subject</strong><small>@item.ScheduleLabel · @(string.IsNullOrWhiteSpace(item.Room) ? "Chưa có phòng" : $"Phòng {item.Room}")</small></td>
+                <td><span class="learning-status status-@item.Status">@item.StatusLabel</span></td><td class="learning-note">@(string.IsNullOrEmpty(item.Note) ? "—" : item.Note)</td>
+            </tr>
+        }
+    }
+    @if(Model.Rows.Count == 0) { <tr><td colspan="5" class="learning-empty"><i data-lucide="clipboard-check" aria-hidden="true"></i><h3>Chưa có dữ liệu điểm danh phù hợp</h3><p>Kết quả sẽ xuất hiện sau khi giảng viên lưu điểm danh. Bạn có thể đổi bộ lọc để xem lại.</p></td></tr> }
+    </tbody></table></div>
+</div>
+@section Scripts {
+    <script src="~/js/student-attendance.js" asp-append-version="true"></script>
+}

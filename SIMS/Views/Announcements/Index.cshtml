@@ -1,0 +1,40 @@
+@model AnnouncementsViewModel
+@{ ViewData["Title"] = Model.IsAdmin ? "Thông báo hệ thống" : "Thông báo lớp"; }
+<link rel="stylesheet" href="~/css/learning.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/announcements.css" asp-append-version="true" />
+<div class="learning-page">
+    <div class="learning-heading"><div><p class="learning-breadcrumb">@(Model.IsAdmin ? "Admin / Vận hành" : "Giảng viên / Giảng dạy")</p><h2>@ViewData["Title"]</h2><p>Gửi thông tin đến sinh viên và theo dõi các thông báo của bạn.</p></div></div>
+    @if(TempData["AnnouncementMessage"] is string message) { <div class="announcement-feedback" role="status">@message</div> }
+    <div class="announcements-grid">
+        <section class="card-v announcement-compose"><h3>@(Model.IsAdmin ? "Soạn thông báo mới" : "Gửi thông báo tới lớp")</h3>
+            <form asp-action="Send" method="post" data-announcement-form>
+                <input asp-for="Form.RequestId" type="hidden" />
+                <div asp-validation-summary="All" class="announcement-errors" role="alert"></div>
+                @if(Model.IsAdmin)
+                {
+                    <label asp-for="Form.Audience">Phạm vi gửi</label><select asp-for="Form.Audience" data-audience><option value="School">Toàn trường</option><option value="Major">Theo chuyên ngành</option><option value="Class">Theo lớp học</option></select>
+                }
+                else { <input asp-for="Form.Audience" type="hidden" value="Class" /> }
+                <div data-target-container hidden="@(Model.Form.Audience == "School")"><label for="announcement-target">@(Model.IsAdmin ? "Chọn chuyên ngành / lớp" : "Lớp phụ trách")</label>
+                    <select id="announcement-target" name="Form.TargetId" data-target disabled="@(Model.Form.Audience == "School")"><option value="">— Chọn đối tượng —</option>
+                    @foreach(var option in Model.Majors) { <option value="@option.Id" data-scope="Major" selected="@(Model.Form.Audience == "Major" && Model.Form.TargetId == option.Id)" disabled="@(Model.Form.Audience != "Major")">Chuyên ngành: @option.Label</option> }
+                    @foreach(var option in Model.Classes) { <option value="@option.Id" data-scope="Class" selected="@(Model.Form.Audience == "Class" && Model.Form.TargetId == option.Id)" disabled="@(Model.Form.Audience != "Class")">Lớp: @option.Label</option> }
+                    </select>
+                </div>
+                <p class="announcement-help">@(Model.IsAdmin ? "Người nhận: sinh viên trong phạm vi đã chọn. Theo lớp chỉ gửi tới sinh viên đang ghi danh Active." : "Chỉ gửi tới sinh viên đang ghi danh Active của lớp bạn phụ trách.")</p>
+                <label asp-for="Form.Title">Tiêu đề</label><input asp-for="Form.Title" maxlength="500" placeholder="Nhập tiêu đề thông báo…" required /><span asp-validation-for="Form.Title" class="announcement-errors"></span>
+                <label asp-for="Form.Body">Nội dung</label><textarea asp-for="Form.Body" maxlength="4000" rows="6" placeholder="Nhập nội dung thông báo…" required></textarea><span asp-validation-for="Form.Body" class="announcement-errors"></span>
+                <button type="submit" class="learning-button"><i data-lucide="send" aria-hidden="true"></i><span data-send-label>Gửi thông báo</span></button>
+            </form>
+        </section>
+        <section class="announcement-sent"><h3>Thông báo đã gửi</h3>
+            @if(Model.Sent.Count == 0) { <div class="card-v learning-empty"><i data-lucide="bell" aria-hidden="true"></i><h3>Chưa có thông báo đã gửi</h3><p>Thông báo gửi thành công sẽ xuất hiện ở đây.</p></div> }
+            @foreach(var item in Model.Sent)
+            {
+                <article class="card-v announcement-item"><div class="announcement-item-heading"><h4>@item.Title</h4>@if(Model.IsAdmin) { <form asp-action="Delete" method="post" data-delete-announcement><input type="hidden" name="id" value="@item.Id" /><button class="announcement-delete" type="submit" aria-label="Xóa thông báo: @item.Title"><i data-lucide="trash-2" aria-hidden="true"></i><span>Xóa</span></button></form> }</div><p class="announcement-body">@item.Body</p><div class="announcement-meta"><span class="learning-status">@item.AudienceLabel</span><time datetime="@item.CreatedAt.ToString("O")">@item.CreatedAt.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm")</time><span>@item.RecipientCount người nhận · @item.ReadCount đã đọc</span></div></article>
+            }
+            @if(Model.Page > 1 || Model.HasNext) { <nav class="learning-week-nav" aria-label="Phân trang đã gửi">@if(Model.Page > 1) { <a asp-action="Index" asp-route-page="@(Model.Page - 1)" class="learning-button secondary">Trang trước</a> }<span>Trang @Model.Page</span>@if(Model.HasNext) { <a asp-action="Index" asp-route-page="@(Model.Page + 1)" class="learning-button secondary">Trang sau</a> }</nav> }
+        </section>
+    </div>
+</div>
+@section Scripts { <script src="~/js/announcements.js" asp-append-version="true"></script> }

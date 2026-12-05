@@ -1,0 +1,99 @@
+@model AttendanceViewModel
+@{
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var numbers = Model.Sessions.GroupBy(session => session.ClassRoomId)
+        .SelectMany(group => group.OrderBy(session => session.SessionDate).ThenBy(session => session.ClassSessionId)
+            .Select((session, index) => new { session.ClassSessionId, Number = index + 1 }))
+        .ToDictionary(item => item.ClassSessionId, item => item.Number);
+}
+<link rel="stylesheet" href="~/css/attendance.css" asp-append-version="true" />
+
+<div class="attendance-page">
+    <div class="attendance-heading">
+        <div>
+            <p class="attendance-breadcrumb">Giảng viên / Điểm danh</p>
+            <h2>Quản lý điểm danh</h2>
+            <p>Theo dõi buổi học và cập nhật chuyên cần của các lớp phụ trách.</p>
+        </div>
+        @if (Model.IsPreview) { <span class="attendance-pill attendance-pill-muted">Bản xem thử</span> }
+    </div>
+
+    @if (Model.IsPreview)
+    {
+        <aside class="attendance-notice"><strong>Dữ liệu mẫu — chưa lưu vào hệ thống.</strong> Các lựa chọn chỉ phục vụ xem thử.</aside>
+    }
+
+    <form id="attendance-selection" asp-action="Index" method="get" class="attendance-filter card-v">
+        <div class="attendance-field">
+            <label for="attendance-class">Lớp phụ trách</label>
+            <select asp-for="ClassRoomId" id="attendance-class">
+                <option value="">Tất cả lớp phụ trách</option>
+                @foreach (var classroom in Model.Classes)
+                {
+                    <option value="@classroom.ClassRoomId">@classroom.ClassCode · @classroom.SubjectName</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="attendance-button attendance-button-secondary"><i data-lucide="filter" aria-hidden="true"></i>Lọc buổi học</button>
+        @if (Model.ClassRoomId != null)
+        {
+            <a asp-action="Index" class="attendance-reset">Xem tất cả lớp</a>
+        }
+        <span class="attendance-list-count">@Model.Sessions.Count buổi học</span>
+    </form>
+
+    @if (Model.Sessions.Count == 0)
+    {
+        <section class="attendance-empty card-v" aria-live="polite">
+            <i data-lucide="calendar-days" aria-hidden="true"></i>
+            <h3>@(Model.Classes.Count == 0 ? "Bạn chưa được phân công lớp học" : "Chưa có buổi học")</h3>
+            <p>@(Model.Classes.Count == 0 ? "Các buổi học sẽ xuất hiện khi bạn được phân công lớp." : "Chọn lớp khác hoặc quay lại sau khi có lịch buổi học.")</p>
+        </section>
+    }
+    else
+    {
+        <div class="attendance-session-grid">
+            @foreach (var session in Model.Sessions.OrderByDescending(item => item.SessionDate).ThenBy(item => item.ClassSessionId))
+            {
+                var classroom = Model.Classes.First(item => item.ClassRoomId == session.ClassRoomId);
+                <article class="attendance-session-card card-v" data-session-id="@session.ClassSessionId">
+                    <div class="attendance-session-top">
+                        <h3>Buổi @numbers[session.ClassSessionId] @if (session.SessionDate == today) { <span class="attendance-today">· Hôm nay</span> }</h3>
+                        <span class="attendance-pill @(session.HasAttendance ? "attendance-pill-present" : "attendance-pill-pending")">
+                            <i data-lucide="@(session.HasAttendance ? "check" : "circle-dashed")" aria-hidden="true"></i>
+                            @(session.HasAttendance ? "Đã có điểm danh" : "Chưa điểm danh")
+                        </span>
+                    </div>
+                    <p class="attendance-session-class">@classroom.ClassCode</p>
+                    <p class="attendance-session-subject">@classroom.SubjectName</p>
+                    <p class="attendance-session-meta"><i data-lucide="calendar-days" aria-hidden="true"></i>@session.SessionDate.ToString("dd/MM/yyyy")</p>
+                    <p class="attendance-session-meta"><i data-lucide="clock" aria-hidden="true"></i>@session.ScheduleLabel · @session.WindowLabel</p>
+                    <p class="attendance-session-meta"><i data-lucide="building-2" aria-hidden="true"></i>@(string.IsNullOrWhiteSpace(session.Room) ? "Chưa có phòng" : $"Phòng {session.Room}")</p>
+                    @if (!string.IsNullOrWhiteSpace(session.TimeLabel))
+                    {
+                        <p class="attendance-session-topic">@session.TimeLabel</p>
+                    }
+                    <div class="attendance-session-results">
+                        @if (session.HasAttendance)
+                        {
+                            <p class="attendance-results-label">Kết quả đã lưu</p>
+                            <div class="attendance-session-counts">
+                                <span class="attendance-pill attendance-pill-present"><i data-lucide="check" aria-hidden="true"></i>@session.PresentCount Có mặt</span>
+                                <span class="attendance-pill attendance-pill-late"><i data-lucide="clock" aria-hidden="true"></i>@session.LateCount Muộn</span>
+                                <span class="attendance-pill attendance-pill-absent"><i data-lucide="x" aria-hidden="true"></i>@session.AbsentCount Vắng</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="attendance-session-prompt">Chưa có kết quả được lưu. Mở phiếu để điểm danh sinh viên của buổi học.</p>
+                        }
+                    </div>
+                    <a asp-action="Index" asp-route-classRoomId="@session.ClassRoomId" asp-route-classSessionId="@session.ClassSessionId" class="attendance-button attendance-button-primary attendance-session-link">
+                        <i data-lucide="@(session.HasAttendance ? "pencil-line" : "clipboard-check")" aria-hidden="true"></i>
+                        @(session.HasAttendance ? "Xem / Cập nhật điểm danh" : "Bắt đầu điểm danh")
+                    </a>
+                </article>
+            }
+        </div>
+    }
+</div>
