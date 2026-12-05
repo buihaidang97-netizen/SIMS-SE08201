@@ -1,14 +1,17 @@
 # SIMS.Tests
 
-Hướng dẫn chạy, dùng helper và thêm test: [Hướng dẫn kiểm thử chung — đợt 1](../docs/17_HUONG_DAN_KIEM_THU_CHUNG.md).
+Hướng dẫn đầy đủ, helper InMemory/SQL, cách thêm test và lưu TRX/coverage: [Hướng dẫn kiểm thử chung](../docs/17_HUONG_DAN_KIEM_THU_CHUNG.md).
 
-Từ thư mục chứa `SIMS.slnx`, chạy:
+Từ thư mục chứa `SIMS.slnx`, sau khi restore package:
 
 ```powershell
-dotnet restore SIMS.slnx
 dotnet test SIMS.slnx -c Release --no-restore
 ```
 
-Đợt 1 thêm `Helpers/InMemoryTestDatabase.cs`, hai test cách ly/chia sẻ dữ liệu và áp dụng helper cho UserServiceTests có sẵn. Giữ các test Auth/OTP/Authorization đã có trên main.
+Máy không có SQL Server có thể chạy nhóm không phụ thuộc SQL:
 
-Các test hiện tại của nhánh dùng dữ liệu RAM, không cần khởi động web app, SMTP, Firebase hoặc SQL Server. Không chạy Seeder hoặc thao tác trên database SIMS. Test SQL/HTTP của các chức năng điểm danh/thông báo sẽ đi cùng các đợt tương ứng.
+```powershell
+dotnet test SIMS.Tests/SIMS.Tests.csproj -c Release --no-restore --filter 'Category!=SqlServer'
+```
+
+`Helpers/InMemoryTestDatabase.cs` tạo database RAM riêng từng kịch bản. Test SQL dùng `Fakes/AttendanceSqlServerFixture.cs`, luôn tạo database GUID riêng; không dùng hoặc xóa database SIMS.

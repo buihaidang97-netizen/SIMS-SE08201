@@ -1,5 +1,7 @@
 # 01 – Kế hoạch & Cấu trúc project
 
+**Trạng thái 2026-12-06:** solution thực tế là `SIMS.slnx`, web/test dùng .NET 11 và EF Core 11 với SQL Server. Bảy màn của Ngọc, Observer SQL và nhắc hạn hai mốc đã triển khai; xem [tài liệu15](15_BAY_MAN_NGOC_THEO_PROTOTYPE.md). Cây thư mục dưới đây là khung thiết kế toàn nhóm, không khẳng định tất cả module của Hiếu/Thắng đã có. Hướng dẫn và helper test chung ở [tài liệu17](17_HUONG_DAN_KIEM_THU_CHUNG.md).
+
 ## 1. Phạm vi (Scope) – bản Core SIMS
 
 Làm **đúng đủ** để ăn trọn tiêu chí ASM2, không ôm cả LMS khổng lồ. Các module trong phạm vi:
@@ -17,7 +19,7 @@ Làm **đúng đủ** để ăn trọn tiêu chí ASM2, không ôm cả LMS kh�
 
 ## 2. Công nghệ & kiến trúc
 
-- **ASP.NET Core MVC (.NET 8)** – Razor Views.
+- **ASP.NET Core MVC (.NET 11)** – Razor Views.
 - **Entity Framework Core** – truy cập dữ liệu.
 - **xUnit** – automatic testing (unit + integration).
 - **Dependency Injection** sẵn có của ASP.NET Core, cấu hình trong `Program.cs`.
@@ -39,7 +41,7 @@ Request → Controller → Service (Interface) → Repository (Interface) → Db
 ## 3. Cấu trúc thư mục đầy đủ
 
 ```
-SIMS.sln
+SIMS.slnx
 ├─ SIMS/                              ← Web project (ASP.NET Core MVC)
 │  ├─ Program.cs                      ← cấu hình DI + pipeline (ĐĂNG)
 │  ├─ appsettings.json                ← connection string
@@ -48,44 +50,44 @@ SIMS.sln
 │  │  ├─ LoginController.cs           (ĐĂNG)
 │  │  ├─ Admin/
 │  │  │  ├─ UserController.cs         (ĐĂNG)
-│  │  │  ├─ MajorController.cs        (THẮNG)
-│  │  │  ├─ SubjectController.cs      (THẮNG)
-│  │  │  ├─ ClassController.cs        (THẮNG)
-│  │  │  └─ ReportController.cs       (HIẾU)
+│  │  │  ├─ MajorController.cs        (HIẾU)
+│  │  │  ├─ SubjectController.cs      (HIẾU)
+│  │  │  ├─ ClassController.cs        (HIẾU)
+│  │  │  └─ ReportController.cs       (THẮNG)
 │  │  ├─ Teacher/
-│  │  │  ├─ AssignmentController.cs   (HIẾU)
-│  │  │  ├─ GradingController.cs      (HIẾU)
+│  │  │  ├─ AssignmentController.cs   (THẮNG)
+│  │  │  ├─ GradingController.cs      (THẮNG)
 │  │  │  └─ AttendanceController.cs   (NGỌC)
 │  │  └─ Student/
 │  │     ├─ DashboardController.cs    (ĐĂNG)
-│  │     ├─ EnrollmentController.cs   (THẮNG)
-│  │     └─ SubmissionController.cs   (HIẾU)
+│  │     ├─ EnrollmentController.cs   (HIẾU)
+│  │     └─ SubmissionController.cs   (THẮNG)
 │  ├─ Interfaces/                     ← 1 interface cho mỗi Service & Repository
 │  │  ├─ IUserService.cs / IUserRepository.cs            (ĐĂNG)
-│  │  ├─ IEnrollmentService.cs / IEnrollmentRepository.cs (THẮNG)
-│  │  ├─ IClassService.cs / IClassRepository.cs           (THẮNG)
-│  │  ├─ IAssignmentService.cs / IAssignmentRepository.cs (HIẾU)
-│  │  ├─ IGradingService.cs                                (HIẾU)
-│  │  ├─ IReportService.cs                                 (HIẾU)
+│  │  ├─ IEnrollmentService.cs / IEnrollmentRepository.cs (HIẾU)
+│  │  ├─ IClassService.cs / IClassRepository.cs           (HIẾU)
+│  │  ├─ IAssignmentService.cs / IAssignmentRepository.cs (THẮNG)
+│  │  ├─ IGradingService.cs                                (THẮNG)
+│  │  ├─ IReportService.cs                                 (THẮNG)
 │  │  └─ IAttendanceService.cs / IAttendanceRepository.cs  (NGỌC)
 │  ├─ Services/                       ← cài đặt các Interface Service
 │  ├─ Repositories/                   ← cài đặt các Interface Repository
 │  ├─ Models/                         ← ViewModel / DTO (KHÔNG phải entity)
 │  │  ├─ LoginViewModel.cs            (ĐĂNG)
-│  │  ├─ EnrollmentViewModel.cs       (THẮNG)
+│  │  ├─ EnrollmentViewModel.cs       (HIẾU)
 │  │  └─ ...
 │  ├─ Patterns/                       ← 4 design pattern phục vụ M3
-│  │  ├─ Factory/                     ReportExporterFactory, IReportExporter, Csv/PdfReportExporter (HIẾU)
-│  │  ├─ Strategy/                    IAssignmentGrader, EssayGrader, QuizGrader                    (HIẾU)
+│  │  ├─ Factory/                     ReportExporterFactory, IReportExporter, Csv/PdfReportExporter (THẮNG)
+│  │  ├─ Strategy/                    IAssignmentGrader, EssayGrader, QuizGrader                    (THẮNG)
 │  │  ├─ Observer/                    IAssignmentObserver, AssignmentPublisher, StudentNotifier     (NGỌC)
 │  │  └─ Adapter/                     (repository đã là adapter trên DbContext – ghi chú ở đây)    (ĐĂNG)
 │  ├─ SimsDB/
 │  │  ├─ SimsDbContext.cs             ← DbSet cho mọi entity (ĐĂNG tạo khung, mỗi người thêm DbSet của mình)
 │  │  ├─ Entities/
 │  │  │  ├─ User.cs                   (ĐĂNG)
-│  │  │  ├─ Major.cs / Subject.cs / MajorSubject.cs      (THẮNG)
-│  │  │  ├─ ClassRoom.cs / ClassSession.cs / Enrollment.cs (THẮNG)
-│  │  │  ├─ Assignment.cs / Submission.cs                (HIẾU)
+│  │  │  ├─ Major.cs / Subject.cs / MajorSubject.cs      (HIẾU)
+│  │  │  ├─ ClassRoom.cs / ClassSession.cs / Enrollment.cs (HIẾU)
+│  │  │  ├─ Assignment.cs / Submission.cs                (THẮNG)
 │  │  │  └─ Attendance.cs                                 (NGỌC)
 │  │  └─ Seed/DbSeeder.cs             ← tạo dữ liệu mẫu lớn để demo "large dataset" (cả nhóm góp)
 │  ├─ Views/
@@ -96,7 +98,9 @@ SIMS.sln
 │
 └─ SIMS.Tests/                        ← Test project (xUnit)                     (khung: NGỌC)
    ├─ Unit/                           ← mỗi người viết test cho Service của mình
-   ├─ Integration/                    ← test Repository + DbContext (EF Core InMemory)
+   ├─ Integration/                    ← test SQL Server và HTTP qua host riêng
+   ├─ Helpers/                        ← InMemoryTestDatabase cho test EF đơn giản
+   ├─ Fakes/                          ← repository giả, đồng hồ, host và fixture SQL riêng
    └─ SIMS.Tests.csproj
 ```
 
@@ -126,9 +130,9 @@ Mặc định **SQL Server LocalDB** (giống hệt thầy):
 - `Program.cs`: `options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))`
 - Package: `Microsoft.EntityFrameworkCore.SqlServer`
 - Cần cài **SQL Server Express/LocalDB** (có sẵn khi cài Visual Studio).
-- Project dùng `EnsureCreated()` (không migration): chạy app lần đầu là `DbSeeder` tự tạo database `SIMS` + nạp dữ liệu mẫu 15 bản/bảng. Đổi entity/cột → xoá database `SIMS` rồi chạy lại.
+- Project dùng `EnsureCreated()` cho database mới; Seeder nạp 15 bản/bảng nghiệp vụ khi chưa có user, với các ngày mẫu trong tháng 12/2026. Database đã có không được nâng cấp tự động: sao lưu rồi dùng script bổ sung schema trong `tools/sql/` theo tài liệu11–15; không xóa database để sửa lỗi thiếu cột.
 
-> Tầng Repository không đổi khi đổi DB → đây chính là minh chứng **DIP** để viết vào M3.
+> Service phụ thuộc interface Repository là minh chứng DIP. Cài đặt Repository SQL hiện dùng collation, transaction và khóa riêng SQL Server; đổi provider cần cài đặt/kiểm thử tương ứng, không mặc định InMemory hoặc SQLite thay thế được SQL Server.
 
 ## 6. Map tiêu chí ASM2 → việc làm
 

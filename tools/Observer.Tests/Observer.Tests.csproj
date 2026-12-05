@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
+    <Compile Include="../../SIMS/Patterns/Observer/*.cs" Exclude="../../SIMS/Patterns/Observer/DeadlineReminderObserver.cs" Link="Shared/%(Filename)%(Extension)" />
+    <Compile Include="../../SIMS.Tests/Fakes/Observer/*.cs" Link="Tests/Fakes/%(Filename)%(Extension)" />
+    <Compile Include="../../SIMS.Tests/Unit/AssignmentCreatedEventTests.cs" Link="Tests/AssignmentCreatedEventTests.cs" />
+    <Compile Include="../../SIMS.Tests/Unit/AssignmentPublisherTests.cs" Link="Tests/AssignmentPublisherTests.cs" />
+    <Compile Include="../../SIMS.Tests/Unit/StudentNotifierTests.cs" Link="Tests/StudentNotifierTests.cs" />
+    <Compile Include="../../SIMS.Tests/Unit/DeadlineReminderSchedulerTests.cs" Link="Tests/DeadlineReminderSchedulerTests.cs" />
+  </ItemGroup>
+</Project>
