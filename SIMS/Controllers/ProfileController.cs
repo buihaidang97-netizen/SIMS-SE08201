@@ -1,6 +1,4 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SIMS.Interfaces;
@@ -12,11 +10,13 @@ namespace SIMS.Controllers;
 [Authorize]
 public class ProfileController : Controller
 {
-    private readonly IUserService _users;
+    private readonly IProfileService _profiles;
+    private readonly IAuthCookieService _cookie;
 
-    public ProfileController(IUserService users)
+    public ProfileController(IProfileService profiles, IAuthCookieService cookie)
     {
-        _users = users;
+        _profiles = profiles;
+        _cookie = cookie;
     }
 
     private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -25,7 +25,7 @@ public class ProfileController : Controller
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var user = await _users.GetByIdAsync(CurrentUserId);
+        var user = await _profiles.GetByIdAsync(CurrentUserId);
         if (user == null) return NotFound();
 
         ViewBag.MustCompleteProfile = IsOnboarding;
@@ -47,7 +47,7 @@ public class ProfileController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index(ProfileViewModel form)
     {
-        var user = await _users.GetByIdAsync(CurrentUserId);
+        var user = await _profiles.GetByIdAsync(CurrentUserId);
         if (user == null) return NotFound();
 
         var mustComplete = IsOnboarding;
@@ -82,19 +82,11 @@ public class ProfileController : Controller
         user.Gender = form.Gender;
         if (user.Role == Roles.Student)
             user.StudentCode = string.IsNullOrWhiteSpace(form.StudentCode) ? null : form.StudentCode.Trim().ToUpperInvariant();
-        await _users.UpdateAsync(user, null);
+        await _profiles.UpdateAsync(user, null);
 
-        if (mustComplete && _users.IsProfileComplete(user))
+        if (mustComplete && _profiles.IsProfileComplete(user))
         {
-            var claims = new List<Claim>
-            {
-                new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-                new(ClaimTypes.Name, user.FullName),
-                new(ClaimTypes.Email, user.Email),
-                new(ClaimTypes.Role, user.Role)
-            };
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
+            await _cookie.SignInAsync(user, profileIncomplete: false);
             return RedirectToAction("Index", "Dashboard");
         }
 
@@ -111,7 +103,7 @@ public class ProfileController : Controller
     {
         if (!ModelState.IsValid) return View(form);
 
-        if (!await _users.ChangePasswordAsync(CurrentUserId, form.CurrentPassword, form.NewPassword))
+        if (!await _profiles.ChangePasswordAsync(CurrentUserId, form.CurrentPassword, form.NewPassword))
         {
             ModelState.AddModelError(nameof(form.CurrentPassword), "Mật khẩu hiện tại không đúng.");
             return View(form);

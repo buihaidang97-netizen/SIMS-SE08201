@@ -3,7 +3,7 @@ using SIMS.SimsDB.Entities;
 
 namespace SIMS.Services;
 
-public class UserService : IUserService
+public class UserService : IUserService, IAuthUserService, IProfileService
 {
     private readonly IUserRepository _users;
 

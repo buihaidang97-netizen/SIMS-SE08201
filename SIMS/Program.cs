@@ -18,8 +18,13 @@ if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>(
 builder.Services.AddDbContext<SimsDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<IUserService>(sp => sp.GetRequiredService<UserService>());
+builder.Services.AddScoped<IAuthUserService>(sp => sp.GetRequiredService<UserService>());
+builder.Services.AddScoped<IProfileService>(sp => sp.GetRequiredService<UserService>());
+builder.Services.AddScoped<IAuthCookieService, AuthCookieService>();
 
 builder.Services.Configure<FirebaseOptions>(builder.Configuration.GetSection("Firebase"));
 builder.Services.AddHttpClient();
@@ -28,6 +33,7 @@ builder.Services.AddScoped<IFirebaseTokenVerifier, FirebaseTokenVerifier>();
 
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
 builder.Services.AddScoped<IEmailSender, EmailSender>();
+builder.Services.AddScoped<IOtpService, OtpService>();
 
 builder.Services.AddSession(options =>
 {
