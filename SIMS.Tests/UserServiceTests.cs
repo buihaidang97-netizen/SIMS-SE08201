@@ -3,20 +3,20 @@ using SIMS.Repositories;
 using SIMS.Services;
 using SIMS.SimsDB;
 using SIMS.SimsDB.Entities;
+using SIMS.Tests.Helpers;
 using Xunit;
 
 namespace SIMS.Tests;
 
 public class UserServiceTests : IDisposable
 {
+    private readonly InMemoryTestDatabase _database = new();
     private readonly SimsDbContext _db;
     private readonly UserService _service;
 
     public UserServiceTests()
     {
-        _db = new SimsDbContext(new DbContextOptionsBuilder<SimsDbContext>()
-            .UseInMemoryDatabase($"sims-test-{Guid.NewGuid()}").Options);
-        _db.Database.EnsureCreated();
+        _db = _database.CreateContext();
         _service = new UserService(new UserRepository(_db));
     }
 
@@ -155,5 +155,9 @@ public class UserServiceTests : IDisposable
         Assert.True(_service.IsProfileComplete(user));
     }
 
-    public void Dispose() => _db.Dispose();
+    public void Dispose()
+    {
+        _db.Dispose();
+        _database.Dispose();
+    }
 }
