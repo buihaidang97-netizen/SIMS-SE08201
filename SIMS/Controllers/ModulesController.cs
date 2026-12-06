@@ -10,7 +10,6 @@ namespace SIMS.Controllers;
 [Authorize]
 public class ModulesController : Controller
 {
-    public IActionResult Majors() => Frame("Chuyên ngành", "THẮNG", "Thêm/sửa chuyên ngành và gán môn học cho ngành.");
     public IActionResult Subjects() => Frame("Môn học", "THẮNG", "Danh mục môn học, số tín chỉ, mô tả.");
     public IActionResult Classes() => Frame("Lớp học", "THẮNG", "Mở lớp theo môn, gán giảng viên, thời gian học.");
     public IActionResult Enrollments() => Frame("Ghi danh", "THẮNG", "Sinh viên ghi danh lớp, kiểm tra giới hạn tín chỉ.");
