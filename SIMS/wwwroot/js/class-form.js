@@ -64,6 +64,7 @@
 
     const picks = new Set(JSON.parse(tt.dataset.picks || '[]').map((p) => `${p.day}-${p.slot}`));
     let busy = new Map();   // "yyyy-MM-dd|ca" → { classCode, reason }
+    let conflictCount = 0;  // số buổi đang trùng lịch (để hỏi xác nhận khi bấm Mở lớp học)
     let week = 0;
     let busyRequest = 0;
 
@@ -159,7 +160,7 @@
                 const number = sessionNumber.get(key);
                 const picked = picks.has(`${day}-${slot.n}`);
                 const beforeStart = date < start;
-                let css = 'h-12 rounded-lg border text-center align-middle text-[11px] leading-tight ';
+                let css = 'h-10 rounded-lg border text-center align-middle text-[11px] leading-tight ';
                 let text = '';
                 let clickable = !taken && !beforeStart;
                 if (beforeStart) {
@@ -231,9 +232,10 @@
                     + `<td class="px-3 py-1.5">${roomName}</td></tr>`;
             }).join('');
         }
+        conflictCount = conflicts;
         ui.conflict.classList.toggle('hidden', conflicts === 0);
-        ui.conflict.textContent = conflicts ? `Có ${conflicts} buổi trùng lịch – bấm lại ô màu đỏ để bỏ chọn hoặc đổi phòng/giảng viên.` : '';
-        if (submit) submit.disabled = conflicts > 0 || sessions.length < count || count < 1;
+        ui.conflict.textContent = conflicts ? `Có ${conflicts} buổi trùng lịch – vẫn tạo được sau khi xác nhận, hoặc bấm lại ô đỏ / đổi phòng, giảng viên.` : '';
+        if (submit) submit.disabled = sessions.length < count || count < 1;
     }
 
     function writeInputs() {
@@ -250,6 +252,16 @@
         if (picks.has(key)) picks.delete(key); else picks.add(key);
         render();
     });
+    // Trùng lịch không chặn: hỏi người dùng xác nhận vẫn tạo lớp (server ghi nhận qua ConfirmConflicts).
+    form.addEventListener('submit', (event) => {
+        if (conflictCount === 0 || event.submitter?.name === 'ConfirmConflicts' || form.querySelector('input[name="ConfirmConflicts"]')) return;
+        event.preventDefault();
+        if (!window.confirm(`Lịch có ${conflictCount} buổi trùng phòng hoặc trùng giảng viên.\nBạn vẫn muốn tạo lớp?`)) return;
+        form.insertAdjacentHTML('beforeend', '<input type="hidden" name="ConfirmConflicts" value="true">');
+        if (subject) subject.disabled = false;
+        form.submit();
+    });
+
     window.addEventListener('resize', () => render());
     ui.prev.addEventListener('click', () => { week--; render(); });
     ui.next.addEventListener('click', () => { week++; render(); });

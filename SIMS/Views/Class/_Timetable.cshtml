@@ -5,8 +5,8 @@
     var slots = JsonSerializer.Serialize(Model.Options.Slots.Select(s => new { n = s.SlotNumber, label = s.Label, start = s.StartTime.ToString("HH:mm"), end = s.EndTime.ToString("HH:mm") }));
     var picks = JsonSerializer.Serialize(Model.Picks.Select(p => new { day = (int)p.Day, slot = p.SlotNumber }));
 }
-<div id="timetable" data-busy-url="@Url.Action("Busy", "Class")" data-slots="@slots" data-picks="@picks">
-    <div class="mb-3 flex items-center justify-between gap-2">
+<div id="timetable" class="flex flex-col lg:min-h-0 lg:flex-1" data-busy-url="@Url.Action("Busy", "Class")" data-slots="@slots" data-picks="@picks">
+    <div class="mb-3 flex shrink-0 items-center justify-between gap-2">
         <div>
             <h3 class="text-base font-semibold text-slate-900">Thời khóa biểu</h3>
             <p class="text-xs text-slate-500">Bấm vào ô (Thứ + Ca) để xếp lịch hàng tuần; hệ thống tự điền đủ số buổi.</p>
@@ -18,7 +18,7 @@
         </div>
     </div>
 
-    <div class="relative overflow-x-auto" data-tt-wrap>
+    <div class="relative shrink-0 overflow-x-auto" data-tt-wrap>
         @* Màn xám + vạch đỏ đánh dấu các ngày trước ngày bắt đầu (JS đặt vị trí theo cột). *@
         <div data-tt-mask class="pointer-events-none absolute z-10 hidden rounded-l-lg border-r-2 border-rose-500 bg-slate-400/25 backdrop-grayscale">
             <span data-tt-mask-label class="absolute -right-0.5 bottom-0 translate-x-full rounded-r bg-rose-500 px-1.5 py-0.5 text-[10px] font-semibold text-white whitespace-nowrap"></span>
@@ -31,16 +31,16 @@
         </table>
     </div>
 
-    <div class="mt-3 flex flex-wrap gap-3 text-[11px] text-slate-500">
+    <div class="mt-2 flex shrink-0 flex-wrap gap-3 text-[11px] text-slate-500">
         <span class="inline-flex items-center gap-1"><span class="h-3 w-3 rounded bg-emerald-500"></span> Buổi đã xếp</span>
         <span class="inline-flex items-center gap-1"><span class="h-3 w-3 rounded bg-slate-300"></span> Đã bận (lớp khác)</span>
         <span class="inline-flex items-center gap-1"><span class="h-3 w-3 rounded bg-rose-500"></span> Trùng lịch</span>
     </div>
 
-    <div class="mt-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
+    <div class="mt-2 flex flex-col rounded-xl border border-slate-100 bg-slate-50 p-3 lg:min-h-0 lg:flex-1">
         <p data-tt-summary class="text-sm font-semibold text-slate-700">Chưa chọn ô nào.</p>
         <p data-tt-conflict class="hidden mt-1 text-xs font-medium text-rose-600"></p>
-        <div class="mt-2 max-h-52 overflow-y-auto rounded-lg border border-slate-100 bg-white">
+        <div class="mt-2 max-h-52 overflow-y-auto rounded-lg border border-slate-100 bg-white lg:max-h-none lg:min-h-[7.5rem] lg:flex-1">
             <table class="w-full text-xs tabular-nums" data-tt-list-table>
                 <thead class="sticky top-0 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                     <tr>
