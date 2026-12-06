@@ -106,6 +106,7 @@ public class UserServiceTests : IDisposable
         var user = await _service.ProvisionExternalAsync("google@sims.edu", "Google User");
 
         Assert.Equal(Roles.Student, user.Role);
+        Assert.Equal(UserStatuses.Inactive, user.Status);
         Assert.Equal("Google User", user.FullName);
         Assert.NotNull(await _service.GetByEmailAsync("google@sims.edu"));
     }
@@ -153,6 +154,48 @@ public class UserServiceTests : IDisposable
         };
 
         Assert.True(_service.IsProfileComplete(user));
+    }
+
+    [Fact]
+    public async Task ToggleStatus_SwitchesBetweenInactiveAndActive()
+    {
+        var user = await _service.ProvisionExternalAsync("pending@sims.edu", "Pending Student");
+        Assert.Equal(UserStatuses.Inactive, user.Status);
+
+        Assert.True(await _service.ToggleStatusAsync(user.UserId));
+        Assert.Equal(UserStatuses.Active, (await _service.GetByIdAsync(user.UserId))!.Status);
+
+        Assert.True(await _service.ToggleStatusAsync(user.UserId));
+        Assert.Equal(UserStatuses.Inactive, (await _service.GetByIdAsync(user.UserId))!.Status);
+
+        Assert.True(await _service.SetStatusAsync(user.UserId, UserStatuses.Rejected));
+        Assert.Equal(UserStatuses.Rejected, (await _service.GetByIdAsync(user.UserId))!.Status);
+    }
+
+    [Fact]
+    public async Task Update_DuplicateEmailOrStudentCode_Throws()
+    {
+        var u1 = new User { Email = "u1@sims.edu", FullName = "U1", Role = Roles.Student, StudentCode = "BH02199" };
+        var u2 = new User { Email = "u2@sims.edu", FullName = "U2", Role = Roles.Student, StudentCode = "BH02200" };
+        await _service.CreateAsync(u1, "secret123");
+        await _service.CreateAsync(u2, "secret123");
+
+        u2.StudentCode = "bh02199";
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.UpdateAsync(u2, null));
+
+        u2.StudentCode = "BH02200";
+        u2.Email = "u1@sims.edu";
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.UpdateAsync(u2, null));
+    }
+
+    [Fact]
+    public async Task Create_NonStudent_ClearsStudentCode()
+    {
+        var teacher = new User { Email = "gv@sims.edu", FullName = "GV", Role = Roles.Teacher, StudentCode = "BH99999" };
+        await _service.CreateAsync(teacher, "secret123");
+
+        var saved = await _service.GetByEmailAsync("gv@sims.edu");
+        Assert.Null(saved!.StudentCode);
     }
 
     public void Dispose()

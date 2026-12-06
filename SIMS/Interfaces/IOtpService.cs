@@ -8,6 +8,7 @@ public interface IOtpService
     OtpViewModel CreatePreview();
     PendingOtp? GetCurrent();
     OtpVerifyResult Verify(string? code);
+    int GetResendCooldownSeconds(PendingOtp pending);
     OtpViewModel BuildViewModel(PendingOtp pending);
     void Clear();
 }

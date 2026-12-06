@@ -44,7 +44,10 @@ public class UsersController : Controller
         }
         catch (InvalidOperationException ex)
         {
-            ModelState.AddModelError(nameof(form.Email), ex.Message);
+            var field = ex.Message.Contains("Mã sinh viên", StringComparison.OrdinalIgnoreCase)
+                ? nameof(form.StudentCode)
+                : nameof(form.Email);
+            ModelState.AddModelError(field, ex.Message);
             return View(form);
         }
 
@@ -80,8 +83,56 @@ public class UsersController : Controller
         user.Email = form.Email;
         user.Role = form.Role;
         user.StudentCode = form.StudentCode;
-        await _users.UpdateAsync(user, form.Password);
+        try
+        {
+            await _users.UpdateAsync(user, form.Password);
+        }
+        catch (InvalidOperationException ex)
+        {
+            var field = ex.Message.Contains("Mã sinh viên", StringComparison.OrdinalIgnoreCase)
+                ? nameof(form.StudentCode)
+                : nameof(form.Email);
+            ModelState.AddModelError(field, ex.Message);
+            return View(form);
+        }
 
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetStatus(int id, string status)
+    {
+        if (id == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!) && status != UserStatuses.Active)
+        {
+            TempData["Error"] = "Không thể khóa hoặc từ chối tài khoản đang đăng nhập.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (await _users.SetStatusAsync(id, status))
+        {
+            TempData["Ok"] = status switch
+            {
+                UserStatuses.Active => "Đã kích hoạt tài khoản.",
+                UserStatuses.Rejected => "Đã từ chối xác nhận tài khoản.",
+                _ => "Đã chuyển tài khoản sang trạng thái chờ xác nhận."
+            };
+        }
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleStatus(int id)
+    {
+        if (id == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!))
+        {
+            TempData["Error"] = "Không thể khóa tài khoản đang đăng nhập.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (await _users.ToggleStatusAsync(id))
+            TempData["Ok"] = "Đã cập nhật trạng thái tài khoản.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -95,7 +146,15 @@ public class UsersController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        await _users.DeleteAsync(id);
+        try
+        {
+            await _users.DeleteAsync(id);
+            TempData["Ok"] = "Đã xóa tài khoản.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
         return RedirectToAction(nameof(Index));
     }
 }

@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "Không có quyền truy cập";
+}
+
+<div class="mx-auto max-w-md py-12 text-center">
+    <div class="card-v p-8">
+        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-rose-200">
+            <i data-lucide="shield-alert" class="h-7 w-7"></i>
+        </div>
+        <h2 class="text-xl font-bold text-slate-900">Không có quyền truy cập</h2>
+        <p class="mt-2 text-sm text-slate-500">Tài khoản của bạn không được phép mở chức năng này.</p>
+        <div class="mt-6 flex items-center justify-center gap-2">
+            <a asp-controller="Dashboard" asp-action="Index"
+               class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors">
+                <i data-lucide="arrow-left" class="h-4 w-4"></i> Về trang chủ
+            </a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>if (window.lucide) lucide.createIcons();</script>
+}
+

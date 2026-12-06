@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SIMS.Interfaces;
 using SIMS.Models;
@@ -13,17 +15,20 @@ public class LoginController : Controller
     private readonly IOtpService _otp;
     private readonly IAuthCookieService _cookie;
     private readonly IFirebaseTokenVerifier _firebase;
+    private readonly IWebHostEnvironment _env;
 
     public LoginController(
         IAuthUserService users,
         IOtpService otp,
         IAuthCookieService cookie,
-        IFirebaseTokenVerifier firebase)
+        IFirebaseTokenVerifier firebase,
+        IWebHostEnvironment env)
     {
         _users = users;
         _otp = otp;
         _cookie = cookie;
         _firebase = firebase;
+        _env = env;
     }
 
     [HttpGet]
@@ -48,6 +53,12 @@ public class LoginController : Controller
             return View("Auth", new AuthViewModel { Login = login, Mode = "login" });
         }
 
+        if (user.Status != UserStatuses.Active)
+        {
+            await _cookie.SignInAsync(user, accountStatus: user.Status);
+            return RedirectToAction(nameof(AccountStatus));
+        }
+
         await _cookie.SignInAsync(user);
         return RedirectToAction("Index", "Dashboard");
     }
@@ -69,7 +80,14 @@ public class LoginController : Controller
 
         if (await _users.EmailExistsAsync(register.Email))
         {
-            ModelState.AddModelError("Register.Email", $"Email {register.Email} đã tồn tại.");
+            ModelState.AddModelError("Register.Email", $"Email {register.Email} đã được đăng ký.");
+            return View("Auth", new AuthViewModel { Register = register, Mode = "register" });
+        }
+
+        if (!string.IsNullOrWhiteSpace(register.StudentCode)
+            && await _users.StudentCodeExistsAsync(register.StudentCode))
+        {
+            ModelState.AddModelError("Register.StudentCode", $"Mã sinh viên {register.StudentCode.Trim().ToUpperInvariant()} đã được đăng ký.");
             return View("Auth", new AuthViewModel { Register = register, Mode = "register" });
         }
 
@@ -79,8 +97,8 @@ public class LoginController : Controller
             Email = register.Email.Trim(),
             FullName = register.FullName.Trim(),
             Phone = register.Phone.Trim(),
-            StudentCode = string.IsNullOrWhiteSpace(register.StudentCode) ? null : register.StudentCode.Trim(),
-            Password = register.Password
+            StudentCode = string.IsNullOrWhiteSpace(register.StudentCode) ? null : register.StudentCode.Trim().ToUpperInvariant(),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(register.Password)
         });
         return RedirectToAction(nameof(Otp));
     }
@@ -139,23 +157,24 @@ public class LoginController : Controller
                 Email = pending.Email,
                 Phone = pending.Phone ?? "",
                 StudentCode = pending.StudentCode,
-                Role = Roles.Student
+                Role = Roles.Student,
+                Status = UserStatuses.Inactive
             };
             try
             {
-                await _users.CreateAsync(user, pending.Password ?? "");
+                await _users.CreateWithHashAsync(user, pending.PasswordHash ?? "");
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException ex)
             {
                 _otp.Clear();
-                if (ajax) return Json(new { ok = false, message = "Email đã tồn tại.", redirect = Url.Action(nameof(Register)) });
-                TempData["AuthError"] = "Email đã tồn tại.";
+                if (ajax) return Json(new { ok = false, message = ex.Message, redirect = Url.Action(nameof(Register)) });
+                TempData["AuthError"] = ex.Message;
                 return RedirectToAction(nameof(Register));
             }
             _otp.Clear();
-            await _cookie.SignInAsync(user);
-            var home = Url.Action("Index", "Dashboard");
-            return ajax ? Json(new { ok = true, redirect = home }) : Redirect(home!);
+            await _cookie.SignInAsync(user, accountStatus: UserStatuses.Inactive);
+            var waitUrl = Url.Action(nameof(AccountStatus));
+            return ajax ? Json(new { ok = true, redirect = waitUrl }) : Redirect(waitUrl!);
         }
 
         _otp.Clear();
@@ -165,7 +184,12 @@ public class LoginController : Controller
     }
 
     [HttpGet]
-    public IActionResult OtpPreview() => View("Otp", _otp.CreatePreview());
+    public IActionResult OtpPreview()
+    {
+        if (!_env.IsDevelopment())
+            return NotFound();
+        return View("Otp", _otp.CreatePreview());
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -175,7 +199,13 @@ public class LoginController : Controller
         if (pending == null)
             return RedirectToAction(nameof(Index));
 
-        pending.Attempts = 0;
+        var wait = _otp.GetResendCooldownSeconds(pending);
+        if (wait > 0)
+        {
+            ModelState.AddModelError(string.Empty, $"Vui lòng chờ {wait} giây trước khi gửi lại mã.");
+            return View("Otp", _otp.BuildViewModel(pending));
+        }
+
         await _otp.IssueAsync(pending);
         return RedirectToAction(nameof(Otp));
     }
@@ -267,10 +297,47 @@ public class LoginController : Controller
 
         var user = await _users.ProvisionExternalAsync(fbUser.Email, fbUser.Name);
         var needProfile = !_users.IsProfileComplete(user);
-        await _cookie.SignInAsync(user, needProfile);
-        return needProfile
-            ? RedirectToAction("Index", "Profile")
-            : RedirectToAction("Index", "Dashboard");
+        if (needProfile)
+        {
+            await _cookie.SignInAsync(user, profileIncomplete: true, accountStatus: user.Status);
+            return RedirectToAction("Index", "Profile");
+        }
+
+        if (user.Status != UserStatuses.Active)
+        {
+            await _cookie.SignInAsync(user, accountStatus: user.Status);
+            return RedirectToAction(nameof(AccountStatus));
+        }
+
+        await _cookie.SignInAsync(user);
+        return RedirectToAction("Index", "Dashboard");
+    }
+
+    [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> AccountStatus()
+    {
+        var email = User.FindFirstValue(ClaimTypes.Email);
+        var user = string.IsNullOrEmpty(email) ? null : await _users.GetByEmailAsync(email);
+        if (user == null)
+        {
+            await _cookie.SignOutAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (user.Status == UserStatuses.Active)
+        {
+            var needProfile = !_users.IsProfileComplete(user) && User.HasClaim("profile_incomplete", "true");
+            await _cookie.SignInAsync(user, profileIncomplete: needProfile);
+            return needProfile
+                ? RedirectToAction("Index", "Profile")
+                : RedirectToAction("Index", "Dashboard");
+        }
+
+        ViewData["Status"] = user.Status;
+        ViewData["FullName"] = user.FullName;
+        ViewData["Email"] = user.Email;
+        return View();
     }
 
     public async Task<IActionResult> Logout()
@@ -279,5 +346,5 @@ public class LoginController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    public IActionResult Denied() => Content("Bạn không có quyền truy cập trang này.");
+    public IActionResult Denied() => View();
 }

@@ -81,6 +81,35 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.LoginPath = "/Login";
         options.AccessDeniedPath = "/Login/Denied";
+        options.Events = new CookieAuthenticationEvents
+        {
+            // Đồng bộ lại trạng thái/vai trò từ DB để lệnh khóa, từ chối hoặc đổi role có hiệu lực ngay.
+            OnValidatePrincipal = async context =>
+            {
+                var idText = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                if (!int.TryParse(idText, out var userId)) return;
+
+                var profiles = context.HttpContext.RequestServices.GetRequiredService<IProfileService>();
+                var user = await profiles.GetByIdAsync(userId);
+                if (user == null)
+                {
+                    context.RejectPrincipal();
+                    var cookie = context.HttpContext.RequestServices.GetRequiredService<IAuthCookieService>();
+                    await cookie.SignOutAsync();
+                    return;
+                }
+
+                var currentRole = context.Principal!.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+                var currentStatus = context.Principal!.FindFirst("account_status")?.Value ?? SIMS.SimsDB.Entities.UserStatuses.Active;
+                if (currentRole != user.Role || currentStatus != user.Status)
+                {
+                    var keepOnboarding = context.Principal!.HasClaim("profile_incomplete", "true");
+                    var cookie = context.HttpContext.RequestServices.GetRequiredService<IAuthCookieService>();
+                    await cookie.SignInAsync(user, keepOnboarding, user.Status);
+                    context.ShouldRenew = true;
+                }
+            }
+        };
     });
 
 builder.Services.AddControllersWithViews();
@@ -108,20 +137,34 @@ app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Buộc tài khoản Google mới hoàn thiện hồ sơ trước khi truy cập các chức năng khác.
+// Buộc tài khoản Google mới hoàn thiện hồ sơ và chặn tài khoản chưa Active ngoài cửa sổ chờ.
 app.Use(async (context, next) =>
 {
-    if (context.User.Identity?.IsAuthenticated == true
-        && context.User.HasClaim("profile_incomplete", "true"))
+    if (context.User.Identity?.IsAuthenticated == true)
     {
         var path = context.Request.Path.Value ?? "";
-        var allowed = path.Equals("/Profile", StringComparison.OrdinalIgnoreCase)
-                   || path.Equals("/Profile/Index", StringComparison.OrdinalIgnoreCase)
-                   || path.StartsWith("/Login/Logout", StringComparison.OrdinalIgnoreCase);
-        if (!allowed)
+        var isLogout = path.StartsWith("/Login/Logout", StringComparison.OrdinalIgnoreCase);
+
+        if (context.User.HasClaim("profile_incomplete", "true"))
         {
-            context.Response.Redirect("/Profile");
-            return;
+            var allowed = isLogout
+                       || path.Equals("/Profile", StringComparison.OrdinalIgnoreCase)
+                       || path.Equals("/Profile/Index", StringComparison.OrdinalIgnoreCase);
+            if (!allowed)
+            {
+                context.Response.Redirect("/Profile");
+                return;
+            }
+        }
+        else if (context.User.HasClaim(c => c.Type == "account_status" && c.Value != SIMS.SimsDB.Entities.UserStatuses.Active))
+        {
+            var allowed = isLogout
+                       || path.Equals("/Login/AccountStatus", StringComparison.OrdinalIgnoreCase);
+            if (!allowed)
+            {
+                context.Response.Redirect("/Login/AccountStatus");
+                return;
+            }
         }
     }
     await next();

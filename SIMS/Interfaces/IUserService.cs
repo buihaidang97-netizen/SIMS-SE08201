@@ -9,4 +9,6 @@ public interface IUserService
     Task CreateAsync(User user, string password);
     Task UpdateAsync(User user, string? newPassword);
     Task DeleteAsync(int id);
+    Task<bool> ToggleStatusAsync(int id);
+    Task<bool> SetStatusAsync(int id, string status);
 }

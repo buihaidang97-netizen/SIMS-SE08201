@@ -8,6 +8,12 @@
         _ => "bg-emerald-50 text-emerald-600 border-emerald-200"
     };
 }
+@if (TempData["Ok"] is string ok)
+{
+    <div class="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+        <i data-lucide="check-circle-2" class="w-4 h-4"></i> @ok
+    </div>
+}
 @if (TempData["Error"] is string err)
 {
     <div class="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
@@ -33,6 +39,7 @@
                 <th class="px-5 py-3">Họ tên</th>
                 <th class="px-5 py-3">Email</th>
                 <th class="px-5 py-3">Vai trò</th>
+                <th class="px-5 py-3">Trạng thái</th>
                 <th class="px-5 py-3"></th>
             </tr>
         </thead>
@@ -48,7 +55,45 @@
                         <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium @RoleBadge(u.Role)">@u.Role</span>
                     </td>
                     <td class="px-5 py-3">
+                        @if (u.Status == UserStatuses.Active)
+                        {
+                            <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">Hoạt động</span>
+                        }
+                        else if (u.Status == UserStatuses.Rejected)
+                        {
+                            <span class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700">Từ chối</span>
+                        }
+                        else
+                        {
+                            <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Chờ xác nhận</span>
+                        }
+                    </td>
+                    <td class="px-5 py-3">
                         <div class="flex items-center justify-end gap-1.5">
+                            @if (u.Status != UserStatuses.Active)
+                            {
+                                <form asp-action="SetStatus" asp-route-id="@u.UserId" asp-route-status="@UserStatuses.Active" method="post" class="inline">
+                                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition-colors">
+                                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Kích hoạt
+                                    </button>
+                                </form>
+                            }
+                            @if (u.Status == UserStatuses.Inactive)
+                            {
+                                <form asp-action="SetStatus" asp-route-id="@u.UserId" asp-route-status="@UserStatuses.Rejected" method="post" onsubmit="return confirm('Từ chối xác nhận tài khoản @u.FullName?');" class="inline">
+                                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 transition-colors">
+                                        <i data-lucide="x-circle" class="w-3.5 h-3.5"></i> Từ chối
+                                    </button>
+                                </form>
+                            }
+                            @if (u.Status == UserStatuses.Active)
+                            {
+                                <form asp-action="SetStatus" asp-route-id="@u.UserId" asp-route-status="@UserStatuses.Inactive" method="post" class="inline">
+                                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-amber-200 px-2.5 py-1 text-xs font-medium text-amber-700 hover:bg-amber-50 transition-colors">
+                                        <i data-lucide="ban" class="w-3.5 h-3.5"></i> Khóa
+                                    </button>
+                                </form>
+                            }
                             <a asp-action="Edit" asp-route-id="@u.UserId" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">
                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Sửa
                             </a>
