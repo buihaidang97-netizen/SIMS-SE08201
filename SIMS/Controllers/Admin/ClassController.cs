@@ -35,7 +35,7 @@ public class ClassController : Controller
         if (!ModelState.IsValid)
             return View(await WithOptionsAsync(form));
 
-        var schedule = new ClassScheduleRequest(form.StartDate!.Value, form.TotalSessions, form.RoomId!.Value, form.Picks);
+        var schedule = new ClassScheduleRequest(form.StartDate!.Value, form.TotalSessions, form.RoomId!.Value, form.Picks, form.ConfirmConflicts);
         var result = await _classes.CreateAsync(ToEntity(form), schedule);
         if (result.Result != ClassResult.Success)
         {
@@ -45,6 +45,8 @@ public class ClassController : Controller
         }
 
         TempData["Success"] = $"Đã mở lớp {form.Code.Trim().ToUpperInvariant()} với {form.TotalSessions} buổi học.";
+        if (result.ConflictList.Count > 0)
+            TempData["Warning"] = $"Lớp được tạo dù trùng lịch {result.ConflictList.Count} buổi. Hãy đổi lịch các buổi trùng trong bảng buổi học.";
         return RedirectToAction(nameof(Details), new { id = result.ClassId });
     }
 

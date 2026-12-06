@@ -107,6 +107,28 @@ public sealed class ClassControllerTests
     }
 
     [Fact]
+    public async Task CreatePost_ConfirmedConflict_PassesFlagAndWarnsAfterCreate()
+    {
+        var form = CreateForm();
+        form.ConfirmConflicts = true;
+        _service.NextResult = new ClassOperationResult(ClassResult.Success, 7, [new(new DateTime(2026, 12, 24), 2, "CLS09", "Trùng phòng")]);
+
+        Assert.IsType<RedirectToActionResult>(await _controller.Create(form));
+
+        Assert.True(_service.LastSchedule!.AllowConflicts);
+        Assert.Contains("trùng lịch 1 buổi", _controller.TempData["Warning"]?.ToString());
+    }
+
+    [Fact]
+    public async Task CreatePost_WithoutConfirm_DoesNotAllowConflicts()
+    {
+        await _controller.Create(CreateForm());
+
+        Assert.False(_service.LastSchedule!.AllowConflicts);
+        Assert.False(_controller.TempData.ContainsKey("Warning"));
+    }
+
+    [Fact]
     public async Task CreatePost_WithoutCapacityAndSemester_IsAccepted()
     {
         var form = CreateForm();

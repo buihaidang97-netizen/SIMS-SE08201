@@ -54,8 +54,8 @@ public class ClassService : IClassService
 
     /// <summary>
     /// Mở lớp: kiểm tra thông tin (mã, ngành → môn, GV), sinh buổi từ các ô Thứ+Ca và chặn nếu có buổi
-    /// trùng phòng hoặc trùng GV (có trùng thì không lưu gì). Sức chứa lấy theo phòng, học kỳ để trống,
-    /// trạng thái tự tính theo ngày.
+    /// trùng phòng hoặc trùng GV: chưa xác nhận thì không lưu gì và trả danh sách trùng; người dùng xác nhận
+    /// (AllowConflicts) thì vẫn tạo. Sức chứa lấy theo phòng, học kỳ để trống, trạng thái tự tính theo ngày.
     /// </summary>
     public async Task<ClassOperationResult> CreateAsync(ClassRoom info, ClassScheduleRequest schedule)
     {
@@ -74,7 +74,7 @@ public class ClassService : IClassService
 
         var planned = ClassScheduleGenerator.Generate(schedule.StartDate, schedule.Picks, schedule.TotalSessions);
         var conflicts = await FindConflictsAsync(planned, room.RoomId, info.TeacherId, excludeClassId: null);
-        if (conflicts.Count > 0)
+        if (conflicts.Count > 0 && !schedule.AllowConflicts)
             return new ClassOperationResult(ClassResult.ScheduleConflict, Conflicts: conflicts);
 
         var sessions = planned.Select((p, i) =>
@@ -102,7 +102,8 @@ public class ClassService : IClassService
         info.Status = ClassStatusRules.Compute(info.StartDate, info.EndDate, Today, ClassStatusRules.NotStarted);
         await _repo.AddAsync(info, sessions);
 
-        return new ClassOperationResult(ClassResult.Success, info.ClassId);
+        // Trả kèm danh sách trùng (nếu đã xác nhận tạo dù trùng) để báo lại cho người dùng.
+        return new ClassOperationResult(ClassResult.Success, info.ClassId, conflicts);
     }
 
     /// <summary>

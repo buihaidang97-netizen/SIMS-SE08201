@@ -100,4 +100,40 @@ public sealed class ClassE2ETests
 
         await page.Context.CloseAsync();
     }
+
+    [Fact]
+    public async Task Admin_CreatesClassDespiteConflict_AfterConfirmDialog()
+    {
+        var page = await _fixture.NewPageAsync();
+        var code = "E2EC" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
+
+        await page.GotoAsync("/Login");
+        await page.FillAsync("#Login_Email", HieuAdminClient.AdminEmail);
+        await page.FillAsync("#Login_Password", HieuAdminClient.SeedPassword);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Đăng nhập", Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("/Dashboard"));
+
+        // Lớp seed CLS01 học phòng P101, Thứ 4 02/12/2026, Ca 1. Bắt đầu từ Thứ 4 25/11 → tuần 2 bị trùng.
+        await page.GotoAsync("/Class/Create");
+        await page.FillAsync("#Code", code);
+        await page.SelectOptionAsync("#MajorId", (await page.Locator("#MajorId option", new() { HasText = "M01" }).First.GetAttributeAsync("value"))!);
+        await page.SelectOptionAsync("#SubjectId", new SelectOptionValue { Label = await page.Locator("#SubjectId option", new() { HasText = "SUB01" }).First.InnerTextAsync() });
+        await page.SelectOptionAsync("#RoomId", new SelectOptionValue { Label = await page.Locator("#RoomId option", new() { HasText = "P101" }).First.InnerTextAsync() });
+        await page.FillAsync("#StartDate", "2026-11-25");
+        await page.Locator("#StartDate").DispatchEventAsync("change");
+        await page.FillAsync("#TotalSessions", "2");
+        await page.ClickAsync("td[data-day='3'][data-slot='1']");
+        await Expect(page.Locator("[data-tt-conflict]")).ToContainTextAsync("1 buổi trùng lịch");
+        await Expect(page.Locator("#classSubmit")).ToBeEnabledAsync();
+
+        string? dialogText = null;
+        page.Dialog += async (_, dialog) => { dialogText = dialog.Message; await dialog.AcceptAsync(); };
+        await page.GetByRole(AriaRole.Button, new() { Name = "Mở lớp học" }).ClickAsync();
+
+        await Expect(page.GetByText($"Đã mở lớp {code} với 2 buổi học.")).ToBeVisibleAsync();
+        await Expect(page.GetByText(new Regex("Lớp được tạo dù trùng lịch 1 buổi"))).ToBeVisibleAsync();
+        Assert.Contains("Bạn vẫn muốn tạo lớp?", dialogText);
+
+        await page.Context.CloseAsync();
+    }
 }

@@ -103,7 +103,7 @@ public sealed class ClassIntegrationTests : IClassFixture<HieuWebAppFactory>
     }
 
     [Fact]
-    public async Task Create_ConflictWithSeedSession_ShowsConflict_AndSavesNothing()
+    public async Task Create_ConflictWithSeedSession_AsksConfirmation_ThenCreatesWhenConfirmed()
     {
         var admin = await HieuAdminClient.LoginAsync(_factory);
         var (majorId, subjectId, _, _) = await SeedIdsAsync();
@@ -125,8 +125,18 @@ public sealed class ClassIntegrationTests : IClassFixture<HieuWebAppFactory>
         var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
         Assert.Contains("Các buổi bị trùng lịch", html);
         Assert.Contains("CLS02", html);
-        await using var check = _factory.CreateDbContext();
-        Assert.False(await check.ClassRooms.AnyAsync(c => c.Code == code));
+        Assert.Contains("Vẫn tạo lớp", html);
+        await using (var check = _factory.CreateDbContext())
+            Assert.False(await check.ClassRooms.AnyAsync(c => c.Code == code));
+
+        // Người dùng xác nhận "Vẫn tạo lớp" → lớp được tạo dù trùng.
+        var form = CreateForm(code, majorId, subjectId, roomId, date, 1, (date.DayOfWeek, slot));
+        form["ConfirmConflicts"] = "true";
+        var confirmed = await admin.PostFormAsync("/Class/Create", "/Class/Create", form);
+        Assert.Equal(HttpStatusCode.Redirect, confirmed.StatusCode);
+        await using var after = _factory.CreateDbContext();
+        var created = await after.ClassRooms.SingleAsync(c => c.Code == code);
+        Assert.Equal(1, await after.ClassSessions.CountAsync(s => s.ClassId == created.ClassId));
     }
 
     [Fact]

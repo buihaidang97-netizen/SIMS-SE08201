@@ -164,6 +164,20 @@ public sealed class ClassServiceTests
     }
 
     [Fact]
+    public async Task Create_ConflictConfirmedByUser_CreatesClass_AndReturnsConflictList()
+    {
+        _repo.SeedClass("CLS09", teacherId: 101, Thursday.AddDays(14), slot: 2, roomId: 1);
+        var schedule = Schedule(total: 4) with { AllowConflicts = true };
+
+        var result = await _service.CreateAsync(Info(), schedule);
+
+        Assert.Equal(ClassResult.Success, result.Result);
+        Assert.Equal(1, _repo.AddCalls);
+        Assert.Equal(4, _repo.LastAddedSessions.Count);
+        Assert.Equal("CLS09", Assert.Single(result.ConflictList).ClassCode);
+    }
+
+    [Fact]
     public async Task Create_TeacherBusyInAnotherRoom_ReturnsTeacherConflict()
     {
         _repo.SeedClass("CLS10", teacherId: 100, Thursday, slot: 2, roomId: 2);

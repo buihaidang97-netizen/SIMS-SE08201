@@ -53,6 +53,9 @@ public class ClassFormViewModel
     // Các ô Thứ + Ca được chọn trên thời khóa biểu (input ẩn do JS ghi).
     public List<SchedulePick> Picks { get; set; } = [];
 
+    // true khi người dùng xác nhận vẫn tạo lớp dù lịch trùng.
+    public bool ConfirmConflicts { get; set; }
+
     // ---- Dữ liệu hiển thị ----
     public ClassFormOptions Options { get; set; } = ClassFormOptions.Empty;
     public IReadOnlyList<ScheduleConflictDto> Conflicts { get; set; } = [];
