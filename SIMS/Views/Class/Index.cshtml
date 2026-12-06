@@ -1,0 +1,91 @@
+@model List<ClassListItemDto>
+@{
+    ViewData["Title"] = "Lớp học";
+    (string Text, string Css) StatusOf(int s) => s switch
+    {
+        1 => ("Đang học", "bg-emerald-50 text-emerald-700 border-emerald-200"),
+        2 => ("Đã đóng", "bg-rose-50 text-rose-600 border-rose-200"),
+        _ => ("Chưa mở", "bg-slate-50 text-slate-600 border-slate-200")
+    };
+}
+<partial name="_Messages" />
+
+<div class="flex items-center justify-between gap-3 mb-5">
+    <div>
+        <h2 class="text-lg font-bold text-slate-900">Lớp học</h2>
+        <p class="text-sm text-slate-500">@Model.Count lớp trong hệ thống</p>
+    </div>
+    <a asp-action="Create" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-600 transition-colors">
+        <i data-lucide="plus" class="w-4 h-4"></i> Mở lớp mới
+    </a>
+</div>
+
+<div class="card-v overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                <th class="px-4 py-3">Mã lớp</th>
+                <th class="px-4 py-3">Ngành</th>
+                <th class="px-4 py-3">Môn học</th>
+                <th class="px-4 py-3">Giảng viên</th>
+                <th class="px-4 py-3">Sĩ số</th>
+                <th class="px-4 py-3">Học kỳ</th>
+                <th class="px-4 py-3">Trạng thái</th>
+                <th class="px-4 py-3">Tiến độ</th>
+                <th class="px-4 py-3"></th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-50">
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="9" class="px-4 py-8 text-center text-sm text-slate-400">Chưa có lớp học nào.</td></tr>
+            }
+            @foreach (var c in Model)
+            {
+                var status = StatusOf(c.Status);
+                var percent = c.TotalSessions == 0 ? 0 : (int)Math.Round(c.PastSessions * 100.0 / c.TotalSessions);
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                    <td class="px-4 py-3">
+                        <a asp-action="Details" asp-route-id="@c.ClassId" class="font-mono font-bold text-emerald-700 hover:underline">@c.Code</a>
+                        @if (!string.IsNullOrEmpty(c.Name))
+                        {
+                            <div class="text-xs text-slate-500">@c.Name</div>
+                        }
+                    </td>
+                    <td class="px-4 py-3 text-slate-600">@c.MajorName</td>
+                    <td class="px-4 py-3">
+                        <div class="font-medium text-slate-900">@c.SubjectName</div>
+                        <div class="font-mono text-xs text-slate-500">@c.SubjectCode</div>
+                    </td>
+                    <td class="px-4 py-3 text-slate-600">@(c.TeacherName ?? "Chưa phân công")</td>
+                    <td class="px-4 py-3 tabular-nums text-slate-600">@c.ActiveStudents/@c.Capacity SV</td>
+                    <td class="px-4 py-3 text-slate-600">@c.Semester</td>
+                    <td class="px-4 py-3"><span class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium @status.Css">@status.Text</span></td>
+                    <td class="px-4 py-3">
+                        <div class="text-xs font-semibold tabular-nums">@c.PastSessions/@c.TotalSessions buổi</div>
+                        <div class="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-slate-100"><div class="h-full bg-emerald-500" style="width:@percent%"></div></div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <a asp-action="Details" asp-route-id="@c.ClassId" class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 transition-colors">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i> Chi tiết
+                            </a>
+                            <a asp-action="Edit" asp-route-id="@c.ClassId" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Sửa
+                            </a>
+                            <form asp-action="Delete" asp-route-id="@c.ClassId" method="post" data-confirm="Xóa lớp @c.Code?" onsubmit="return confirm(this.dataset.confirm);" class="inline">
+                                <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>if (window.lucide) lucide.createIcons();</script>
+}

@@ -1,0 +1,112 @@
+@model ClassDetailDto
+@{
+    ViewData["Title"] = "Chi tiết lớp " + Model.Code;
+    string[] dayNames = ["CN", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+    var (statusText, statusCss) = Model.Status switch
+    {
+        1 => ("Đang học", "bg-emerald-50 text-emerald-700 border-emerald-200"),
+        2 => ("Đã đóng", "bg-rose-50 text-rose-600 border-rose-200"),
+        _ => ("Chưa mở", "bg-slate-50 text-slate-600 border-slate-200")
+    };
+    var closed = Model.Status == 2;
+}
+<partial name="_Messages" />
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <a asp-action="Index" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Danh sách lớp học
+    </a>
+    <div class="flex items-center gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.ClassId" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-600">
+            <i data-lucide="pencil" class="w-4 h-4"></i> Sửa lớp
+        </a>
+        <form asp-action="Delete" asp-route-id="@Model.ClassId" method="post" data-confirm="Xóa lớp @Model.Code?" onsubmit="return confirm(this.dataset.confirm);">
+            <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-1.5 text-sm font-medium text-rose-600 hover:bg-rose-50">
+                <i data-lucide="trash-2" class="w-4 h-4"></i> Xóa lớp
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="card-v mb-5 flex flex-wrap items-start justify-between gap-4 p-6">
+    <div>
+        <h2 class="text-xl font-bold text-slate-900"><span class="font-mono">@Model.Code</span>@(string.IsNullOrEmpty(Model.Name) ? "" : " — " + Model.Name)</h2>
+        <p class="mt-1 text-sm text-slate-600"><span class="font-mono">@Model.SubjectCode</span> — @Model.SubjectName · Ngành @Model.MajorName</p>
+        <p class="mt-2 text-xs text-slate-500">
+            Giảng viên: <b class="text-slate-800">@(Model.TeacherName ?? "Chưa phân công")</b>
+            · Học kỳ <b>@Model.Semester</b>
+            · Thời gian: <b>@(Model.StartDate?.ToString("dd/MM/yyyy") ?? "—") → @(Model.EndDate?.ToString("dd/MM/yyyy") ?? "—")</b>
+            · <b>@Model.TotalSessions buổi</b>
+            · Sĩ số <b>@Model.Students.Count/@Model.Capacity</b>
+        </p>
+    </div>
+    <span class="inline-flex rounded-full border px-3 py-1 text-xs font-medium @statusCss">@statusText</span>
+</div>
+
+<div class="grid grid-cols-1 gap-5 xl:grid-cols-3">
+    <div class="card-v overflow-hidden xl:col-span-1">
+        <div class="border-b border-slate-100 px-5 py-3">
+            <h3 class="text-base font-semibold text-slate-900">Sinh viên trong lớp (@Model.Students.Count)</h3>
+            <p class="text-xs text-slate-400">Xếp sinh viên vào lớp sẽ có ở chức năng Ghi danh.</p>
+        </div>
+        @if (Model.Students.Count == 0)
+        {
+            <p class="px-5 py-6 text-center text-sm text-slate-400">Chưa có sinh viên nào trong lớp.</p>
+        }
+        @foreach (var sv in Model.Students)
+        {
+            <div class="border-t border-slate-50 px-5 py-2.5">
+                <div class="text-sm font-medium text-slate-900">@sv.FullName</div>
+                <div class="text-xs text-slate-500"><span class="font-mono font-semibold text-emerald-700">@(sv.StudentCode ?? "—")</span> · @sv.Email</div>
+            </div>
+        }
+    </div>
+
+    <div class="card-v overflow-hidden xl:col-span-2">
+        <div class="border-b border-slate-100 px-5 py-3">
+            <h3 class="text-base font-semibold text-slate-900">Lịch các buổi học (@Model.Sessions.Count buổi)</h3>
+            <p class="text-xs text-slate-400">Đổi lịch một buổi sẽ tự động gửi thông báo tới sinh viên của lớp.</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm" id="sessionTable">
+                <thead>
+                    <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400 border-b border-slate-100">
+                        <th class="px-4 py-2.5">Buổi</th>
+                        <th class="px-4 py-2.5">Ngày học</th>
+                        <th class="px-4 py-2.5">Ca học</th>
+                        <th class="px-4 py-2.5">Phòng</th>
+                        <th class="px-4 py-2.5"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-50">
+                    @foreach (var s in Model.Sessions)
+                    {
+                        var locked = closed || s.HasAttendance;
+                        <tr>
+                            <td class="px-4 py-2.5 font-semibold">Buổi @s.Number</td>
+                            <td class="px-4 py-2.5 tabular-nums"><b>@s.Date.ToString("dd/MM/yyyy")</b> <span class="text-xs text-slate-400">(@dayNames[(int)s.Date.DayOfWeek])</span></td>
+                            <td class="px-4 py-2.5">@(s.SlotNumber == null ? "—" : $"Ca {s.SlotNumber} ({s.StartTime:HH\\:mm}–{s.EndTime:HH\\:mm})")</td>
+                            <td class="px-4 py-2.5">@(s.RoomName ?? "—")</td>
+                            <td class="px-4 py-2.5 text-right">
+                                @if (locked)
+                                {
+                                    <span class="text-xs text-slate-400" title="@(s.HasAttendance ? "Buổi đã điểm danh" : "Lớp đã đóng")">@(s.HasAttendance ? "Đã điểm danh" : "Đã khóa")</span>
+                                }
+                                else
+                                {
+                                    <a asp-action="Reschedule" asp-route-id="@s.SessionId" class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50">
+                                        <i data-lucide="calendar" class="w-3.5 h-3.5"></i> Đổi lịch
+                                    </a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>if (window.lucide) lucide.createIcons();</script>
+}

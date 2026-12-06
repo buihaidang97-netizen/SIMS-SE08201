@@ -1,0 +1,22 @@
+@model IReadOnlyList<ScheduleConflictDto>
+@* Bảng các buổi bị trùng lịch (trùng phòng / trùng giảng viên) trả về từ server. *@
+@if (Model.Count > 0)
+{
+    <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3" id="conflictTable">
+        <p class="mb-2 text-xs font-semibold text-rose-700">Các buổi bị trùng lịch (@Model.Count):</p>
+        <table class="w-full text-xs text-rose-800">
+            <thead><tr class="text-left"><th class="py-1">Ngày</th><th class="py-1">Ca</th><th class="py-1">Lớp đang dùng</th><th class="py-1">Lý do</th></tr></thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr class="border-t border-rose-100">
+                        <td class="py-1 tabular-nums">@c.Date.ToString("dd/MM/yyyy")</td>
+                        <td class="py-1">Ca @c.SlotNumber</td>
+                        <td class="py-1 font-mono">@c.ClassCode</td>
+                        <td class="py-1">@c.Reason</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

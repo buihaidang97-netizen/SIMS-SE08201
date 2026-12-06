@@ -1,0 +1,87 @@
+@model RescheduleSessionViewModel
+@{
+    var s = Model.Session!;
+    ViewData["Title"] = $"Đổi lịch buổi {s.Number} — {s.ClassCode}";
+    var locked = s.HasAttendance || s.ClassStatus == 2;
+    const string input = "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
+    const string label = "block text-xs font-medium text-slate-600 mb-1.5";
+}
+<a asp-action="Details" asp-route-id="@s.ClassId" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800 mb-4">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i> Chi tiết lớp @s.ClassCode
+</a>
+
+<div class="card-v max-w-xl p-6">
+    <h2 class="text-lg font-bold text-slate-900">Thay đổi lịch buổi học — Buổi @s.Number</h2>
+    <p class="mt-1 mb-4 text-xs text-slate-500">
+        Lịch hiện tại: <b>@s.Date.ToString("dd/MM/yyyy")@(s.SlotNumber == null ? "" : $" · Ca {s.SlotNumber}")@(s.RoomName == null ? "" : $" · {s.RoomName}")</b>
+    </p>
+
+    @if (locked)
+    {
+        <div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
+            Không thể đổi lịch: @(s.HasAttendance ? "buổi học đã được điểm danh." : "lớp đã đóng.")
+        </div>
+    }
+    else
+    {
+        <form asp-action="Reschedule" method="post" class="space-y-4">
+            <div asp-validation-summary="ModelOnly" class="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 empty:hidden"></div>
+            <partial name="_Conflicts" model="Model.Conflicts" />
+            <input type="hidden" asp-for="SessionId" />
+
+            <div>
+                <label asp-for="NewDate" class="@label">Ngày học mới *</label>
+                <input asp-for="NewDate" type="date" class="@input" />
+                <span asp-validation-for="NewDate" class="text-rose-600 text-xs"></span>
+            </div>
+            <div>
+                <label asp-for="SlotNumber" class="@label">Ca học mới *</label>
+                <select asp-for="SlotNumber" class="@input">
+                    <option value="0">— Chọn ca —</option>
+                    @foreach (var slot in Model.Options.Slots)
+                    {
+                        <option value="@slot.SlotNumber">@slot.Label (@slot.StartTime.ToString("HH:mm") – @slot.EndTime.ToString("HH:mm"))</option>
+                    }
+                </select>
+                <span asp-validation-for="SlotNumber" class="text-rose-600 text-xs"></span>
+            </div>
+            <div>
+                <label asp-for="RoomId" class="@label">Phòng học mới *</label>
+                <select asp-for="RoomId" class="@input">
+                    <option value="0">— Chọn phòng —</option>
+                    @foreach (var r in Model.Options.Rooms)
+                    {
+                        <option value="@r.Id">@r.Label</option>
+                    }
+                </select>
+                <span asp-validation-for="RoomId" class="text-rose-600 text-xs"></span>
+            </div>
+            <div>
+                <label asp-for="Reason" class="@label">Lý do thay đổi lịch học *</label>
+                <select asp-for="Reason" class="@input">
+                    <option value="">— Chọn lý do —</option>
+                    @foreach (var reason in RescheduleSessionViewModel.Reasons)
+                    {
+                        <option value="@reason">@reason</option>
+                    }
+                </select>
+                <span asp-validation-for="Reason" class="text-rose-600 text-xs"></span>
+            </div>
+
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                Hệ thống sẽ <b>tự động gửi thông báo đổi lịch</b> tới toàn bộ sinh viên của lớp <b>@s.ClassCode</b>.
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+                <a asp-action="Details" asp-route-id="@s.ClassId" class="rounded-xl px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100">Hủy</a>
+                <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600">
+                    <i data-lucide="send" class="w-4 h-4"></i> Lưu &amp; Gửi thông báo
+                </button>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <script>if (window.lucide) lucide.createIcons();</script>
+}

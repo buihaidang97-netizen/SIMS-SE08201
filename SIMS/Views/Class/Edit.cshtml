@@ -1,0 +1,29 @@
+@model ClassFormViewModel
+@{
+    ViewData["Title"] = "Sửa lớp học";
+}
+<a asp-action="Details" asp-route-id="@Model.ClassId" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800 mb-4">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i> Chi tiết lớp
+</a>
+
+<form asp-action="Edit" method="post" id="classForm" class="card-v max-w-3xl space-y-4 p-6">
+    <h2 class="text-lg font-bold text-slate-900">Sửa lớp học — @Model.Code</h2>
+    <p class="text-xs text-slate-500">Lịch học không sinh lại ở đây; đổi lịch từng buổi bằng nút "Đổi lịch" trong trang chi tiết lớp.</p>
+    <div asp-validation-summary="ModelOnly" class="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 empty:hidden"></div>
+    <partial name="_Conflicts" model="Model.Conflicts" />
+    <input type="hidden" asp-for="ClassId" />
+
+    <partial name="_InfoFields" model="Model" />
+
+    <div class="flex items-center gap-2 pt-2">
+        <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors">
+            <i data-lucide="save" class="w-4 h-4"></i> Lưu thay đổi
+        </button>
+        <a asp-action="Details" asp-route-id="@Model.ClassId" class="rounded-xl px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100 transition-colors">Hủy</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/class-form.js" asp-append-version="true"></script>
+    <script>if (window.lucide) lucide.createIcons();</script>
+}
