@@ -67,6 +67,22 @@ Báo cáo SOLID đã có: [`SOLID_BAO_CAO.md`](../SOLID_BAO_CAO.md).
 - HIẾU: Ngành / Môn / Lớp / Ghi danh với 6 quy tắc ghi danh (phần lõi).
 - THẮNG: Bài tập / Nộp bài / Chấm điểm (Strategy) / Báo cáo (Factory).
 
+**Vấn đề còn lại cần xử lý** (ghi nhận từ bản rà soát hệ thống của nhóm; lỗi code do owner từng phần tự sửa)
+
+*Nghiêm trọng:*
+- `OtpPreview` đang mở ở mọi môi trường — chỉ nên bật khi `IsDevelopment()`.
+- Chưa kiểm tra trùng email / `StudentCode` trước khi ghi (Register, OTP, Admin Create/Edit) → unique index chặn, trả lỗi 500.
+- Admin xóa user đã có dữ liệu liên quan → lỗi 500 (FK Restrict); nên khóa bằng `Status = Inactive` thay vì xóa.
+- `Status` đã thêm vào `User` nhưng chưa dùng ở Login/Provision/Admin UI — tài khoản `Inactive` vẫn đăng nhập được. Quy tắc ghi danh của HIẾU cần trường này.
+- Database `SIMS` cũ tạo bằng `EnsureCreated()` phải xóa/đổi tên thì `Migrate()` mới chạy.
+
+*Trung bình:* mật khẩu lưu dạng rõ trong Session khi chờ OTP; lộ email đã đăng ký (user enumeration); chưa khóa đăng nhập sau nhiều lần sai; `ResendOtp` không giới hạn tần suất; cookie không làm mới khi user bị đổi vai trò/khóa; lẫn `DateTime.Now` / `UtcNow` / `DateTimeOffset`.
+
+*Cần thống nhất khi code module:*
+- Dữ liệu ngành–môn có 2 nguồn song song (`Subject.MajorId` và bảng `majors_subjects`) — HIẾU chọn một khi làm Ghi danh.
+- `class_sessions` giữ cả `SlotNumber/Room` cũ lẫn `SlotId/RoomId` mới (module điểm danh của NGỌC đang dùng).
+- `Assignment.MaxScore` / `Submission.Score` đang là `int` (LMS dùng `double`) — THẮNG quyết định khi làm chấm điểm.
+
 ## 6. Cơ sở dữ liệu
 
 - **SQL Server LocalDB**, database `SIMS`. Chuỗi kết nối trong `SIMS/appsettings.json`.

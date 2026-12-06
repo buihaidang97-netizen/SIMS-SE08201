@@ -25,8 +25,9 @@ public static class UserStatuses
 {
     public const string Active = "Active";
     public const string Inactive = "Inactive";
+    public const string Rejected = "Rejected";
 
-    public static readonly string[] All = { Active, Inactive };
+    public static readonly string[] All = { Active, Inactive, Rejected };
 }
 
 public static class Roles

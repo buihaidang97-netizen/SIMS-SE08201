@@ -22,29 +22,55 @@ public class UserService : IUserService, IAuthUserService, IProfileService
 
     public Task<bool> EmailExistsAsync(string email) => _users.EmailExistsAsync(email);
 
+    public Task<bool> StudentCodeExistsAsync(string studentCode, int? excludeUserId = null) =>
+        _users.StudentCodeExistsAsync(studentCode.Trim().ToUpperInvariant(), excludeUserId);
+
     public Task<User?> GetByEmailAsync(string email) => _users.GetByEmailAsync(email);
 
     public Task<List<User>> GetAllAsync() => _users.GetAllAsync();
 
     public Task<User?> GetByIdAsync(int id) => _users.GetByIdAsync(id);
 
-    /// <summary>Tạo người dùng mới; chặn trùng email và băm mật khẩu bằng BCrypt.</summary>
-    public async Task CreateAsync(User user, string password)
-    {
-        if (await _users.EmailExistsAsync(user.Email))
-            throw new InvalidOperationException($"Email {user.Email} đã tồn tại.");
+    /// <summary>Tạo người dùng mới; chặn trùng email/MSSV và băm mật khẩu bằng BCrypt.</summary>
+    public Task CreateAsync(User user, string password) =>
+        CreateWithHashAsync(user, BCrypt.Net.BCrypt.HashPassword(password));
 
-        user.HashPassword = BCrypt.Net.BCrypt.HashPassword(password);
+    /// <summary>Tạo người dùng mới với mật khẩu đã băm sẵn (dùng cho luồng xác minh OTP).</summary>
+    public async Task CreateWithHashAsync(User user, string passwordHash)
+    {
+        user.Email = user.Email.Trim();
+        user.StudentCode = NormalizeStudentCode(user.Role, user.StudentCode);
+
+        if (await _users.EmailExistsAsync(user.Email))
+            throw new InvalidOperationException($"Email {user.Email} đã được đăng ký.");
+        if (!string.IsNullOrEmpty(user.StudentCode) && await _users.StudentCodeExistsAsync(user.StudentCode))
+            throw new InvalidOperationException($"Mã sinh viên {user.StudentCode} đã được đăng ký.");
+
+        user.HashPassword = passwordHash;
         await _users.AddAsync(user);
     }
 
-    /// <summary>Cập nhật thông tin người dùng; chỉ băm lại mật khẩu khi có truyền mật khẩu mới.</summary>
+    /// <summary>Cập nhật thông tin người dùng; chặn trùng email/MSSV và chỉ băm lại mật khẩu khi có truyền mới.</summary>
     public async Task UpdateAsync(User user, string? newPassword)
     {
+        user.Email = user.Email.Trim();
+        user.StudentCode = NormalizeStudentCode(user.Role, user.StudentCode);
+
+        if (await _users.EmailExistsAsync(user.Email, user.UserId))
+            throw new InvalidOperationException($"Email {user.Email} đã được đăng ký.");
+        if (!string.IsNullOrEmpty(user.StudentCode) && await _users.StudentCodeExistsAsync(user.StudentCode, user.UserId))
+            throw new InvalidOperationException($"Mã sinh viên {user.StudentCode} đã được đăng ký.");
+
         if (!string.IsNullOrWhiteSpace(newPassword))
             user.HashPassword = BCrypt.Net.BCrypt.HashPassword(newPassword);
+        user.UpdatedAt = DateTime.Now;
         await _users.UpdateAsync(user);
     }
+
+    private static string? NormalizeStudentCode(string role, string? code) =>
+        role == Roles.Student && !string.IsNullOrWhiteSpace(code)
+            ? code.Trim().ToUpperInvariant()
+            : null;
 
     /// <summary>Xóa người dùng theo mã nếu tồn tại.</summary>
     public async Task DeleteAsync(int id)
@@ -77,11 +103,38 @@ public class UserService : IUserService, IAuthUserService, IProfileService
             Email = email,
             FullName = string.IsNullOrWhiteSpace(fullName) ? email : fullName,
             Role = Roles.Student,
+            // Sinh viên tự đăng ký qua Google cần Admin kích hoạt trước khi sử dụng.
+            Status = UserStatuses.Inactive,
             // Tài khoản social không dùng mật khẩu — đặt hash ngẫu nhiên để không ai login bằng password.
             HashPassword = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N"))
         };
         await _users.AddAsync(user);
         return user;
+    }
+
+    /// <summary>Đổi trạng thái tài khoản giữa Active và Inactive; trả về false nếu không tìm thấy.</summary>
+    public async Task<bool> ToggleStatusAsync(int id)
+    {
+        var user = await _users.GetByIdAsync(id);
+        if (user == null) return false;
+
+        var next = user.Status == UserStatuses.Active ? UserStatuses.Inactive : UserStatuses.Active;
+        return await SetStatusAsync(id, next);
+    }
+
+    /// <summary>Cập nhật trạng thái tài khoản (Active / Inactive / Rejected) cho quy trình duyệt Admin.</summary>
+    public async Task<bool> SetStatusAsync(int id, string status)
+    {
+        if (!UserStatuses.All.Contains(status))
+            throw new ArgumentException($"Trạng thái không hợp lệ: {status}", nameof(status));
+
+        var user = await _users.GetByIdAsync(id);
+        if (user == null) return false;
+
+        user.Status = status;
+        user.UpdatedAt = DateTime.Now;
+        await _users.UpdateAsync(user);
+        return true;
     }
 
     /// <summary>Kiểm tra người dùng đã đủ họ tên, SĐT, ngày sinh, giới tính, địa chỉ (và MSSV nếu là sinh viên).</summary>

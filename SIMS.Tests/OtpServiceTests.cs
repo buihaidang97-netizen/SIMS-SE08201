@@ -58,6 +58,15 @@ public class OtpServiceTests
         Assert.Equal(OtpStatus.Missing, result.Status);
     }
 
+    [Fact]
+    public async Task GetResendCooldownSeconds_RightAfterIssue_IsPositive()
+    {
+        await _service.IssueAsync(new PendingOtp { Purpose = "register", Email = "sv@sims.edu" });
+        var pending = _service.GetCurrent()!;
+
+        Assert.True(_service.GetResendCooldownSeconds(pending) > 0);
+    }
+
     private sealed class FakeEmailSender : IEmailSender
     {
         public bool IsConfigured => false;

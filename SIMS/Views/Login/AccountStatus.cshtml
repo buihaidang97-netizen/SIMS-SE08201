@@ -1,0 +1,93 @@
+@{
+    Layout = null;
+    var status = (ViewData["Status"] as string) ?? UserStatuses.Inactive;
+    var fullName = (ViewData["FullName"] as string) ?? "";
+    var email = (ViewData["Email"] as string) ?? "";
+    var isRejected = status == UserStatuses.Rejected;
+    ViewData["Title"] = isRejected ? "Tài khoản không đủ điều kiện" : "Đang chờ xác nhận tài khoản";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — SIMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter','Be Vietnam Pro',-apple-system,sans-serif;
+            min-height: 100vh;
+            background:
+                radial-gradient(1100px 600px at 85% -10%, rgba(16,185,129,.16), transparent 60%),
+                radial-gradient(820px 500px at -10% 112%, rgba(13,148,107,.10), transparent 55%),
+                #eef2f0;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 text-slate-900">
+    <div class="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-8 text-center shadow-2xl shadow-slate-900/10">
+        @if (isRejected)
+        {
+            <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-rose-200">
+                <i data-lucide="shield-x" class="h-8 w-8"></i>
+            </div>
+            <h1 class="text-xl font-bold text-slate-900">Không đủ điều kiện xác nhận</h1>
+            <p class="mt-3 text-sm leading-relaxed text-slate-600">
+                Tài khoản không đủ điều kiện xác nhận. Vui lòng liên hệ Phòng Công tác Sinh viên.
+            </p>
+            <div class="mt-4 inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700">
+                <i data-lucide="phone-call" class="h-4 w-4"></i>
+                <span>HOTLINE: 19001001</span>
+            </div>
+        }
+        else
+        {
+            <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-1 ring-amber-200">
+                <i data-lucide="clock-3" class="h-8 w-8"></i>
+            </div>
+            <h1 class="text-xl font-bold text-slate-900">Đang chờ xác nhận tài khoản</h1>
+            <p class="mt-3 text-sm leading-relaxed text-slate-600">
+                Tài khoản của bạn đang chờ xác nhận tài khoản. Vui lòng chờ đến khi được xác nhận. Xin cảm ơn.
+            </p>
+        }
+
+        <div class="mt-6 rounded-2xl bg-slate-50 px-4 py-3 text-left text-xs text-slate-500">
+            <div class="flex justify-between gap-2">
+                <span>Tài khoản:</span>
+                <span class="font-medium text-slate-800">@fullName</span>
+            </div>
+            <div class="mt-1 flex justify-between gap-2">
+                <span>Email:</span>
+                <span class="font-mono text-slate-700">@email</span>
+            </div>
+        </div>
+
+        <div class="mt-6 flex items-center justify-center gap-2.5">
+            @if (!isRejected)
+            {
+                <a asp-controller="Login" asp-action="AccountStatus"
+                   class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors">
+                    <i data-lucide="refresh-cw" class="h-4 w-4"></i> Kiểm tra lại
+                </a>
+            }
+            else
+            {
+                <a href="tel:19001001"
+                   class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 transition-colors">
+                    <i data-lucide="phone" class="h-4 w-4"></i> Gọi 19001001
+                </a>
+            }
+            <a asp-controller="Login" asp-action="Logout"
+               class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                <i data-lucide="log-out" class="h-4 w-4"></i> Đăng xuất
+            </a>
+        </div>
+    </div>
+    <script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>
+
