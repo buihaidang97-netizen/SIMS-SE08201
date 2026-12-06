@@ -2,6 +2,12 @@
 
 <!-- Thêm mục mới lên trên cùng. Xem mẫu trong README.md cùng thư mục. -->
 
+## 2026-12-07 (test 3 tầng Chuyên ngành + Môn học)
+- Làm gì: viết lại test 2 chức năng theo kim tự tháp Unit/Integration/E2E (nhánh `test/hieu-major-subject-tests`), mỗi chức năng 1 thư mục trong từng tầng: `Unit/Majors|Subjects`, `Integration/Majors|Subjects`, `E2E/Majors|Subjects`; hạ tầng riêng ở `Helpers/Hieu/`.
+- Làm thế nào: Unit (81) tập trung Service với fake repository viết tay, thêm Controller (fake service) và ViewModel (DataAnnotations). Integration (9) dùng `WebApplicationFactory<Program>` chạy Program.cs thật trên DB SQL `SIMS_HieuTests_<GUID>` tự xóa: transaction `majors_subjects`, FK, collation, phân quyền, antiforgery. E2E (2) Playwright trên Kestrel thật + Edge có sẵn: thêm/sửa/xóa ngành, thêm môn có ngành + tiên quyết. Đụng `SIMS.Tests.csproj`: thêm 2 gói Mvc.Testing, Playwright. (5d7b763 → f910768)
+- Test: toàn bộ 421/421 xanh; Integration + E2E chạy lại 3 lần ổn định; DB `SIMS` thật không bị ghi.
+- Vướng / còn lại: tỷ lệ hiện ~88/10/2; khi thêm Lớp học/Ghi danh làm theo cùng khuôn.
+
 ## 2026-12-07 (môn học – điều chỉnh)
 - Làm gì: bỏ giới hạn tín chỉ 1–6; môn tiên quyết chuyển thành **thông tin tham khảo**, không ràng buộc (3546bee, 459d82a).
 - Làm thế nào: tín chỉ chỉ cần > 0. Ô/cột tiên quyết vẫn có (ghi chú "chỉ để tham khảo khi xếp lớp"); bỏ kiểm tra vòng và bỏ chặn xóa: xóa môn thì gỡ tham chiếu ở môn khác. Chỉ bỏ Id không tồn tại hoặc trỏ vào chính nó (tránh lỗi FK). Xóa chỉ bị chặn khi môn đã mở lớp hoặc có học liệu.
