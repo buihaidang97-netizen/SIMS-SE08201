@@ -56,7 +56,10 @@
         summary: tt.querySelector('[data-tt-summary]'),
         conflict: tt.querySelector('[data-tt-conflict]'),
         list: tt.querySelector('[data-tt-list]'),
-        inputs: tt.querySelector('[data-tt-inputs]')
+        inputs: tt.querySelector('[data-tt-inputs]'),
+        wrap: tt.querySelector('[data-tt-wrap]'),
+        mask: tt.querySelector('[data-tt-mask]'),
+        maskLabel: tt.querySelector('[data-tt-mask-label]')
     };
 
     const picks = new Set(JSON.parse(tt.dataset.picks || '[]').map((p) => `${p.day}-${p.slot}`));
@@ -160,7 +163,7 @@
                 let text = '';
                 let clickable = !taken && !beforeStart;
                 if (beforeStart) {
-                    css += 'border-slate-100 bg-slate-50 opacity-40';
+                    css += 'border-slate-100 bg-slate-50';
                 } else if (taken && number) {
                     css += 'border-rose-500 bg-rose-500 font-semibold text-white';
                     text = `Buổi ${number}<br>trùng ${taken.classCode}`;
@@ -182,8 +185,30 @@
             return `<tr><th class="p-1 text-left font-semibold text-slate-600">${slot.label}<div class="font-normal text-slate-400">${slot.start}</div></th>${cells}</tr>`;
         }).join('');
 
+        drawStartMarker(weekStart, start);
         const conflicts = sessions.filter((s) => busy.has(`${iso(s.date)}|${s.slot}`)).length;
         updateSummary(sessions, count, conflicts);
+    }
+
+    // Màn xám mờ phủ các cột ngày trước ngày bắt đầu + vạch đỏ dọc liền mạch ở mép cột ngày bắt đầu.
+    function drawStartMarker(weekStart, start) {
+        const column = start ? Math.round((start - weekStart) / DAY_MS) : -1; // 0 = Thứ 2 … 6 = CN
+        const headCells = ui.head.querySelectorAll('th');
+        if (column <= 0 || column > 6 || headCells.length < 8) {
+            ui.mask.classList.add('hidden');
+            return;
+        }
+        const wrapRect = ui.wrap.getBoundingClientRect();
+        const firstDay = headCells[1].getBoundingClientRect();
+        const startDay = headCells[1 + column].getBoundingClientRect();
+        const tableRect = ui.body.closest('table').getBoundingClientRect();
+        const left = firstDay.left - wrapRect.left + ui.wrap.scrollLeft;
+        ui.mask.style.left = `${left}px`;
+        ui.mask.style.width = `${startDay.left - firstDay.left - 2}px`;
+        ui.mask.style.top = `${tableRect.top - wrapRect.top}px`;
+        ui.mask.style.height = `${tableRect.height}px`;
+        ui.maskLabel.textContent = `Bắt đầu ${vn(start).slice(0, 5)}`;
+        ui.mask.classList.remove('hidden');
     }
 
     function updateSummary(sessions, count, conflicts) {
@@ -225,6 +250,7 @@
         if (picks.has(key)) picks.delete(key); else picks.add(key);
         render();
     });
+    window.addEventListener('resize', () => render());
     ui.prev.addEventListener('click', () => { week--; render(); });
     ui.next.addEventListener('click', () => { week++; render(); });
     startInput?.addEventListener('change', () => { week = 0; loadBusy(); });

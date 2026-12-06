@@ -18,7 +18,11 @@
         </div>
     </div>
 
-    <div class="overflow-x-auto">
+    <div class="relative overflow-x-auto" data-tt-wrap>
+        @* Màn xám + vạch đỏ đánh dấu các ngày trước ngày bắt đầu (JS đặt vị trí theo cột). *@
+        <div data-tt-mask class="pointer-events-none absolute z-10 hidden rounded-l-lg border-r-2 border-rose-500 bg-slate-400/25 backdrop-grayscale">
+            <span data-tt-mask-label class="absolute -right-0.5 bottom-0 translate-x-full rounded-r bg-rose-500 px-1.5 py-0.5 text-[10px] font-semibold text-white whitespace-nowrap"></span>
+        </div>
         <table class="w-full table-fixed border-separate border-spacing-1 text-xs" data-tt-table>
             <thead data-tt-head></thead>
             <tbody data-tt-body>
