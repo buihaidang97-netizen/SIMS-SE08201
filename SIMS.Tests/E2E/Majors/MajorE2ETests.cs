@@ -17,12 +17,20 @@ public sealed class MajorE2ETests
     }
 
     [Fact]
-    public async Task Admin_CreatesEditsAndDeletesMajor_FromMenu()
+    public async Task Admin_LogsInThenCreatesEditsAndDeletesMajor()
     {
-        var page = await _fixture.NewLoggedInPageAsync();
+        var page = await _fixture.NewPageAsync();
         var code = "E2E" + Guid.NewGuid().ToString("N")[..5].ToUpperInvariant();
 
-        // Vào từ menu như người dùng thật.
+        // ---- Đăng nhập: chưa đăng nhập mà vào trang quản lý thì bị đưa về màn đăng nhập ----
+        await page.GotoAsync("/Major");
+        await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/Login"));
+        await page.FillAsync("#Login_Email", HieuAdminClient.AdminEmail);
+        await page.FillAsync("#Login_Password", HieuAdminClient.SeedPassword);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Đăng nhập", Exact = true }).ClickAsync();
+        await Expect(page.Locator("a.nav-link[href='/Major']")).ToBeVisibleAsync();
+
+        // ---- Thêm: vào từ menu như người dùng thật ----
         await page.ClickAsync("a.nav-link[href='/Major']");
         await page.GetByRole(AriaRole.Link, new() { Name = "Thêm chuyên ngành" }).ClickAsync();
 
@@ -33,13 +41,21 @@ public sealed class MajorE2ETests
 
         var row = page.Locator("tbody tr", new() { HasText = code });
         await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/Major$"));
+        await Expect(page.GetByText("Đã thêm chuyên ngành Ngành E2E.")).ToBeVisibleAsync();
         await Expect(row).ToContainTextAsync("Ngành E2E");
+        await Expect(row).ToContainTextAsync("Tạo bằng Playwright");
 
-        // Sửa tên.
+        // Sửa tên và mô tả; form phải điền sẵn dữ liệu cũ (mã đã được lưu in hoa).
         await row.GetByRole(AriaRole.Link, new() { Name = "Sửa" }).ClickAsync();
+        await Expect(page.Locator("#Code")).ToHaveValueAsync(code);
+        await Expect(page.Locator("#Name")).ToHaveValueAsync("Ngành E2E");
         await page.FillAsync("#Name", "Ngành E2E đã sửa");
+        await page.FillAsync("#Description", "Mô tả đã sửa");
         await page.GetByRole(AriaRole.Button, new() { Name = "Lưu cập nhật" }).ClickAsync();
+
+        await Expect(page.GetByText("Đã cập nhật chuyên ngành Ngành E2E đã sửa.")).ToBeVisibleAsync();
         await Expect(row).ToContainTextAsync("Ngành E2E đã sửa");
+        await Expect(row).ToContainTextAsync("Mô tả đã sửa");
 
         // Xóa (chấp nhận hộp thoại xác nhận).
         page.Dialog += async (_, dialog) => await dialog.AcceptAsync();

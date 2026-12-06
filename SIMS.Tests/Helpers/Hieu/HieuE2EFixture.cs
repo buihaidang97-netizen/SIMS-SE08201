@@ -25,18 +25,15 @@ public sealed class HieuE2EFixture : IAsyncLifetime
         Browser = await LaunchInstalledBrowserAsync(_playwright, headless);
     }
 
-    /// <summary>Trang mới (cookie riêng) đã đăng nhập bằng tài khoản seed.</summary>
-    public async Task<IPage> NewLoggedInPageAsync(string email = HieuAdminClient.AdminEmail)
+    /// <summary>
+    /// Trang mới (cookie riêng), CHƯA đăng nhập: mỗi test E2E tự đi từ màn đăng nhập
+    /// như người dùng thật.
+    /// </summary>
+    public async Task<IPage> NewPageAsync()
     {
         var context = await Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = BaseUrl, Locale = "vi-VN" });
         var page = await context.NewPageAsync();
         page.SetDefaultTimeout(15_000);
-
-        await page.GotoAsync("/Login");
-        await page.FillAsync("#Login_Email", email);
-        await page.FillAsync("#Login_Password", HieuAdminClient.SeedPassword);
-        await page.ClickAsync("form:has(#Login_Email) button[type=submit]");
-        await page.WaitForURLAsync("**/Dashboard**");
         return page;
     }
 
