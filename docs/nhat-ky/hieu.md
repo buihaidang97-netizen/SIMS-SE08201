@@ -3,10 +3,10 @@
 <!-- Thêm mục mới lên trên cùng. Xem mẫu trong README.md cùng thư mục. -->
 
 ## 2026-12-07 (môn học – điều chỉnh)
-- Làm gì: bỏ chức năng môn tiên quyết và bỏ giới hạn tín chỉ 1–6 theo quyết định mới (3546bee).
-- Làm thế nào: bỏ ô/cột tiên quyết và các kiểm tra liên quan; tín chỉ chỉ cần > 0. Cột `PrerequisiteId` vẫn giữ trong DB (không migration, `DbSeeder` đang dùng); khi xóa môn thì gỡ tham chiếu tiên quyết cũ để FK không chặn. Xóa chỉ bị chặn khi môn đã mở lớp hoặc có học liệu.
-- Test: 14 test `SubjectServiceTests`, toàn bộ 340/340 xanh.
-- Vướng / còn lại: quy tắc ghi danh số 3 (đủ tiên quyết) không còn áp dụng.
+- Làm gì: bỏ giới hạn tín chỉ 1–6; môn tiên quyết chuyển thành **thông tin tham khảo**, không ràng buộc (3546bee, 459d82a).
+- Làm thế nào: tín chỉ chỉ cần > 0. Ô/cột tiên quyết vẫn có (ghi chú "chỉ để tham khảo khi xếp lớp"); bỏ kiểm tra vòng và bỏ chặn xóa: xóa môn thì gỡ tham chiếu ở môn khác. Chỉ bỏ Id không tồn tại hoặc trỏ vào chính nó (tránh lỗi FK). Xóa chỉ bị chặn khi môn đã mở lớp hoặc có học liệu.
+- Test: 18 test `SubjectServiceTests`, toàn bộ 344/344 xanh; thử app trên DB tạm (10 tín chỉ, tiên quyết hiển thị, vòng được chấp nhận).
+- Vướng / còn lại: quy tắc ghi danh số 3 (đủ tiên quyết) không còn là ràng buộc; khi xếp lớp chỉ hiển thị môn tiên quyết để người xếp tham khảo.
 
 ## 2026-12-07 (môn học)
 - Làm gì: Quản lý Môn học cho Admin (nhánh `feat/hieu-subject-management`): `SubjectRepository`, `SubjectService`, `Admin/SubjectController`, Views/Subject theo màn `admin-subjects`/`admin-subject-form`, thêm ô môn tiên quyết.
