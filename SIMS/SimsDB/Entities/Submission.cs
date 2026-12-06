@@ -8,4 +8,9 @@ public class Submission
     public string Content { get; set; } = "";
     public DateTime SubmittedAt { get; set; } = DateTime.Now;
     public int? Score { get; set; }
+    public string? SubmitFilePath { get; set; }
+    public string? GradedCanvasPath { get; set; }
+    public string? OtherFilePath { get; set; }
+    public string? Feedback { get; set; }
+    public DateTime? GradedAt { get; set; }
 }

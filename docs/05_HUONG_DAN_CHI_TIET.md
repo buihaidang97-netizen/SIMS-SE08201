@@ -37,9 +37,9 @@ git clone https://github.com/buihaidang97-netizen/SIMS-SE08201.git
 cd SIMS-SE08201
 dotnet run --project SIMS
 ```
-Dự án dùng **SQL Server LocalDB** (cài kèm Visual Studio; nếu chưa có thì tải *SQL Server Express LocalDB*). Mở địa chỉ `Now listening on: http://localhost:xxxx`. Lần đầu chạy, `Program.cs` gọi `DbSeeder.Seed(...)` tạo database `SIMS` trong LocalDB + nạp **dữ liệu mẫu 15 bản mỗi bảng** (ngành, môn, lớp, buổi học, ghi danh, bài tập, nộp bài, điểm danh). Tài khoản đăng nhập mẫu (mật khẩu `123456`): `admin@sims.edu` (ADMIN), `teacher@sims.edu` (TEACHER), `an@sims.edu` / `binh@sims.edu` (STUDENT).
+Dự án dùng **SQL Server LocalDB** (cài kèm Visual Studio; nếu chưa có thì tải *SQL Server Express LocalDB*). Mở địa chỉ `Now listening on: http://localhost:xxxx`. Cần **.NET SDK 10** (repo có `global.json`). Lần đầu chạy, `Program.cs` gọi `Database.Migrate()` tạo database `SIMS` trong LocalDB từ EF Migrations, rồi `DbSeeder.Seed(...)` + nạp **dữ liệu mẫu 15 bản mỗi bảng** (ngành, môn, lớp, buổi học, ghi danh, bài tập, nộp bài, điểm danh). Tài khoản đăng nhập mẫu (mật khẩu `123456`): `admin@sims.edu` (ADMIN), `teacher@sims.edu` (TEACHER), `an@sims.edu` / `binh@sims.edu` (STUDENT).
 
-> `EnsureCreated()` chỉ tạo schema database mới, không nâng cấp database đã có. Nếu thiếu bảng/cột: sao lưu, đối chiếu schema và dùng script bổ sung trong `tools/sql/` theo tài liệu11–15. Không xóa database SIMS; script đổi ngày mẫu chỉ chạy khi có yêu cầu đổi dữ liệu, không phải bước nâng cấp schema.
+> Schema dùng **EF Migrations**: kéo code mới về rồi chạy app là database tự cập nhật. Thêm entity/cột thì tạo migration mới (`dotnet ef migrations add <Ten> --project SIMS --output-dir SimsDB/Migrations`). Database cũ tạo bằng `EnsureCreated()` (chưa có bảng `__EFMigrationsHistory`) không nâng cấp được bằng migration: sao lưu, rồi xóa/đổi tên database `SIMS` để app tạo lại từ migration.
 
 ### B.2. Kiến trúc: MVC + 3 tầng (Controller → Service → Repository)
 
@@ -217,7 +217,8 @@ Chi tiết ở [`04_QUY_UOC_GIT_GITHUB.md`](04_QUY_UOC_GIT_GITHUB.md). Tóm tắ
 | Hiện tượng | Nguyên nhân | Cách xử |
 |---|---|---|
 | Sửa `.cshtml` chạy không thấy đổi | View biên dịch vào DLL | Tắt app, chạy lại `dotnet run` |
-| Thêm entity/cột, DB báo thiếu bảng/cột | `EnsureCreated` không sửa DB đã có | Sao lưu và áp dụng script bổ sung schema đúng thứ tự theo tài liệu11–15; giữ database hiện có |
+| Thêm entity/cột, DB báo thiếu bảng/cột | Chưa tạo migration cho thay đổi | `dotnet ef migrations add <Ten> --project SIMS --output-dir SimsDB/Migrations` rồi chạy lại app |
+| Lỗi `There is already an object named ...` khi chạy app | Database cũ tạo bằng `EnsureCreated()` | Sao lưu, xóa/đổi tên database `SIMS`, chạy lại app để migration tạo mới |
 | `address already in use` | Port bận | `dotnet run --project SIMS --urls http://localhost:5090` |
 | Không kết nối được LocalDB | Chưa cài / chưa chạy LocalDB | `sqllocaldb start MSSQLLocalDB`; kiểm tra chuỗi kết nối trong `appsettings.json` |
 | Conflict `Program.cs` / `SimsDbContext.cs` | Nhiều người thêm dòng | Giữ **cả hai** phần, xoá `<<<<`/`====`/`>>>>`, build lại ([`04` mục 8](04_QUY_UOC_GIT_GITHUB.md)) |

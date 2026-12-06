@@ -59,7 +59,7 @@ Entity Attendance, Repository EF, DI và script bổ sung schema đã có trong 
 | Ghi | Đọc lại đúng, cập nhật/lưu lặp không thêm cặp khóa trong bản giả, đổi thứ tự dòng vẫn đúng người, giữ lịch sử và buổi khác |
 | Lỗi | Giả lập lỗi sau dòng đầu, lỗi commit/xung đột, không đọc được dữ liệu, hủy trước khi bắt đầu hoặc trong lúc ghi |
 
-Solution và SDK hiện dùng .NET11. Chạy nhóm Service trong solution:
+Solution hiện dùng .NET 10 (thống nhất ngày 2026-12-06, xem `global.json`). Chạy nhóm Service trong solution:
 
 ```powershell
 dotnet test SIMS.Tests/SIMS.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~AttendanceServiceTests

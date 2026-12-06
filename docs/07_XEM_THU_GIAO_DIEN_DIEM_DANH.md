@@ -2,7 +2,7 @@
 
 Ngọc đã thêm màn hình điểm danh bằng dữ liệu mẫu để thử luồng chọn lớp, buổi học và trạng thái P/A/L trước khi có database nghiệp vụ. Nút **Kiểm tra điểm danh** chỉ kiểm tra dữ liệu và hiển thị lại lựa chọn trong phản hồi; nạp lại trang khôi phục mẫu ban đầu.
 
-**Trạng thái hiện tại 2026-12-06:** đây là bản preview tùy chọn, không phải màn điểm danh chính. Ứng dụng .NET 11 đã có SQL/DI, bảy màn thật và dữ liệu mẫu tháng 12/2026; xem tài liệu11,15. Hướng dẫn test hiện hành ở [tài liệu17](17_HUONG_DAN_KIEM_THU_CHUNG.md); các kết quả .NET 10 bên dưới là lịch sử giai đoạn preview.
+**Trạng thái hiện tại 2026-12-06:** đây là bản preview tùy chọn, không phải màn điểm danh chính. Ứng dụng (.NET 10 từ 2026-12-06) đã có SQL/DI, bảy màn thật và dữ liệu mẫu tháng 12/2026; xem tài liệu11,15. Hướng dẫn test hiện hành ở [tài liệu17](17_HUONG_DAN_KIEM_THU_CHUNG.md); các kết quả .NET 10 bên dưới là lịch sử giai đoạn preview.
 
 ## 1. Đường dẫn và điều kiện truy cập
 
@@ -48,7 +48,7 @@ Trong giai đoạn preview ban đầu chỉ thay điều hướng/view, không n
 
 ## 4. Kết quả kiểm tra
 
-Ở giai đoạn đầu máy chỉ có SDK10 nên preview được kiểm tra bằng host MVC .NET10 tạm, không nạp EF/Seeder. Hiện đã có SDK11 và solution chạy được; host/authentication giả chỉ dùng trong kiểm thử, không đưa vào DI của SIMS.
+Ở giai đoạn đầu máy chỉ có SDK10 nên preview được kiểm tra bằng host MVC .NET10 tạm, không nạp EF/Seeder. Từ 2026-12-06 toàn solution thống nhất .NET 10; host/authentication giả chỉ dùng trong kiểm thử, không đưa vào DI của SIMS.
 
 - Biên dịch phần xem thử/Razor: thành công, 0 cảnh báo và 0 lỗi.
 - Chạy riêng `AttendancePreviewTests` trong project kiểm tra .NET 10 với các package có sẵn: 9 ca qua, 0 lỗi.

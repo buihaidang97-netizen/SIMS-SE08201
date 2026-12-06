@@ -86,7 +86,10 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    DbSeeder.Seed(scope.ServiceProvider.GetRequiredService<SimsDbContext>());
+    // Tao/cap nhat schema bang EF Migrations roi moi nap du lieu mau.
+    var db = scope.ServiceProvider.GetRequiredService<SimsDbContext>();
+    db.Database.Migrate();
+    DbSeeder.Seed(db);
 }
 
 if (!app.Environment.IsDevelopment())

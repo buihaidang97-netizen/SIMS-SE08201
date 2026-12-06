@@ -1,6 +1,6 @@
 # Hướng dẫn kiểm thử chung
 
-Cập nhật 2026-12-06. Áp dụng cho `SIMS.slnx` và `SIMS.Tests` trên .NET 11. Tài liệu này hướng dẫn chạy, chọn dữ liệu và thêm test cho cả nhóm; không thay thế báo cáo P6/M4/D2. Việc ghép module của Hiếu/Thắng và nghiệm thu tích hợp toàn nhóm được để sau theo yêu cầu người dùng.
+Cập nhật 2026-12-06. Áp dụng cho `SIMS.slnx` và `SIMS.Tests` trên .NET 10. Tài liệu này hướng dẫn chạy, chọn dữ liệu và thêm test cho cả nhóm; không thay thế báo cáo P6/M4/D2. Việc ghép module của Hiếu/Thắng và nghiệm thu tích hợp toàn nhóm được để sau theo yêu cầu người dùng.
 
 Kết quả bàn giao: **308/308 test đạt**, không fail/skip (163 SQL Server,145 không phụ thuộc SQL); lệnh coverage tại mục6 đã chạy thành công. TRX và coverage ở `%TEMP%/sims-test-guide-9c4501f368ea472c889238e1a00ddfd3`. Hai test mới kiểm tra helper InMemory, năm test UserService chuyển sang dùng helper mà giữ nguyên hành vi. Cả15 bảng của SIMS giữ nguyên số bản ghi/hash và định danh database trong lượt này. Demo điểm danh RAM68/68 và Observer30/30 được kiểm tra riêng, không cộng vào308 vì có test liên kết cùng mã. 68 kiểm tra browser là bằng chứng lượt trước, không chạy lại khi chỉ đổi helper/tài liệu/cấu hình demo.
 
@@ -12,7 +12,7 @@ Browser trong lượt đóng gói đã chạy lại **68/68 đạt**, gồm48 ki
 
 ## 1. Chuẩn bị và chạy
 
-Chạy các lệnh từ thư mục chứa `SIMS.slnx`. Cần .NET SDK 11 và các package trong hai project. Kiểm tra SDK, restore một lần trên máy mới:
+Chạy các lệnh từ thư mục chứa `SIMS.slnx`. Cần .NET SDK 10 (ghim trong `global.json`) và các package trong hai project. Kiểm tra SDK, restore một lần trên máy mới:
 
 ```powershell
 dotnet --list-sdks
@@ -162,11 +162,11 @@ Remove-Item Env:SIMS_PROTOTYPE_UI_SNAPSHOT
 
 | Hiện tượng | Xử lý |
 |---|---|
-| SDK không hỗ trợ net11.0 | Cài SDK 11; không hạ target project để bỏ qua lỗi |
+| SDK không hỗ trợ net10.0 | Cài .NET SDK 10 (bản 10.0.100 trở lên) |
 | Thiếu project.assets.json/package | Chạy restore; kiểm tra NuGet/network, giữ phiên bản trong csproj |
 | File SIMS.exe bị khóa | Dùng Release khi app chạy Debug; không dừng nhầm process khác |
 | SQL không kết nối/quyền tạo database thiếu | Kiểm tra instance/tài khoản hoặc dùng nhóm `Category!=SqlServer`; báo rõ SQL chưa được chạy |
-| Bảng/cột của SIMS thiếu khi mở app | Sao lưu và áp dụng script nâng cấp đúng schema, xem tài liệu11–15; không xóa database |
+| Bảng/cột của SIMS thiếu khi mở app | Thiếu migration hoặc DB cũ tạo bằng `EnsureCreated()`: tạo migration mới, hoặc sao lưu rồi xóa database `SIMS` để migration tạo lại |
 | Test được phát hiện nhưng không chạy | Kiểm tra filter, dấu ngoặc kép và trait; không xem kết quả 0 test là đạt |
 | SQL test bị gián đoạn để lại DB GUID | Kiểm tra tên/GUID và tiến trình test trước khi dọn đúng DB test; không dùng lệnh xóa hàng loạt theo prefix |
 

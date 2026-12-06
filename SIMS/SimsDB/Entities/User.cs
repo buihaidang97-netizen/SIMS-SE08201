@@ -15,6 +15,18 @@ public class User
     public string? Phone { get; set; }
     public string? Avatar { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime? UpdatedAt { get; set; }
+
+    // Trạng thái tài khoản (Active/Inactive). Dùng cho quy tắc ghi danh "sinh viên đang active".
+    public string Status { get; set; } = UserStatuses.Active;
+}
+
+public static class UserStatuses
+{
+    public const string Active = "Active";
+    public const string Inactive = "Inactive";
+
+    public static readonly string[] All = { Active, Inactive };
 }
 
 public static class Roles

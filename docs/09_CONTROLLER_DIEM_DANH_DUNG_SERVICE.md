@@ -49,7 +49,7 @@ Nếu danh sách không còn khớp hoặc có xung đột, Controller xóa atte
 
 Đã chạy **21 ca HTTP**, gồm render form Service, lưu/chuyển hướng/đọc lại, thông báo một lần, dữ liệu định danh gửi thêm, role/claim không hợp lệ, thiếu anti-forgery, validation dòng lồng nhau, lỗi Service sau khi đổi thứ tự sinh viên, ghi danh/phụ trách thay đổi, lỗi ghi/đọc và kiểm tra bản xem thử vẫn chỉ kiểm tra form.
 
-Mốc lịch sử khi hoàn thành Controller: cùng 47 test Service và 9 test preview, **77 ca qua** trong host .NET10 tạm. Hiện solution đã chạy .NET11; lệnh test Controller hiện hành:
+Mốc lịch sử khi hoàn thành Controller: cùng 47 test Service và 9 test preview, **77 ca qua** trong host .NET10 tạm. Hiện solution chạy .NET 10; lệnh test Controller hiện hành:
 
 ```powershell
 dotnet test SIMS.Tests/SIMS.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~AttendanceControllerHttpTests
@@ -61,4 +61,4 @@ Host test tự tìm thư mục `SIMS` từ cây repo. Với project kiểm tra t
 
 `AttendanceController` đã dùng DI Service/Repository SQL trong Program; menu Teacher mở `/Attendance`. DbContext có Attendance/Note, check/unique/FK và schema bổ sung. Không có fallback tự động sang dữ liệu giả nếu SQL không sẵn sàng.
 
-Host demo .NET10 chỉ là công cụ tùy chọn với repository RAM, không thay DI/menu của ứng dụng chính. SDK chính là .NET11. Helper/hướng dẫn test dùng chung đã có; ghép module Hiếu/Thắng và nghiệm thu toàn nhóm được để sau theo yêu cầu người dùng.
+Host demo .NET10 chỉ là công cụ tùy chọn với repository RAM, không thay DI/menu của ứng dụng chính. SDK chính là .NET 10 (thống nhất ngày 2026-12-06). Helper/hướng dẫn test dùng chung đã có; ghép module Hiếu/Thắng và nghiệm thu toàn nhóm được để sau theo yêu cầu người dùng.

@@ -1,6 +1,6 @@
 # Điểm danh tích hợp SQL Server
 
-Ngày kiểm chứng: 2026-12-05. Nhóm giữ .NET 11 / EF Core 11; máy đã nhận SDK `11.0.100`.
+Ngày kiểm chứng: 2026-12-05. Khi kiểm chứng nhóm dùng .NET 11 / EF Core 11. **Từ 2026-12-06 toàn solution đã thống nhất .NET 10 / EF Core 10 và chuyển sang EF Migrations**; các kết quả .NET 11 bên dưới là lịch sử.
 
 ## 1. Luồng đã tích hợp
 
@@ -107,7 +107,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/Test-AttendanceBrowser
 
 Smoke script đổi trạng thái/ghi chú qua form thật rồi khôi phục qua form trong `finally`. Script yêu cầu các dòng ban đầu đã có P/A/L để có thể khôi phục; không tự seed hay sửa trực tiếp database. Browser script xem danh sách/phiếu thật rồi kiểm tra thay đổi/POST trên Preview ba sinh viên, không sửa dữ liệu SIMS. Đã xem ảnh desktop/mobile; chưa thử điện thoại vật lý. Ảnh nằm ở thư mục Temp do script in ra, không đưa profile Chrome vào repo.
 
-Demo tùy chọn vẫn nhắm .NET10. Lượt kiểm tra cũ dùng SDK10; lượt bàn giao helper/hướng dẫn đã build/test demo bằng SDK11 với DLL qua dotnet (`UseAppHost=false`). Máy mới vẫn cần runtime/targeting pack phù hợp để chạy demo, không hạ target .NET11 của solution chính.
+Demo tùy chọn vẫn nhắm .NET10. Lượt kiểm tra cũ dùng SDK10; lượt bàn giao helper/hướng dẫn đã build/test demo bằng SDK11 với DLL qua dotnet (`UseAppHost=false`). Máy mới vẫn cần runtime/targeting pack phù hợp để chạy demo, solution chính cũng nhắm .NET 10.
 
 ## 6. Phần tiếp theo
 

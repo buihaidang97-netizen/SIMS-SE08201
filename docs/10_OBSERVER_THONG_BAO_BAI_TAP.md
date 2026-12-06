@@ -90,6 +90,6 @@ dotnet restore tools/Observer.Tests/Observer.Tests.csproj --configfile tools/Obs
 dotnet test tools/Observer.Tests/Observer.Tests.csproj --no-restore
 ```
 
-Lệnh demo dùng package đã restore; máy mới cần restore package test trước. Các project demo .NET10 chỉ liên kết lõi bộ nhớ, loại DeadlineReminderObserver vì subscriber này thuộc DI/SQL của web. Solution chính .NET11 đã chạy được; hướng dẫn test hiện hành ở tài liệu17.
+Lệnh demo dùng package đã restore; máy mới cần restore package test trước. Các project demo .NET10 chỉ liên kết lõi bộ nhớ, loại DeadlineReminderObserver vì subscriber này thuộc DI/SQL của web. Solution chính (.NET 10) chạy được; hướng dẫn test hiện hành ở tài liệu17.
 
 Các test demo trên xác nhận lõi/sink RAM. Lịch SQL/worker và hai subscriber có test riêng trong solution chính, gồm lỗi, rollback, thử lại, đổi hạn và hai mốc; không cộng test demo trùng mã vào số test của solution. Email/push vẫn ngoài phạm vi hiện tại.

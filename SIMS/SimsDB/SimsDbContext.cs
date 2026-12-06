@@ -16,6 +16,12 @@ public class SimsDbContext : DbContext
     public DbSet<Assignment> Assignments => Set<Assignment>();
     public DbSet<Submission> Submissions => Set<Submission>();
     public DbSet<Attendance> Attendances => Set<Attendance>();
+    public DbSet<MajorSubject> MajorSubjects => Set<MajorSubject>();
+    public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<Slot> Slots => Set<Slot>();
+    public DbSet<Material> Materials => Set<Material>();
+    public DbSet<Question> Questions => Set<Question>();
+    public DbSet<SubmissionDetail> SubmissionDetails => Set<SubmissionDetail>();
     public DbSet<StudentNotification> StudentNotifications => Set<StudentNotification>();
     public DbSet<AssignmentNotificationEvent> AssignmentNotificationEvents => Set<AssignmentNotificationEvent>();
     public DbSet<AssignmentNotificationRecipient> AssignmentNotificationRecipients => Set<AssignmentNotificationRecipient>();
@@ -34,6 +40,9 @@ public class SimsDbContext : DbContext
             user.HasIndex(u => u.StudentCode).IsUnique().HasFilter("[StudentCode] IS NOT NULL");
             user.Property(u => u.Role).HasMaxLength(20);
             user.Property(u => u.Email).HasMaxLength(255);
+            user.Property(u => u.Status).HasMaxLength(20).IsRequired().HasDefaultValue(UserStatuses.Active);
+            user.ToTable(table => table.HasCheckConstraint("CK_users_Status", "[Status] IN (N'Active', N'Inactive')"));
+            user.HasOne<Major>().WithMany().HasForeignKey(u => u.MajorId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Major>(major =>
@@ -41,6 +50,15 @@ public class SimsDbContext : DbContext
             major.ToTable("majors");
             major.HasKey(m => m.MajorId);
             major.HasIndex(m => m.Code).IsUnique();
+        });
+
+        modelBuilder.Entity<MajorSubject>(link =>
+        {
+            link.ToTable("majors_subjects");
+            link.HasKey(ms => ms.MajorSubjectId);
+            link.HasIndex(ms => new { ms.MajorId, ms.SubjectId }).IsUnique();
+            link.HasOne<Major>().WithMany().HasForeignKey(ms => ms.MajorId).OnDelete(DeleteBehavior.Restrict);
+            link.HasOne<Subject>().WithMany().HasForeignKey(ms => ms.SubjectId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Subject>(subject =>
@@ -59,6 +77,29 @@ public class SimsDbContext : DbContext
             room.HasIndex(c => c.Code).IsUnique();
             room.HasOne<Subject>().WithMany().HasForeignKey(c => c.SubjectId).OnDelete(DeleteBehavior.Restrict);
             room.HasOne<User>().WithMany().HasForeignKey(c => c.TeacherId).OnDelete(DeleteBehavior.Restrict);
+            room.HasOne<Major>().WithMany().HasForeignKey(c => c.MajorId).OnDelete(DeleteBehavior.Restrict);
+            room.Property(c => c.Name).HasMaxLength(191);
+            room.Property(c => c.TotalSessions).HasDefaultValue(0);
+            room.Property(c => c.Status).HasDefaultValue(0);
+            room.ToTable(table => table.HasCheckConstraint("CK_classrooms_Status", "[Status] BETWEEN 0 AND 2"));
+        });
+
+        modelBuilder.Entity<Room>(physicalRoom =>
+        {
+            physicalRoom.ToTable("rooms");
+            physicalRoom.HasKey(r => r.RoomId);
+            physicalRoom.Property(r => r.Name).HasMaxLength(50).IsRequired();
+            physicalRoom.HasIndex(r => r.Name).IsUnique();
+            physicalRoom.Property(r => r.Location).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<Slot>(slot =>
+        {
+            slot.ToTable("slots", table => table.HasCheckConstraint("CK_slots_Time",
+                "[SlotNumber] BETWEEN 1 AND 6 AND [StartTime] < [EndTime]"));
+            slot.HasKey(s => s.SlotId);
+            slot.HasIndex(s => s.SlotNumber).IsUnique();
+            slot.Property(s => s.Label).HasMaxLength(50).IsRequired();
         });
 
         modelBuilder.Entity<ClassSession>(session =>
@@ -68,6 +109,8 @@ public class SimsDbContext : DbContext
             session.HasKey(s => s.SessionId);
             session.Property(s => s.Room).HasMaxLength(50);
             session.HasOne<ClassRoom>().WithMany().HasForeignKey(s => s.ClassId).OnDelete(DeleteBehavior.Restrict);
+            session.HasOne<Slot>().WithMany().HasForeignKey(s => s.SlotId).OnDelete(DeleteBehavior.Restrict);
+            session.HasOne<Room>().WithMany().HasForeignKey(s => s.RoomId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Enrollment>(enrollment =>
@@ -84,6 +127,23 @@ public class SimsDbContext : DbContext
             assignment.ToTable("assignments");
             assignment.HasKey(a => a.AssignmentId);
             assignment.HasOne<ClassRoom>().WithMany().HasForeignKey(a => a.ClassId).OnDelete(DeleteBehavior.Restrict);
+            assignment.Property(a => a.AttachmentPath).HasMaxLength(191);
+            assignment.Property(a => a.ShowAnswers).HasDefaultValue(false);
+            assignment.Property(a => a.CreatedAt).HasDefaultValueSql("SYSDATETIME()");
+        });
+
+        modelBuilder.Entity<Question>(question =>
+        {
+            question.ToTable("questions");
+            question.HasKey(q => q.QuestionId);
+            question.Property(q => q.QuestionType).HasMaxLength(20).IsRequired().HasDefaultValue("mcq");
+            question.Property(q => q.OptionA).HasMaxLength(191);
+            question.Property(q => q.OptionB).HasMaxLength(191);
+            question.Property(q => q.OptionC).HasMaxLength(191);
+            question.Property(q => q.OptionD).HasMaxLength(191);
+            question.Property(q => q.CorrectAnswer).HasMaxLength(1).IsFixedLength();
+            question.Property(q => q.CorrectText).HasMaxLength(500);
+            question.HasOne<Assignment>().WithMany().HasForeignKey(q => q.AssignmentId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Submission>(submission =>
@@ -92,6 +152,30 @@ public class SimsDbContext : DbContext
             submission.HasKey(s => s.SubmissionId);
             submission.HasOne<Assignment>().WithMany().HasForeignKey(s => s.AssignmentId).OnDelete(DeleteBehavior.Restrict);
             submission.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Restrict);
+            submission.HasIndex(s => new { s.UserId, s.AssignmentId }).IsUnique();
+            submission.Property(s => s.SubmitFilePath).HasMaxLength(191);
+            submission.Property(s => s.GradedCanvasPath).HasMaxLength(191);
+            submission.Property(s => s.OtherFilePath).HasMaxLength(191);
+        });
+
+        modelBuilder.Entity<SubmissionDetail>(detail =>
+        {
+            detail.ToTable("submission_details");
+            detail.HasKey(d => d.DetailId);
+            detail.Property(d => d.SelectedOption).HasMaxLength(1).IsFixedLength();
+            detail.Property(d => d.AnswerText).HasMaxLength(500);
+            detail.HasOne<Submission>().WithMany().HasForeignKey(d => d.SubmissionId).OnDelete(DeleteBehavior.Restrict);
+            detail.HasOne<Question>().WithMany().HasForeignKey(d => d.QuestionId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Material>(material =>
+        {
+            material.ToTable("materials");
+            material.HasKey(m => m.MaterialId);
+            material.Property(m => m.Title).HasMaxLength(191).IsRequired();
+            material.Property(m => m.FilePath).HasMaxLength(191).IsRequired();
+            material.HasOne<Subject>().WithMany().HasForeignKey(m => m.SubjectId).OnDelete(DeleteBehavior.Restrict);
+            material.HasOne<User>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<AssignmentNotificationEvent>(notificationEvent =>
@@ -179,6 +263,9 @@ public class SimsDbContext : DbContext
             attendance.HasIndex(a => new { a.ClassSessionId, a.UserId }).IsUnique();
             attendance.Property(a => a.Status).HasMaxLength(1).IsRequired();
             attendance.Property(a => a.Note).HasMaxLength(500);
+            attendance.Property(a => a.IsRestored).HasDefaultValue(false);
+            attendance.Property(a => a.RestoreReason).HasMaxLength(255);
+            attendance.HasOne<User>().WithMany().HasForeignKey(a => a.RestoredBy).OnDelete(DeleteBehavior.Restrict);
             attendance.HasOne<ClassSession>().WithMany().HasForeignKey(a => a.ClassSessionId).OnDelete(DeleteBehavior.Restrict);
             attendance.HasOne<User>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Restrict);
         });

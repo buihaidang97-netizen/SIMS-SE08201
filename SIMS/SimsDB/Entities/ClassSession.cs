@@ -10,4 +10,9 @@ public class ClassSession
     public TimeOnly? StartTime { get; set; }
     public TimeOnly? EndTime { get; set; }
     public string? Room { get; set; }
+
+    // Khóa ngoại tới bảng slots/rooms (theo sessions.slot_id/room_id của LMS).
+    // SlotNumber/StartTime/EndTime/Room giữ lại để tương thích module điểm danh.
+    public int? SlotId { get; set; }
+    public int? RoomId { get; set; }
 }

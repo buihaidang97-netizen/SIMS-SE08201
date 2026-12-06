@@ -8,4 +8,12 @@ public class ClassRoom
     public string Code { get; set; } = "";
     public int Capacity { get; set; }
     public string Semester { get; set; } = "";
+    public int? MajorId { get; set; }
+    public string? Name { get; set; }
+    public DateTime? StartDate { get; set; }
+    public DateTime? EndDate { get; set; }
+    public int TotalSessions { get; set; }
+
+    // 0: Chưa mở, 1: Đang học, 2: Đã đóng (theo classes.status của LMS)
+    public int Status { get; set; }
 }
