@@ -20,10 +20,8 @@ public class SubjectRepository : ISubjectRepository
     public Task<List<SubjectListItemDto>> GetAllAsync() =>
         (from s in _db.Subjects.AsNoTracking()
          join m in _db.Majors.AsNoTracking() on s.MajorId equals m.MajorId
-         join p in _db.Subjects.AsNoTracking() on s.PrerequisiteId equals (int?)p.SubjectId into prereq
-         from p in prereq.DefaultIfEmpty()
          orderby s.Code
-         select new SubjectListItemDto(s.SubjectId, s.Code, s.Name, s.Description, s.Credits, m.Name, p == null ? null : p.Code))
+         select new SubjectListItemDto(s.SubjectId, s.Code, s.Name, s.Description, s.Credits, m.Name))
         .ToListAsync();
 
     public Task<Subject?> GetByIdAsync(int id) =>
@@ -39,30 +37,16 @@ public class SubjectRepository : ISubjectRepository
     public Task<bool> MajorExistsAsync(int majorId) =>
         _db.Majors.AnyAsync(m => m.MajorId == majorId);
 
-    public Task<bool> SubjectExistsAsync(int subjectId) =>
-        _db.Subjects.AnyAsync(s => s.SubjectId == subjectId);
-
-    public Task<int?> GetPrerequisiteIdAsync(int subjectId) =>
-        _db.Subjects.Where(s => s.SubjectId == subjectId).Select(s => s.PrerequisiteId).FirstOrDefaultAsync();
-
     public Task<List<SubjectOptionDto>> GetMajorOptionsAsync() =>
         _db.Majors.AsNoTracking()
             .OrderBy(m => m.Code)
             .Select(m => new SubjectOptionDto(m.MajorId, m.Code + " — " + m.Name))
             .ToListAsync();
 
-    public Task<List<SubjectOptionDto>> GetSubjectOptionsAsync(int excludeSubjectId = 0) =>
-        _db.Subjects.AsNoTracking()
-            .Where(s => s.SubjectId != excludeSubjectId)
-            .OrderBy(s => s.Code)
-            .Select(s => new SubjectOptionDto(s.SubjectId, s.Code + " — " + s.Name))
-            .ToListAsync();
-
-    // Các bảng có FK Restrict tới subjects. Dòng majors_subjects của chính môn không tính vì xóa kèm.
+    // Môn đã mở lớp hoặc có học liệu thì không xóa được (FK Restrict, dữ liệu nghiệp vụ thật).
     public async Task<bool> IsInUseAsync(int subjectId) =>
         await _db.ClassRooms.AnyAsync(c => c.SubjectId == subjectId)
-        || await _db.Materials.AnyAsync(m => m.SubjectId == subjectId)
-        || await _db.Subjects.AnyAsync(s => s.PrerequisiteId == subjectId);
+        || await _db.Materials.AnyAsync(m => m.SubjectId == subjectId);
 
     public Task AddAsync(Subject subject) => InTransactionAsync(async () =>
     {
@@ -97,6 +81,13 @@ public class SubjectRepository : ISubjectRepository
     {
         var links = await _db.MajorSubjects.Where(ms => ms.SubjectId == subject.SubjectId).ToListAsync();
         _db.MajorSubjects.RemoveRange(links);
+
+        // Hệ thống không còn dùng môn tiên quyết, nhưng cột PrerequisiteId (và dữ liệu seed cũ) vẫn còn:
+        // gỡ tham chiếu trước để FK Restrict không chặn việc xóa.
+        var dependents = await _db.Subjects.Where(s => s.PrerequisiteId == subject.SubjectId).ToListAsync();
+        foreach (var dependent in dependents)
+            dependent.PrerequisiteId = null;
+
         _db.Subjects.Remove(subject);
         await _db.SaveChangesAsync();
     });

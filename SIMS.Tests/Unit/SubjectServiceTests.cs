@@ -39,6 +39,27 @@ public sealed class SubjectServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Create_CreditsAboveSix_IsAllowed()
+    {
+        var subject = NewSubject("PRJ301", _it.MajorId);
+        subject.Credits = 10;
+
+        Assert.Equal(SubjectResult.Success, await _service.CreateAsync(subject));
+        Assert.Equal(10, (await _db.Subjects.SingleAsync()).Credits);
+    }
+
+    [Fact]
+    public async Task Create_IgnoresPrerequisite_FeatureNotUsed()
+    {
+        var other = await AddSubjectAsync("A1", _it.MajorId);
+        var subject = NewSubject("B1", _it.MajorId);
+        subject.PrerequisiteId = other.SubjectId;
+
+        Assert.Equal(SubjectResult.Success, await _service.CreateAsync(subject));
+        Assert.Null((await _db.Subjects.SingleAsync(s => s.Code == "B1")).PrerequisiteId);
+    }
+
+    [Fact]
     public async Task Create_DuplicateCodeIgnoringCase_ReturnsDuplicateCode()
     {
         await AddSubjectAsync("WEB301", _it.MajorId);
@@ -55,61 +76,18 @@ public sealed class SubjectServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Create_UnknownPrerequisite_ReturnsInvalidPrerequisite()
-    {
-        var subject = NewSubject("X1", _it.MajorId);
-        subject.PrerequisiteId = 999;
-
-        Assert.Equal(SubjectResult.InvalidPrerequisite, await _service.CreateAsync(subject));
-    }
-
-    [Fact]
-    public async Task Create_WithExistingPrerequisite_Succeeds()
-    {
-        var prf = await AddSubjectAsync("PRF192", _it.MajorId);
-        var subject = NewSubject("PRO192", _it.MajorId);
-        subject.PrerequisiteId = prf.SubjectId;
-
-        Assert.Equal(SubjectResult.Success, await _service.CreateAsync(subject));
-        Assert.Equal(prf.SubjectId, (await _db.Subjects.SingleAsync(s => s.Code == "PRO192")).PrerequisiteId);
-    }
-
-    [Fact]
     public async Task Update_ChangeMajor_MovesMajorSubjectLink()
     {
         await _service.CreateAsync(NewSubject("WEB301", _it.MajorId));
         var subject = await _db.Subjects.AsNoTracking().SingleAsync();
 
-        var result = await _service.UpdateAsync(Edit(subject, s => s.MajorId = _se.MajorId));
+        var result = await _service.UpdateAsync(Edit(subject, s => { s.MajorId = _se.MajorId; s.Credits = 8; }));
 
         Assert.Equal(SubjectResult.Success, result);
         var link = await _db.MajorSubjects.SingleAsync();
         Assert.Equal(_se.MajorId, link.MajorId);
-        Assert.Equal(_se.MajorId, (await _db.Subjects.SingleAsync()).MajorId);
-    }
-
-    [Fact]
-    public async Task Update_PrerequisiteIsItself_ReturnsInvalidPrerequisite()
-    {
-        var subject = await AddSubjectAsync("A1", _it.MajorId);
-
-        var result = await _service.UpdateAsync(Edit(subject, s => s.PrerequisiteId = subject.SubjectId));
-
-        Assert.Equal(SubjectResult.InvalidPrerequisite, result);
-    }
-
-    [Fact]
-    public async Task Update_PrerequisiteCreatesCycle_ReturnsInvalidPrerequisite()
-    {
-        // A cần B, B cần C; giờ đặt C cần A → vòng A → B → C → A.
-        var c = await AddSubjectAsync("C1", _it.MajorId);
-        var b = await AddSubjectAsync("B1", _it.MajorId, c.SubjectId);
-        var a = await AddSubjectAsync("A1", _it.MajorId, b.SubjectId);
-
-        var result = await _service.UpdateAsync(Edit(c, s => s.PrerequisiteId = a.SubjectId));
-
-        Assert.Equal(SubjectResult.InvalidPrerequisite, result);
-        Assert.Null((await _db.Subjects.AsNoTracking().SingleAsync(s => s.SubjectId == c.SubjectId)).PrerequisiteId);
+        var saved = await _db.Subjects.SingleAsync();
+        Assert.Equal((_se.MajorId, 8), (saved.MajorId, saved.Credits));
     }
 
     [Fact]
@@ -119,6 +97,14 @@ public sealed class SubjectServiceTests : IDisposable
         var b = await AddSubjectAsync("B1", _it.MajorId);
 
         Assert.Equal(SubjectResult.DuplicateCode, await _service.UpdateAsync(Edit(b, s => s.Code = "a1")));
+    }
+
+    [Fact]
+    public async Task Update_UnknownMajor_ReturnsMajorNotFound()
+    {
+        var subject = await AddSubjectAsync("A1", _it.MajorId);
+
+        Assert.Equal(SubjectResult.MajorNotFound, await _service.UpdateAsync(Edit(subject, s => s.MajorId = 999)));
     }
 
     [Fact]
@@ -142,6 +128,17 @@ public sealed class SubjectServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Delete_SubjectReferencedAsOldPrerequisite_ClearsReferenceAndDeletes()
+    {
+        // Dữ liệu seed cũ còn PrerequisiteId; hệ thống không dùng nữa nên không được chặn việc xóa.
+        var a = await AddSubjectAsync("A1", _it.MajorId);
+        var b = await AddSubjectAsync("B1", _it.MajorId, a.SubjectId);
+
+        Assert.Equal(SubjectResult.Success, await _service.DeleteAsync(a.SubjectId));
+        Assert.Null((await _db.Subjects.AsNoTracking().SingleAsync(s => s.SubjectId == b.SubjectId)).PrerequisiteId);
+    }
+
+    [Fact]
     public async Task Delete_SubjectWithClass_ReturnsInUse()
     {
         var subject = await AddSubjectAsync("WEB301", _it.MajorId);
@@ -153,44 +150,21 @@ public sealed class SubjectServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Delete_SubjectThatIsPrerequisite_ReturnsInUse()
-    {
-        var prf = await AddSubjectAsync("PRF192", _it.MajorId);
-        await AddSubjectAsync("PRO192", _it.MajorId, prf.SubjectId);
-
-        Assert.Equal(SubjectResult.InUse, await _service.DeleteAsync(prf.SubjectId));
-    }
-
-    [Fact]
     public async Task Delete_UnknownId_ReturnsNotFound()
     {
         Assert.Equal(SubjectResult.NotFound, await _service.DeleteAsync(999));
     }
 
     [Fact]
-    public async Task GetAll_ShowsMajorNameAndPrerequisiteCode()
+    public async Task GetAll_SortedByCode_WithMajorName()
     {
-        var prf = await AddSubjectAsync("PRF192", _it.MajorId);
-        await AddSubjectAsync("PRO192", _se.MajorId, prf.SubjectId);
+        await AddSubjectAsync("PRO192", _se.MajorId);
+        await AddSubjectAsync("PRF192", _it.MajorId);
 
         var list = await _service.GetAllAsync();
 
         Assert.Equal(new[] { "PRF192", "PRO192" }, list.Select(s => s.Code).ToArray());
-        var pro = list.Single(s => s.Code == "PRO192");
-        Assert.Equal("Kỹ thuật phần mềm", pro.MajorName);
-        Assert.Equal("PRF192", pro.PrerequisiteCode);
-        Assert.Null(list.Single(s => s.Code == "PRF192").PrerequisiteCode);
-    }
-
-    [Fact]
-    public async Task GetPrerequisiteOptions_ExcludesSubjectBeingEdited()
-    {
-        var a = await AddSubjectAsync("A1", _it.MajorId);
-        var b = await AddSubjectAsync("B1", _it.MajorId);
-
-        var options = await _service.GetPrerequisiteOptionsAsync(a.SubjectId);
-
-        Assert.Equal(new[] { b.SubjectId }, options.Select(o => o.Id).ToArray());
+        Assert.Equal("Kỹ thuật phần mềm", list.Single(s => s.Code == "PRO192").MajorName);
     }
 
     private static Subject NewSubject(string code, int majorId) =>
@@ -206,7 +180,6 @@ public sealed class SubjectServiceTests : IDisposable
             Name = source.Name,
             Credits = source.Credits,
             MajorId = source.MajorId,
-            PrerequisiteId = source.PrerequisiteId,
             Description = source.Description
         };
         change(copy);

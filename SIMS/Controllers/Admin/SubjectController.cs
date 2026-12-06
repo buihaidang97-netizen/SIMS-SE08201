@@ -51,7 +51,6 @@ public class SubjectController : Controller
             Name = subject.Name,
             Credits = subject.Credits,
             MajorId = subject.MajorId,
-            PrerequisiteId = subject.PrerequisiteId,
             Description = subject.Description
         }));
     }
@@ -83,7 +82,7 @@ public class SubjectController : Controller
             TempData["Success"] = "Đã xóa môn học.";
         else
             TempData["Error"] = result == SubjectResult.InUse
-                ? "Không thể xóa: môn học đã mở lớp, có học liệu hoặc đang là môn tiên quyết của môn khác."
+                ? "Không thể xóa: môn học đã mở lớp hoặc có học liệu."
                 : "Không tìm thấy môn học.";
 
         return RedirectToAction(nameof(Index));
@@ -99,17 +98,12 @@ public class SubjectController : Controller
             case SubjectResult.MajorNotFound:
                 ModelState.AddModelError(nameof(SubjectFormViewModel.MajorId), "Chuyên ngành không tồn tại");
                 break;
-            case SubjectResult.InvalidPrerequisite:
-                ModelState.AddModelError(nameof(SubjectFormViewModel.PrerequisiteId),
-                    "Môn tiên quyết không hợp lệ (không tồn tại, trùng chính môn này hoặc tạo vòng tiên quyết)");
-                break;
         }
     }
 
     private async Task<SubjectFormViewModel> WithOptionsAsync(SubjectFormViewModel form)
     {
         form.MajorOptions = await _subjects.GetMajorOptionsAsync();
-        form.PrerequisiteOptions = await _subjects.GetPrerequisiteOptionsAsync(form.SubjectId);
         return form;
     }
 
@@ -120,7 +114,6 @@ public class SubjectController : Controller
         Name = form.Name,
         Credits = form.Credits,
         MajorId = form.MajorId,
-        PrerequisiteId = form.PrerequisiteId,
         Description = form.Description
     };
 }

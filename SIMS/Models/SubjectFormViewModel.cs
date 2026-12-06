@@ -17,16 +17,14 @@ public class SubjectFormViewModel
     [StringLength(200, ErrorMessage = "Tên tối đa 200 ký tự")]
     public string Name { get; set; } = "";
 
+    // Không giới hạn trên; chỉ chặn 0 hoặc số âm.
     [Display(Name = "Số tín chỉ")]
-    [Range(1, 6, ErrorMessage = "Số tín chỉ từ 1 đến 6")]
+    [Range(1, int.MaxValue, ErrorMessage = "Số tín chỉ phải lớn hơn 0")]
     public int Credits { get; set; } = 3;
 
     [Display(Name = "Chuyên ngành")]
     [Range(1, int.MaxValue, ErrorMessage = "Chọn chuyên ngành")]
     public int MajorId { get; set; }
-
-    [Display(Name = "Môn tiên quyết")]
-    public int? PrerequisiteId { get; set; }
 
     [Display(Name = "Mô tả đề cương")]
     [StringLength(1000, ErrorMessage = "Mô tả tối đa 1000 ký tự")]
@@ -34,5 +32,4 @@ public class SubjectFormViewModel
 
     // Dữ liệu dropdown, Controller nạp lại mỗi lần hiện form.
     public IReadOnlyList<SubjectOptionDto> MajorOptions { get; set; } = [];
-    public IReadOnlyList<SubjectOptionDto> PrerequisiteOptions { get; set; } = [];
 }

@@ -7,6 +7,5 @@ public enum SubjectResult
     NotFound,
     DuplicateCode,
     MajorNotFound,
-    InvalidPrerequisite,
     InUse
 }
