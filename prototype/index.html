@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Smart LMS — Prototype Hệ thống Quản lý Học tập</title>
+<title>SIMS — Hệ thống Quản lý Thông tin Sinh viên</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -198,10 +198,13 @@ select.input{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg 
 .toast{position:fixed;bottom:22px;right:22px;z-index:90;background:#0f3b2b;color:#fff;padding:.72rem 1.1rem;border-radius:12px;font-size:.8rem;font-weight:600;box-shadow:0 16px 36px -12px rgba(4,28,20,.45);display:none;align-items:center;gap:.5rem;}
 .toast.show{display:flex;animation:in .25s ease;}
 
-/* Auth overlay */
-.auth-overlay{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(1100px 600px at 85% -10%,rgba(16,185,129,.14),transparent 60%),#eef2f0;}
+/* Auth overlay + SIMS yellow LED border */
+.auth-overlay{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(1100px 600px at 85% -10%,rgba(16,185,129,.16),transparent 60%),radial-gradient(820px 500px at -10% 112%,rgba(13,148,107,.10),transparent 55%),#eef2f0;}
 .auth-overlay.open{display:flex;}
-.auth-card{position:relative;width:min(860px,100%);height:540px;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 40px 90px -30px rgba(5,40,28,.45);border:1px solid var(--line);}
+.auth-led-frame{position:relative;width:min(880px,100%);padding:2px;border-radius:26px;overflow:hidden;background:rgba(217,119,6,.12);box-shadow:0 0 18px -6px rgba(245,158,11,.24),0 40px 90px -30px rgba(5,40,28,.45);}
+.auth-led-frame::before{content:'';position:absolute;left:50%;top:50%;width:155%;aspect-ratio:1;pointer-events:none;background:conic-gradient(from 0deg,transparent 0deg,transparent 58deg,rgba(217,119,6,.45) 74deg,rgba(245,158,11,.72) 86deg,rgba(253,224,71,.78) 90deg,rgba(245,158,11,.72) 94deg,rgba(217,119,6,.45) 106deg,transparent 122deg,transparent 238deg,rgba(217,119,6,.45) 254deg,rgba(245,158,11,.72) 266deg,rgba(253,224,71,.78) 270deg,rgba(245,158,11,.72) 274deg,rgba(217,119,6,.45) 286deg,transparent 302deg,transparent 360deg);transform:translate(-50%,-50%) rotate(0deg);animation:ledSpin 10s linear infinite;}
+@keyframes ledSpin{to{transform:translate(-50%,-50%) rotate(360deg);}}
+.auth-card{position:relative;z-index:1;width:100%;height:560px;background:#fff;border-radius:24px;overflow:hidden;}
 .auth-panel{position:absolute;top:0;height:100%;width:50%;padding:38px 40px;display:flex;flex-direction:column;justify-content:center;transition:transform .65s cubic-bezier(.65,0,.35,1),opacity .45s;}
 .auth-login{left:0;z-index:2;}.auth-register{left:0;opacity:0;z-index:1;}
 .auth-hero{position:absolute;top:0;right:0;height:100%;width:50%;z-index:5;background:linear-gradient(150deg,#0f9d6b,#10b981 48%,#0ea5a4);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:42px;transition:transform .65s cubic-bezier(.65,0,.35,1);}
@@ -227,10 +230,10 @@ select.input{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg 
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
     <div class="brand">
-      <div class="brand-badge">SL</div>
+      <div class="brand-badge">SIMS</div>
       <div>
-        <div style="color:#fff;font-weight:700;font-size:.92rem;line-height:1.15;">Smart LMS</div>
-        <div style="color:rgba(255,255,255,.55);font-size:.69rem;">BTEC Academic</div>
+        <div style="color:#fff;font-weight:700;font-size:.92rem;line-height:1.15;">SIMS</div>
+        <div style="color:rgba(255,255,255,.55);font-size:.69rem;">SE08201 Academic</div>
       </div>
     </div>
     <div class="role-seg" id="roleSeg">
@@ -258,43 +261,52 @@ select.input{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg 
 <!-- Toast -->
 <div class="toast" id="toast"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:#34d399;"></i><span id="toastMsg">Đã lưu</span></div>
 
-<!-- Auth Overlay -->
-<div class="auth-overlay" id="authOverlay">
+<!-- Auth Overlay (mở sẵn giống trang /Login thật của SIMS) -->
+<div class="auth-overlay open" id="authOverlay">
+  <div class="auth-led-frame">
   <div class="auth-card" id="authCard" data-mode="login">
     <div class="auth-panel auth-login">
       <h2 style="font-size:1.45rem;font-weight:800;margin:0 0 .2rem;">Đăng nhập</h2>
-      <p style="font-size:.79rem;color:var(--ink3);margin:0;">Sử dụng email và mật khẩu được nhà trường cấp.</p>
-      <input class="auth-in" id="authEmail" placeholder="Email" value="student1@lms.vn">
-      <input class="auth-in" id="authPass" type="password" placeholder="Mật khẩu" value="password">
-      <label style="display:flex;align-items:center;gap:.4rem;font-size:.76rem;color:var(--ink2);margin-top:.65rem;"><input type="checkbox" checked> Duy trì đăng nhập</label>
-      <button class="btn" style="margin-top:14px;width:100%;justify-content:center;padding:11px;" onclick="submitAuthLogin()">Đăng nhập hệ thống</button>
+      <p style="font-size:.79rem;color:var(--ink3);margin:0;">Nhập email và mật khẩu để tiếp tục.</p>
+      <input class="auth-in" id="authEmail" placeholder="Email" value="an@sims.edu">
+      <input class="auth-in" id="authPass" type="password" placeholder="Mật khẩu" value="123456">
+      <button class="btn" style="margin-top:14px;width:100%;justify-content:center;padding:11px;" onclick="submitAuthLogin()">Đăng nhập</button>
+      <button class="btn btn-ghost" style="margin-top:8px;width:100%;justify-content:center;padding:9px;gap:8px;" onclick="closeAuth();showToast('Đăng nhập Google — kiểm tra hồ sơ & trạng thái duyệt')">
+        <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Đăng nhập với Google
+      </button>
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
-        <div style="font-size:.67rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);margin-bottom:7px;">Điền nhanh tài khoản demo</div>
+        <div style="font-size:.67rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);margin-bottom:7px;">Điền nhanh demo (mật khẩu 123456)</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
-          <button class="btn btn-ghost btn-sm" style="flex-direction:column;gap:1px;padding:.45rem .3rem;" onclick="demoLogin('admin')"><b>Admin</b><span style="font-size:10px;color:var(--ink3);">admin@lms.vn</span></button>
-          <button class="btn btn-ghost btn-sm" style="flex-direction:column;gap:1px;padding:.45rem .3rem;" onclick="demoLogin('teacher')"><b>Giảng viên</b><span style="font-size:10px;color:var(--ink3);">teacher1</span></button>
-          <button class="btn btn-ghost btn-sm" style="flex-direction:column;gap:1px;padding:.45rem .3rem;" onclick="demoLogin('student')"><b>Sinh viên</b><span style="font-size:10px;color:var(--ink3);">student1</span></button>
+          <button class="btn btn-ghost btn-sm" style="flex-direction:column;gap:1px;padding:.45rem .3rem;" onclick="demoLogin('admin')"><b>Admin</b><span style="font-size:10px;color:var(--ink3);">admin@sims.edu</span></button>
+          <button class="btn btn-ghost btn-sm" style="flex-direction:column;gap:1px;padding:.45rem .3rem;" onclick="demoLogin('teacher')"><b>Giảng viên</b><span style="font-size:10px;color:var(--ink3);">teacher@sims.edu</span></button>
+          <button class="btn btn-ghost btn-sm" style="flex-direction:column;gap:1px;padding:.45rem .3rem;" onclick="demoLogin('student')"><b>Sinh viên</b><span style="font-size:10px;color:var(--ink3);">an@sims.edu</span></button>
         </div>
       </div>
       <p style="font-size:.77rem;color:var(--ink3);margin:.85rem 0 0;">Chưa có tài khoản? <a style="color:var(--emd);font-weight:700;cursor:pointer;" onclick="setAuthMode('register')">Đăng ký ngay</a></p>
     </div>
     <div class="auth-panel auth-register">
       <h2 style="font-size:1.45rem;font-weight:800;margin:0 0 .2rem;">Tạo tài khoản</h2>
-      <p style="font-size:.79rem;color:var(--ink3);margin:0;">Bắt đầu hành trình học tập tại Smart LMS</p>
+      <p style="font-size:.79rem;color:var(--ink3);margin:0;">Điền thông tin để tạo tài khoản sinh viên SIMS.</p>
       <input class="auth-in" placeholder="Họ và tên">
-      <input class="auth-in" placeholder="Chuyên ngành (VD: Công nghệ thông tin)">
       <input class="auth-in" placeholder="Email">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <input class="auth-in" placeholder="Số điện thoại">
+        <input class="auth-in" placeholder="Mã sinh viên (BH0xxxx)">
+      </div>
       <input class="auth-in" type="password" placeholder="Mật khẩu">
-      <button class="btn" style="margin-top:14px;width:100%;justify-content:center;padding:11px;" onclick="closeAuth();showToast('Đã tạo tài khoản thành công');">Đăng ký</button>
-      <p style="font-size:.77rem;color:var(--ink3);margin:.9rem 0 0;">Đã có tài khoản? <a style="color:var(--emd);font-weight:700;cursor:pointer;" onclick="setAuthMode('login')">Đăng nhập</a></p>
+      <label style="display:flex;align-items:center;gap:.4rem;font-size:.74rem;color:var(--ink2);margin-top:.55rem;"><input type="checkbox" checked> Tôi đã đọc và đồng ý chính sách sử dụng SIMS</label>
+      <button class="btn" style="margin-top:12px;width:100%;justify-content:center;padding:11px;" onclick="openModal(mHead('Đang chờ xác nhận tài khoản')+'<div style=\'text-align:center;padding:1.4rem;\'><div style=\'width:54px;height:54px;border-radius:16px;background:#fef3c7;color:#d97706;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;\'>'+ic('clock',28)+'</div><h3 style=\'margin:0 0 8px;\'>Đang chờ xác nhận tài khoản</h3><p style=\'font-size:.84rem;color:var(--ink2);line-height:1.6;\'>Tài khoản của bạn đang chờ xác nhận tài khoản. Vui lòng chờ đến khi được xác nhận. Xin cảm ơn.</p><div style=\'margin-top:12px;padding:10px;border-radius:10px;background:#fff1f2;color:#be123c;font-size:.78rem;\'>Nếu tài khoản không đủ điều kiện xác nhận, vui lòng liên hệ Phòng Công tác Sinh viên — <b>HOTLINE: 19001001</b></div></div>')">Đăng ký (OTP 6 số)</button>
+      <p style="font-size:.77rem;color:var(--ink3);margin:.8rem 0 0;">Đã có tài khoản? <a style="color:var(--emd);font-weight:700;cursor:pointer;" onclick="setAuthMode('login')">Đăng nhập</a></p>
     </div>
     <div class="auth-hero">
-      <div class="brand-badge" style="width:50px;height:50px;font-size:1.05rem;margin-bottom:1rem;">SL</div>
-      <h2 style="font-size:1.65rem;font-weight:800;margin:0 0 .5rem;" id="ahTitle">Smart LMS</h2>
-      <p style="font-size:.84rem;color:rgba(255,255,255,.92);max-width:270px;margin:0;line-height:1.55;" id="ahText">Nền tảng quản lý học tập thống nhất cho Quản trị viên, Giảng viên và Sinh viên với thời khóa biểu, điểm danh, bài tập và chấm điểm trực tuyến.</p>
-      <button class="ghost-btn" id="ahBtn" onclick="toggleAuthMode()">Đăng ký</button>
+      <div class="brand-badge" style="width:54px;height:54px;font-size:.95rem;margin-bottom:1rem;">SIMS</div>
+      <h2 style="font-size:1.65rem;font-weight:800;margin:0 0 .5rem;" id="ahTitle">SIMS</h2>
+      <p style="font-size:.84rem;color:rgba(255,255,255,.92);max-width:270px;margin:0;line-height:1.55;" id="ahText">Hệ thống Quản lý Thông tin Sinh viên thống nhất cho Quản trị viên, Giảng viên và Sinh viên (Auth/OTP/Google, Duyệt tài khoản, Lớp học, Điểm danh, Bài tập).</p>
+      <button class="ghost-btn" id="ahBtn" style="background:linear-gradient(135deg,#fde047,#f59e0b);color:#1c1404;border-color:#fef08a;font-weight:700;" onclick="toggleAuthMode()">Đăng ký ngay →</button>
       <button class="ghost-btn" style="margin-top:10px;border-color:rgba(255,255,255,.4);" onclick="closeAuth()">← Quay lại hệ thống</button>
     </div>
+  </div>
   </div>
 </div>
 
@@ -440,14 +452,16 @@ let currentWeekIdx=1;
 /* ===== Core Prototype Data (Stateful!) ===== */
 const D={
   users:[
-    {id:1,code:'AD00001',name:'Quản Trị Hệ Thống',email:'admin@lms.vn',role:'Admin',major:'—',status:'Hoạt động'},
-    {id:2,code:'GV00101',name:'Nguyễn Văn Đăng',email:'teacher1@lms.vn',role:'Giảng viên',major:'Công nghệ thông tin',status:'Hoạt động'},
-    {id:3,code:'GV00102',name:'Trần Thị Hiếu',email:'teacher2@lms.vn',role:'Giảng viên',major:'Công nghệ thông tin',status:'Hoạt động'},
-    {id:4,code:'GV00103',name:'ThS. Đỗ Văn Đông',email:'dongdv@lms.vn',role:'Giảng viên',major:'Kỹ thuật phần mềm',status:'Hoạt động'},
-    {id:5,code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@lms.vn',role:'Sinh viên',major:'Phát triển Ứng dụng Web',status:'Hoạt động'},
-    {id:6,code:'BD00102',name:'Trần Minh Anh',email:'student2@lms.vn',role:'Sinh viên',major:'Công nghệ thông tin',status:'Hoạt động'},
-    {id:7,code:'BD00103',name:'Phạm Thu Hà',email:'student3@lms.vn',role:'Sinh viên',major:'Kỹ thuật phần mềm',status:'Hoạt động'},
-    {id:8,code:'BD00104',name:'Lê Hoàng Nam',email:'student4@lms.vn',role:'Sinh viên',major:'Công nghệ thông tin',status:'Hoạt động'}
+    {id:1,code:'AD00001',name:'Quản Trị Hệ Thống',email:'admin@sims.edu',role:'Admin',major:'—',status:'Hoạt động'},
+    {id:2,code:'GV00101',name:'Nguyễn Văn Đăng',email:'teacher1@sims.edu',role:'Giảng viên',major:'Công nghệ thông tin',status:'Hoạt động'},
+    {id:3,code:'GV00102',name:'Trần Thị Hiếu',email:'teacher2@sims.edu',role:'Giảng viên',major:'Công nghệ thông tin',status:'Hoạt động'},
+    {id:4,code:'GV00103',name:'ThS. Đỗ Văn Đông',email:'dongdv@sims.edu',role:'Giảng viên',major:'Kỹ thuật phần mềm',status:'Hoạt động'},
+    {id:5,code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@sims.edu',role:'Sinh viên',major:'Phát triển Ứng dụng Web',status:'Hoạt động'},
+    {id:6,code:'BD00102',name:'Trần Minh Anh',email:'student2@sims.edu',role:'Sinh viên',major:'Công nghệ thông tin',status:'Hoạt động'},
+    {id:7,code:'BD00103',name:'Phạm Thu Hà',email:'student3@sims.edu',role:'Sinh viên',major:'Kỹ thuật phần mềm',status:'Hoạt động'},
+    {id:8,code:'BD00104',name:'Lê Hoàng Nam',email:'student4@sims.edu',role:'Sinh viên',major:'Công nghệ thông tin',status:'Hoạt động'},
+    {id:9,code:'BH02199',name:'Nguyễn Minh Khôi',email:'khoi.nguyen@gmail.com',role:'Sinh viên',major:'Kỹ thuật phần mềm',status:'Chờ xác nhận'},
+    {id:10,code:'BH02205',name:'Trần Bảo Ngọc',email:'ngoc.tb@gmail.com',role:'Sinh viên',major:'Công nghệ thông tin',status:'Chờ xác nhận'}
   ],
   majors:[
     {id:1,code:'IT',name:'Công nghệ thông tin',desc:'Đào tạo nền tảng CNTT, cơ sở dữ liệu, mạng máy tính và lập trình ứng dụng.',subjects:4,students:18},
@@ -471,7 +485,7 @@ const D={
         {id:103,num:3,date:'2026-12-04',day:'Thứ Sáu',slot:'Ca 1 (07:15 – 09:15)',room:'P301'},
         {id:104,num:4,date:'2026-12-07',day:'Thứ Hai',slot:'Ca 1 (07:15 – 09:15)',room:'P301'}
       ],
-      students:[{code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@lms.vn',p:6,l:0,a:0},{code:'BD00102',name:'Trần Minh Anh',email:'student2@lms.vn',p:6,l:0,a:0},{code:'BD00103',name:'Phạm Thu Hà',email:'student3@lms.vn',p:5,l:1,a:0},{code:'BD00104',name:'Lê Hoàng Nam',email:'student4@lms.vn',p:4,l:1,a:1}]},
+      students:[{code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@sims.edu',p:6,l:0,a:0},{code:'BD00102',name:'Trần Minh Anh',email:'student2@sims.edu',p:6,l:0,a:0},{code:'BD00103',name:'Phạm Thu Hà',email:'student3@sims.edu',p:5,l:1,a:0},{code:'BD00104',name:'Lê Hoàng Nam',email:'student4@sims.edu',p:4,l:1,a:1}]},
     {id:2,name:'IT19302-OOP102',subCode:'OOP102',subName:'Lập trình hướng đối tượng',major:'Công nghệ thông tin',teacher:'Nguyễn Văn Đăng',start:'02/11/2026',end:'30/12/2026',total:15,done:7,schedule:'T2, T5, T7 · Ca 2 · P201',status:'Đang hoạt động',
       sessions:[
         {id:201,num:5,date:'2026-11-30',day:'Thứ Hai',slot:'Ca 2 (09:25 – 11:25)',room:'P201'},
@@ -479,38 +493,38 @@ const D={
         {id:203,num:7,date:'2026-12-05',day:'Thứ Bảy',slot:'Ca 2 (09:25 – 11:25)',room:'P201'},
         {id:204,num:8,date:'2026-12-07',day:'Thứ Hai',slot:'Ca 2 (09:25 – 11:25)',room:'P201'}
       ],
-      students:[{code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@lms.vn',p:7,l:0,a:0},{code:'BD00102',name:'Trần Minh Anh',email:'student2@lms.vn',p:7,l:0,a:0},{code:'BD00103',name:'Phạm Thu Hà',email:'student3@lms.vn',p:6,l:1,a:0},{code:'BD00104',name:'Lê Hoàng Nam',email:'student4@lms.vn',p:5,l:1,a:1}]},
+      students:[{code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@sims.edu',p:7,l:0,a:0},{code:'BD00102',name:'Trần Minh Anh',email:'student2@sims.edu',p:7,l:0,a:0},{code:'BD00103',name:'Phạm Thu Hà',email:'student3@sims.edu',p:6,l:1,a:0},{code:'BD00104',name:'Lê Hoàng Nam',email:'student4@sims.edu',p:5,l:1,a:1}]},
     {id:3,name:'SE19304-SWE2011',subCode:'SWE2011',subName:'Phân tích & Thiết kế Hệ thống (SDLC)',major:'Kỹ thuật phần mềm',teacher:'Nguyễn Văn Đăng',start:'02/11/2026',end:'30/12/2026',total:15,done:7,schedule:'T2, T5 · Ca 4 · P401',status:'Đang hoạt động',
       sessions:[
         {id:301,num:6,date:'2026-11-30',day:'Thứ Hai',slot:'Ca 4 (14:10 – 16:10)',room:'P401'},
         {id:302,num:7,date:'2026-12-03',day:'Thứ Năm',slot:'Ca 4 (14:10 – 16:10)',room:'P401'},
         {id:303,num:8,date:'2026-12-07',day:'Thứ Hai',slot:'Ca 4 (14:10 – 16:10)',room:'P401'}
       ],
-      students:[{code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@lms.vn',p:7,l:0,a:0},{code:'BD00102',name:'Trần Minh Anh',email:'student2@lms.vn',p:6,l:1,a:0},{code:'BD00103',name:'Phạm Thu Hà',email:'student3@lms.vn',p:7,l:0,a:0}]},
+      students:[{code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@sims.edu',p:7,l:0,a:0},{code:'BD00102',name:'Trần Minh Anh',email:'student2@sims.edu',p:6,l:1,a:0},{code:'BD00103',name:'Phạm Thu Hà',email:'student3@sims.edu',p:7,l:0,a:0}]},
     {id:4,name:'SE19301-DSA101',subCode:'DSA101',subName:'Cấu trúc dữ liệu & Giải thuật',major:'Kỹ thuật phần mềm',teacher:'Nguyễn Văn Đăng',start:'04/11/2026',end:'26/12/2026',total:12,done:6,schedule:'T4, T7 · Ca 3 · P401',status:'Đang hoạt động',
       sessions:[
         {id:401,num:5,date:'2026-12-02',day:'Thứ Tư',slot:'Ca 3 (12:00 – 14:00)',room:'P401'},
         {id:402,num:6,date:'2026-12-05',day:'Thứ Bảy',slot:'Ca 3 (12:00 – 14:00)',room:'P401'}
       ],
-      students:[{code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@lms.vn',p:5,l:0,a:1},{code:'BD00102',name:'Trần Minh Anh',email:'student2@lms.vn',p:6,l:0,a:0}]},
+      students:[{code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@sims.edu',p:5,l:0,a:1},{code:'BD00102',name:'Trần Minh Anh',email:'student2@sims.edu',p:6,l:0,a:0}]},
     {id:5,name:'IT19303-NET201',subCode:'NET201',subName:'Mạng máy tính & An ninh cơ bản',major:'Công nghệ thông tin',teacher:'Nguyễn Văn Đăng',start:'11/11/2026',end:'30/12/2026',total:12,done:3,schedule:'T4, T6 · Ca 5 · Lab-A',status:'Đang hoạt động',
       sessions:[
         {id:501,num:2,date:'2026-12-02',day:'Thứ Tư',slot:'Ca 5 (16:20 – 18:20)',room:'Lab-A'},
         {id:502,num:3,date:'2026-12-04',day:'Thứ Sáu',slot:'Ca 5 (16:20 – 18:20)',room:'Lab-A'}
       ],
-      students:[{code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@lms.vn',p:2,l:0,a:1},{code:'BD00102',name:'Trần Minh Anh',email:'student2@lms.vn',p:3,l:0,a:0}]},
+      students:[{code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@sims.edu',p:2,l:0,a:1},{code:'BD00102',name:'Trần Minh Anh',email:'student2@sims.edu',p:3,l:0,a:0}]},
     {id:6,name:'IT19301-DB201',subCode:'DB201',subName:'Cơ sở dữ liệu MySQL',major:'Công nghệ thông tin',teacher:'Trần Thị Hiếu',start:'03/11/2026',end:'29/12/2026',total:12,done:6,schedule:'T3, T6 · Ca 2 · P201',status:'Đang hoạt động',
       sessions:[
         {id:601,num:5,date:'2026-12-01',day:'Thứ Ba',slot:'Ca 2 (09:25 – 11:25)',room:'P201'},
         {id:602,num:6,date:'2026-12-04',day:'Thứ Sáu',slot:'Ca 2 (09:25 – 11:25)',room:'P201'}
       ],
-      students:[{code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@lms.vn',p:5,l:1,a:0}]}
+      students:[{code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@sims.edu',p:5,l:1,a:0}]}
   ],
   availableStudents:[
-    {code:'BD00108',name:'Nguyễn Thị Dung',email:'student8@lms.vn',major:'Công nghệ thông tin'},
-    {code:'BD00109',name:'Hoàng Văn Em',email:'student9@lms.vn',major:'Kỹ thuật phần mềm'},
-    {code:'BD00110',name:'Phan Thị Phương',email:'student10@lms.vn',major:'Phát triển Ứng dụng Web'},
-    {code:'BD00111',name:'Đỗ Minh Khôi',email:'student11@lms.vn',major:'Công nghệ thông tin'}
+    {code:'BD00108',name:'Nguyễn Thị Dung',email:'student8@sims.edu',major:'Công nghệ thông tin'},
+    {code:'BD00109',name:'Hoàng Văn Em',email:'student9@sims.edu',major:'Kỹ thuật phần mềm'},
+    {code:'BD00110',name:'Phan Thị Phương',email:'student10@sims.edu',major:'Phát triển Ứng dụng Web'},
+    {code:'BD00111',name:'Đỗ Minh Khôi',email:'student11@sims.edu',major:'Công nghệ thông tin'}
   ],
   assignments:[
     {
@@ -557,24 +571,24 @@ const D={
     }
   ],
   submissions:[
-    {id:1,asgId:1,code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@lms.vn',status:'graded',score:9.0,submittedAt:'14:22 04/12/2026',fileName:'BD00101_PhamQuocThang_SRS_LMS.pdf',
+    {id:1,asgId:1,code:'BD00101',name:'Phạm Quốc Thắng',email:'student1@sims.edu',status:'graded',score:9.0,submittedAt:'14:22 04/12/2026',fileName:'BD00101_PhamQuocThang_SRS_LMS.pdf',
       feedback:'Bài làm trình bày rõ ràng, đầy đủ sơ đồ Use Case và ERD chuẩn 3NF. Cần bổ sung thêm luồng ngoại lệ cho chức năng điểm danh quá giờ.',
-      docTitle:'BÁO CÁO ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS) — HỆ THỐNG SMART LMS',
-      docBody:'1. Tổng quan hệ thống:\nHệ thống Smart LMS hỗ trợ 3 nhóm người dùng chính: Quản trị viên (quản lý chuyên ngành, môn học, lớp học, xếp lịch không trùng phòng), Giảng viên (điểm danh theo ca, đăng học liệu, tạo bài tập Tự luận/Quiz và chấm bài trực tiếp trên PDF), Sinh viên (xem thời khóa biểu 6 ca/ngày, nộp bài, xem điểm).\n\n2. Phân tích Use Case chính:\n- UC01: Đăng nhập & phân quyền RBAC theo vai trò.\n- UC02: Xếp lịch học tự động phát hiện trùng phòng và trùng ca giảng viên.\n- UC03: Nộp bài Tự luận định dạng PDF và chấm điểm trực tiếp kèm ghi chú.\n\n3. Thiết kế cơ sở dữ liệu (ERD):\nGồm các bảng cốt lõi: users, majors, subjects, classes, enrollments, slots, rooms, class_sessions, attendances, assignments, questions, submissions.'},
-    {id:2,asgId:1,code:'BD00102',name:'Trần Minh Anh',email:'student2@lms.vn',status:'graded',score:8.5,submittedAt:'16:05 04/12/2026',fileName:'BD00102_TranMinhAnh_SRS_LMS.pdf',
+      docTitle:'BÁO CÁO ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS) — HỆ THỐNG SIMS',
+      docBody:'1. Tổng quan hệ thống:\nHệ thống SIMS hỗ trợ 3 nhóm người dùng chính: Quản trị viên (quản lý chuyên ngành, môn học, lớp học, xếp lịch không trùng phòng), Giảng viên (điểm danh theo ca, đăng học liệu, tạo bài tập Tự luận/Quiz và chấm bài trực tiếp trên PDF), Sinh viên (xem thời khóa biểu 6 ca/ngày, nộp bài, xem điểm).\n\n2. Phân tích Use Case chính:\n- UC01: Đăng nhập & phân quyền RBAC theo vai trò.\n- UC02: Xếp lịch học tự động phát hiện trùng phòng và trùng ca giảng viên.\n- UC03: Nộp bài Tự luận định dạng PDF và chấm điểm trực tiếp kèm ghi chú.\n\n3. Thiết kế cơ sở dữ liệu (ERD):\nGồm các bảng cốt lõi: users, majors, subjects, classes, enrollments, slots, rooms, class_sessions, attendances, assignments, questions, submissions.'},
+    {id:2,asgId:1,code:'BD00102',name:'Trần Minh Anh',email:'student2@sims.edu',status:'graded',score:8.5,submittedAt:'16:05 04/12/2026',fileName:'BD00102_TranMinhAnh_SRS_LMS.pdf',
       feedback:'ERD thiết kế chuẩn, mô tả luồng chính đầy đủ. Nên bổ sung thêm biểu đồ Sequence cho luồng nộp bài Quiz.',
       docTitle:'TÀI LIỆU ĐẶC TẢ YÊU CẦU PHẦN MỀM — NHÓM 2',
       docBody:'1. Mục tiêu đề tài:\nXây dựng nền tảng quản lý đào tạo giúp số hóa toàn bộ quy trình điểm danh, giao bài tập và tổng hợp điểm.\n\n2. Danh sách tác nhân:\n- Admin: Quản lý danh mục đào tạo và báo cáo tổng hợp.\n- Giảng viên: Quản lý lớp phụ trách, điểm danh và chấm điểm.\n- Sinh viên: Theo dõi thời khóa biểu, nộp bài và xem kết quả.\n\n3. Ràng buộc toàn vẹn dữ liệu:\nMỗi sinh viên chỉ được nộp bài Quiz 1 lần duy nhất; bài Tự luận hỗ trợ nộp lại trước thời hạn.'},
-    {id:3,asgId:1,code:'BD00103',name:'Phạm Thu Hà',email:'student3@lms.vn',status:'wait',score:null,submittedAt:'21:10 04/12/2026',fileName:'BD00103_PhamThuHa_SRS_LMS.pdf',
+    {id:3,asgId:1,code:'BD00103',name:'Phạm Thu Hà',email:'student3@sims.edu',status:'wait',score:null,submittedAt:'21:10 04/12/2026',fileName:'BD00103_PhamThuHa_SRS_LMS.pdf',
       feedback:'',
       docTitle:'BÁO CÁO PHÂN TÍCH YÊU CẦU HỆ THỐNG LMS',
       docBody:'1. Giới thiệu bài toán:\nHiện nay việc điểm danh giấy và thu bài qua email gây khó khăn trong việc tổng hợp chuyên cần và điểm số.\n\n2. Yêu cầu chức năng:\n- Quản lý thời khóa biểu 6 ca học từ 07:15 đến 20:30.\n- Điểm danh theo trạng thái Có mặt / Đi muộn / Vắng mặt.\n- Chấm bài tự luận trực tiếp trên trình duyệt.\n\n3. Yêu cầu phi chức năng:\nGiao diện responsive, thời gian phản hồi dưới 2 giây, bảo mật mật khẩu bằng Bcrypt.'},
-    {id:4,asgId:1,code:'BD00104',name:'Lê Hoàng Nam',email:'student4@lms.vn',status:'wait',score:null,submittedAt:'22:45 04/12/2026',fileName:'BD00104_LeHoangNam_SRS_LMS.pdf',
+    {id:4,asgId:1,code:'BD00104',name:'Lê Hoàng Nam',email:'student4@sims.edu',status:'wait',score:null,submittedAt:'22:45 04/12/2026',fileName:'BD00104_LeHoangNam_SRS_LMS.pdf',
       feedback:'',
       docTitle:'ĐẶC TẢ YÊU CẦU HỆ THỐNG QUẢN LÝ HỌC TẬP',
       docBody:'1. Phạm vi hệ thống:\nTập trung vào luồng quản lý lớp học, học liệu và chấm điểm giữa giảng viên và sinh viên.\n\n2. Biểu đồ Use Case:\nMô tả các chức năng CRUD cho Admin và các chức năng học tập cho Sinh viên.\n\n3. Kết luận:\nHệ thống đáp ứng đầy đủ nhu cầu vận hành lớp học thực tế.'},
-    {id:5,asgId:1,code:'BD00105',name:'Vũ Đức Long',email:'student5@lms.vn',status:'missing',score:null,submittedAt:'',fileName:'',feedback:'',docTitle:'',docBody:''},
-    {id:6,asgId:1,code:'BD00107',name:'Nguyễn Minh Quân',email:'student7@lms.vn',status:'missing',score:null,submittedAt:'',fileName:'',feedback:'',docTitle:'',docBody:''}
+    {id:5,asgId:1,code:'BD00105',name:'Vũ Đức Long',email:'student5@sims.edu',status:'missing',score:null,submittedAt:'',fileName:'',feedback:'',docTitle:'',docBody:''},
+    {id:6,asgId:1,code:'BD00107',name:'Nguyễn Minh Quân',email:'student7@sims.edu',status:'missing',score:null,submittedAt:'',fileName:'',feedback:'',docTitle:'',docBody:''}
   ],
   gradesPublished:false,
   studentAttRecords:[
@@ -620,6 +634,13 @@ let attendanceState=[
 /* Selection state for deep views */
 let activeAsgId=1, activeSubId=1, activeClassId=2, editUserId=null, editMajorId=null, editSubjectId=null, editClassId=null, editAsgId=null;
 let gradeFilter='all', gradeSearch='', gradeViewMode='graded', attClassFilter='', attSearch='', sgClassFilter='', sgSearch='', enrollSearch='', enrollMajor='';
+let uSearch='', uRole='', uMajor='', uStatus='';
+let mSearch='', sSearch='', sMajor='', cSearch='', cMajor='', cSub='', taSearch='', taCls='', taType='', saSearch='', saCls='', saType='';
+let anSearch='', anScope='', tcSearch='', tcMajor='', tattSearch='', tattCls='', tattSt='', tmSearch='', tmCls='', tnSearch='', smSearch='', smCls='', snSearch='', snSt='';
+function setUserStatusProto(id, st){
+  const u=D.users.find(x=>x.id===id);
+  if(u){ u.status=st; showScreen('admin-users'); showToast('Đã cập nhật trạng thái '+u.name+' → '+st); }
+}
 let draftQuizQuestions=[
   {qtype:'mcq',content:'Từ khóa nào dùng để kế thừa lớp trong PHP/Java?',opts:['implements','extends','inherits','using'],correct:'B',exp:'Từ khóa extends dùng để khai báo lớp con kế thừa lớp cha.'},
   {qtype:'code_reading',content:'class A { public function hi() { return "A"; } }\nclass B extends A { public function hi() { return "B"; } }\necho (new B())->hi();',opts:['A','B','AB','Lỗi biên dịch'],correct:'B',exp:'Phương thức hi() được ghi đè (override) ở lớp con B.'}
@@ -1133,22 +1154,47 @@ const SCREENS={
   +'<div class="card section-card"><div class="sec-head"><div><p class="sec-title">Lịch học hôm nay trên toàn trường</p><p class="sec-sub">Giám sát ca học, phòng học và trạng thái điểm danh</p></div><span class="sec-link" onclick="showScreen(\'admin-classes\')">Quản lý lớp →</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>STT</th><th>Ca học</th><th>Lớp</th><th>Môn học</th><th>Phòng</th><th>Giảng viên</th><th>Điểm danh</th></tr></thead><tbody>'+D.todaySessions.map((s,i)=>'<tr><td>'+(i+1)+'</td><td class="mono" style="font-size:.76rem;">'+s[0]+'</td><td><b>'+s[1]+'</b></td><td>'+s[2]+'</td><td class="mono">'+s[3]+'</td><td>'+s[4]+'</td><td>'+pill(s[6],'',s[5])+'</td></tr>').join('')+'</tbody></table></div></div>'
   +'</div>',
 
-'admin-users':()=>hdr('Admin / Quản lý','Người dùng','<button class="btn btn-sm" onclick="openUserForm()">'+ic('plus',14)+' Thêm người dùng</button>')+'<div class="pad enter">'
-  +table(['Mã','Họ tên','Email','Vai trò','Chuyên ngành','Trạng thái','Thao tác'],D.users.map(u=>'<tr><td class="mono" style="font-weight:700;">'+u.code+'</td><td style="font-weight:600;">'+esc(u.name)+'</td><td style="color:var(--ink2);">'+esc(u.email)+'</td><td>'+pill(u.role==='Admin'?'p-green':u.role==='Giảng viên'?'p-blue':'p-violet','',u.role)+'</td><td style="font-size:.77rem;">'+esc(u.major)+'</td><td>'+pill(u.status==='Khóa'?'p-red':'p-green','',u.status)+'</td><td style="text-align:right;"><div style="display:flex;gap:.3rem;justify-content:flex-end;"><button class="btn btn-ghost btn-sm" title="Đặt lại mật khẩu" onclick="openResetPw(\''+esc(u.name)+'\')">'+ic('key',13)+'</button><button class="btn btn-ghost btn-sm" onclick="openUserForm('+u.id+')">'+ic('pencil',13)+'</button><button class="btn btn-danger btn-sm" onclick="D.users=D.users.filter(x=>x.id!=='+u.id+');showScreen(\'admin-users\');showToast(\'Đã xóa tài khoản\')">'+ic('trash-2',13)+'</button></div></td></tr>').join(''))+'</div>',
+'admin-users':()=>{
+  const list=D.users.filter(u=>(!uSearch||(u.name+u.email+u.code).toLowerCase().includes(uSearch.toLowerCase()))&&(!uRole||u.role===uRole)&&(!uMajor||u.major===uMajor)&&(!uStatus||u.status===uStatus));
+  return hdr('Admin / Quản lý','Người dùng','<button class="btn btn-sm" onclick="openUserForm()">'+ic('plus',14)+' Thêm người dùng</button>')+'<div class="pad enter" style="display:flex;flex-direction:column;gap:1rem;">'
+    +'<div class="card" style="padding:.9rem 1.1rem;display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;">'
+      +'<input class="input" style="flex:1;min-width:200px;" value="'+esc(uSearch)+'" placeholder="Tìm theo họ tên, email, mã sinh viên..." onkeydown="if(event.key===\'Enter\'){uSearch=this.value;showScreen(\'admin-users\');}" onchange="uSearch=this.value;">'
+      +'<select class="input" style="width:150px;" onchange="uRole=this.value;showScreen(\'admin-users\')"><option value="">Tất cả vai trò</option>'+['Admin','Giảng viên','Sinh viên'].map(r=>'<option'+(uRole===r?' selected':'')+'>'+r+'</option>').join('')+'</select>'
+      +'<select class="input" style="width:200px;" onchange="uMajor=this.value;showScreen(\'admin-users\')"><option value="">Tất cả chuyên ngành</option>'+D.majors.map(m=>'<option'+(uMajor===m.name?' selected':'')+'>'+m.name+'</option>').join('')+'</select>'
+      +'<select class="input" style="width:165px;" onchange="uStatus=this.value;showScreen(\'admin-users\')"><option value="">Tất cả trạng thái</option>'+['Hoạt động','Chờ xác nhận','Từ chối','Khóa'].map(s=>'<option'+(uStatus===s?' selected':'')+'>'+s+'</option>').join('')+'</select>'
+      +'<button class="btn btn-sm" onclick="showScreen(\'admin-users\')">'+ic('search',13)+' Tìm</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="uSearch=\'\';uRole=\'\';uMajor=\'\';uStatus=\'\';showScreen(\'admin-users\')">'+ic('rotate-ccw',13)+' Đặt lại</button>'
+    +'</div>'
+    +table(['Mã','Họ tên','Email','Vai trò','Chuyên ngành','Trạng thái','Thao tác'],list.map(u=>{
+      const stCls=u.status==='Hoạt động'?'p-green':u.status==='Chờ xác nhận'?'p-amber':'p-red';
+      const actBtns=(u.status!=='Hoạt động'?'<button class="btn btn-soft btn-sm" onclick="setUserStatusProto('+u.id+',\'Hoạt động\')">'+ic('check-circle',13)+' Kích hoạt</button>':'')
+        +(u.status==='Chờ xác nhận'?'<button class="btn btn-danger btn-sm" onclick="setUserStatusProto('+u.id+',\'Từ chối\')">'+ic('x-circle',13)+' Từ chối</button>':'')
+        +(u.status==='Hoạt động'?'<button class="btn btn-ghost btn-sm" onclick="setUserStatusProto('+u.id+',\'Khóa\')">'+ic('ban',13)+' Khóa</button>':'');
+      return '<tr><td class="mono" style="font-weight:700;">'+u.code+'</td><td style="font-weight:600;">'+esc(u.name)+'</td><td style="color:var(--ink2);">'+esc(u.email)+'</td><td>'+pill(u.role==='Admin'?'p-green':u.role==='Giảng viên'?'p-blue':'p-violet','',u.role)+'</td><td style="font-size:.77rem;">'+esc(u.major)+'</td><td>'+pill(stCls,'',u.status)+'</td><td style="text-align:right;"><div style="display:flex;gap:.3rem;justify-content:flex-end;flex-wrap:wrap;">'+actBtns+'<button class="btn btn-ghost btn-sm" onclick="openUserForm('+u.id+')">'+ic('pencil',13)+'</button><button class="btn btn-danger btn-sm" onclick="D.users=D.users.filter(x=>x.id!=='+u.id+');showScreen(\'admin-users\');showToast(\'Đã xóa tài khoản\')">'+ic('trash-2',13)+'</button></div></td></tr>';
+    }).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--ink3);padding:2rem;">Không tìm thấy người dùng phù hợp.</td></tr>')+'</div>';
+},
 
 'admin-user-form':()=>{
   const u=editUserId?D.users.find(x=>x.id===editUserId):null;
   return hdr('Admin / Người dùng',u?'Sửa tài khoản — '+u.name:'Thêm người dùng mới',backBtn('admin-users'))
     +'<div class="pad enter" style="max-width:720px;"><div class="card" style="padding:1.45rem;">'
-    +'<div class="grid-2">'+field('Họ và tên *','<input class="input" id="ufName" value="'+esc(u?.name||'')+'" placeholder="Nguyễn Văn A">')+field('Email hệ thống *','<input class="input" id="ufEmail" value="'+esc(u?.email||'')+'" placeholder="user@lms.vn">')+'</div>'
+    +'<div class="grid-2">'+field('Họ và tên *','<input class="input" id="ufName" value="'+esc(u?.name||'')+'" placeholder="Nguyễn Văn A">')+field('Email hệ thống *','<input class="input" id="ufEmail" value="'+esc(u?.email||'')+'" placeholder="user@sims.edu">')+'</div>'
     +'<div class="grid-2">'+field('Vai trò *','<select class="input" id="ufRole">'+['Sinh viên','Giảng viên','Admin'].map(r=>'<option'+(u?.role===r?' selected':'')+'>'+r+'</option>').join('')+'</select>')+field('Chuyên ngành','<select class="input" id="ufMajor"><option value="—">— Không áp dụng —</option>'+D.majors.map(m=>'<option'+(u?.major===m.name?' selected':'')+'>'+m.name+'</option>').join('')+'</select>')+'</div>'
     +'<div class="grid-2">'+field(u?'Mật khẩu mới (để trống nếu giữ nguyên)':'Mật khẩu khởi tạo *','<input class="input" type="password" placeholder="Tối thiểu 8 ký tự">')+field('Trạng thái tài khoản','<select class="input" id="ufStatus"><option'+(u?.status!=='Khóa'?' selected':'')+'>Hoạt động</option><option'+(u?.status==='Khóa'?' selected':'')+'>Khóa</option></select>')+'</div>'
     +'<div style="display:flex;gap:.6rem;margin-top:.5rem;"><button class="btn" onclick="saveUserForm()">'+ic('save')+' '+(u?'Lưu thay đổi':'Tạo tài khoản')+'</button><button class="btn btn-ghost" onclick="showScreen(\'admin-users\')">Hủy</button></div>'
     +'</div></div>';
 },
 
-'admin-majors':()=>hdr('Admin / Quản lý','Chuyên ngành','<button class="btn btn-sm" onclick="openMajorForm()">'+ic('plus',14)+' Thêm chuyên ngành</button>')+'<div class="pad enter">'
-  +table(['Mã','Tên chuyên ngành','Mô tả','Số môn','Sinh viên','Thao tác'],D.majors.map(m=>'<tr><td class="mono" style="font-weight:700;">'+m.code+'</td><td style="font-weight:600;">'+esc(m.name)+'</td><td style="color:var(--ink3);font-size:.77rem;max-width:300px;">'+esc(m.desc)+'</td><td>'+m.subjects+' môn</td><td>'+m.students+' SV</td><td style="text-align:right;"><div style="display:flex;gap:.3rem;justify-content:flex-end;"><button class="btn btn-ghost btn-sm" onclick="openMajorForm('+m.id+')">'+ic('pencil',13)+'</button><button class="btn btn-danger btn-sm" onclick="D.majors=D.majors.filter(x=>x.id!=='+m.id+');showScreen(\'admin-majors\');showToast(\'Đã xóa chuyên ngành\')">'+ic('trash-2',13)+'</button></div></td></tr>').join(''))+'</div>',
+'admin-majors':()=>{
+  const list=D.majors.filter(m=>!mSearch||(m.code+m.name+m.desc).toLowerCase().includes(mSearch.toLowerCase()));
+  return hdr('Admin / Quản lý','Chuyên ngành','<button class="btn btn-sm" onclick="openMajorForm()">'+ic('plus',14)+' Thêm chuyên ngành</button>')+'<div class="pad enter" style="display:flex;flex-direction:column;gap:1rem;">'
+    +'<div class="card" style="padding:.9rem 1.1rem;display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;">'
+      +'<input class="input" style="flex:1;min-width:220px;" value="'+esc(mSearch)+'" placeholder="Tìm theo mã hoặc tên chuyên ngành..." onkeydown="if(event.key===\'Enter\'){mSearch=this.value;showScreen(\'admin-majors\');}" onchange="mSearch=this.value;">'
+      +'<button class="btn btn-sm" onclick="showScreen(\'admin-majors\')">'+ic('search',13)+' Tìm</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="mSearch=\'\';showScreen(\'admin-majors\')">'+ic('rotate-ccw',13)+' Đặt lại</button>'
+    +'</div>'
+    +table(['Mã','Tên chuyên ngành','Mô tả','Số môn','Sinh viên','Thao tác'],list.map(m=>'<tr><td class="mono" style="font-weight:700;">'+m.code+'</td><td style="font-weight:600;">'+esc(m.name)+'</td><td style="color:var(--ink3);font-size:.77rem;max-width:300px;">'+esc(m.desc)+'</td><td>'+m.subjects+' môn</td><td>'+m.students+' SV</td><td style="text-align:right;"><div style="display:flex;gap:.3rem;justify-content:flex-end;"><button class="btn btn-ghost btn-sm" onclick="openMajorForm('+m.id+')">'+ic('pencil',13)+'</button><button class="btn btn-danger btn-sm" onclick="D.majors=D.majors.filter(x=>x.id!=='+m.id+');showScreen(\'admin-majors\');showToast(\'Đã xóa chuyên ngành\')">'+ic('trash-2',13)+'</button></div></td></tr>').join('')||'<tr><td colspan="6" style="text-align:center;color:var(--ink3);padding:2rem;">Không tìm thấy chuyên ngành phù hợp.</td></tr>')+'</div>';
+},
 
 'admin-major-form':()=>{
   const m=editMajorId?D.majors.find(x=>x.id===editMajorId):null;
@@ -1161,8 +1207,17 @@ const SCREENS={
     +'</div></div>';
 },
 
-'admin-subjects':()=>hdr('Admin / Quản lý','Môn học','<button class="btn btn-sm" onclick="openSubjectForm()">'+ic('plus',14)+' Thêm môn học</button>')+'<div class="pad enter">'
-  +table(['Mã môn','Tên môn học','Chuyên ngành','Tín chỉ','Thao tác'],D.subjects.map(s=>'<tr><td class="mono" style="font-weight:700;">'+s.code+'</td><td><div style="font-weight:600;">'+esc(s.name)+'</div><div style="font-size:.72rem;color:var(--ink3);">'+esc(s.desc)+'</div></td><td>'+esc(s.major)+'</td><td>'+s.credits+' TC</td><td style="text-align:right;"><div style="display:flex;gap:.3rem;justify-content:flex-end;"><button class="btn btn-ghost btn-sm" onclick="openSubjectForm('+s.id+')">'+ic('pencil',13)+'</button><button class="btn btn-danger btn-sm" onclick="D.subjects=D.subjects.filter(x=>x.id!=='+s.id+');showScreen(\'admin-subjects\');showToast(\'Đã xóa môn học\')">'+ic('trash-2',13)+'</button></div></td></tr>').join(''))+'</div>',
+'admin-subjects':()=>{
+  const list=D.subjects.filter(s=>(!sSearch||(s.code+s.name+s.desc).toLowerCase().includes(sSearch.toLowerCase()))&&(!sMajor||s.major===sMajor));
+  return hdr('Admin / Quản lý','Môn học','<button class="btn btn-sm" onclick="openSubjectForm()">'+ic('plus',14)+' Thêm môn học</button>')+'<div class="pad enter" style="display:flex;flex-direction:column;gap:1rem;">'
+    +'<div class="card" style="padding:.9rem 1.1rem;display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;">'
+      +'<input class="input" style="flex:1;min-width:220px;" value="'+esc(sSearch)+'" placeholder="Tìm theo mã môn hoặc tên môn học..." onkeydown="if(event.key===\'Enter\'){sSearch=this.value;showScreen(\'admin-subjects\');}" onchange="sSearch=this.value;">'
+      +'<select class="input" style="width:220px;" onchange="sMajor=this.value;showScreen(\'admin-subjects\')"><option value="">Tất cả chuyên ngành</option>'+D.majors.map(m=>'<option'+(sMajor===m.name?' selected':'')+'>'+m.name+'</option>').join('')+'</select>'
+      +'<button class="btn btn-sm" onclick="showScreen(\'admin-subjects\')">'+ic('search',13)+' Lọc</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="sSearch=\'\';sMajor=\'\';showScreen(\'admin-subjects\')">'+ic('rotate-ccw',13)+' Đặt lại</button>'
+    +'</div>'
+    +table(['Mã môn','Tên môn học','Chuyên ngành','Tín chỉ','Thao tác'],list.map(s=>'<tr><td class="mono" style="font-weight:700;">'+s.code+'</td><td><div style="font-weight:600;">'+esc(s.name)+'</div><div style="font-size:.72rem;color:var(--ink3);">'+esc(s.desc)+'</div></td><td>'+esc(s.major)+'</td><td>'+s.credits+' TC</td><td style="text-align:right;"><div style="display:flex;gap:.3rem;justify-content:flex-end;"><button class="btn btn-ghost btn-sm" onclick="openSubjectForm('+s.id+')">'+ic('pencil',13)+'</button><button class="btn btn-danger btn-sm" onclick="D.subjects=D.subjects.filter(x=>x.id!=='+s.id+');showScreen(\'admin-subjects\');showToast(\'Đã xóa môn học\')">'+ic('trash-2',13)+'</button></div></td></tr>').join('')||'<tr><td colspan="5" style="text-align:center;color:var(--ink3);padding:2rem;">Không tìm thấy môn học phù hợp.</td></tr>')+'</div>';
+},
 
 'admin-subject-form':()=>{
   const s=editSubjectId?D.subjects.find(x=>x.id===editSubjectId):null;
@@ -1176,8 +1231,18 @@ const SCREENS={
     +'</div></div>';
 },
 
-'admin-classes':()=>hdr('Admin / Quản lý','Lớp học','<button class="btn btn-sm" onclick="openAdminClassForm()">'+ic('plus',14)+' Mở lớp mới</button>')+'<div class="pad enter">'
-  +table(['Mã lớp','Môn học','Giảng viên','Sĩ số','Lịch học','Tiến độ','Thao tác'],D.classes.map(c=>'<tr><td><a style="font-weight:700;color:var(--emd);cursor:pointer;" onclick="openAdminClassShow('+c.id+')">'+c.name+'</a></td><td><div style="font-weight:600;">'+c.subName+'</div><div style="font-size:.71rem;color:var(--ink3);">'+c.subCode+'</div></td><td>'+c.teacher+'</td><td>'+c.students.length+' SV</td><td style="font-size:.77rem;color:var(--ink2);">'+c.schedule+'</td><td><div style="font-size:.73rem;font-weight:600;">'+c.done+'/'+c.total+' buổi</div><div class="pbar" style="width:86px;margin-top:4px;"><span style="width:'+Math.round(c.done/c.total*100)+'%;"></span></div></td><td style="text-align:right;"><div style="display:flex;gap:.3rem;justify-content:flex-end;"><button class="btn btn-soft btn-sm" onclick="openAdminClassShow('+c.id+')">'+ic('eye',13)+' Chi tiết</button><button class="btn btn-ghost btn-sm" onclick="openAdminClassForm('+c.id+')">'+ic('pencil',13)+'</button></div></td></tr>').join(''))+'</div>',
+'admin-classes':()=>{
+  const list=D.classes.filter(c=>(!cSearch||(c.name+c.subName+c.subCode+c.teacher).toLowerCase().includes(cSearch.toLowerCase()))&&(!cMajor||c.major===cMajor)&&(!cSub||c.subCode===cSub));
+  return hdr('Admin / Quản lý','Lớp học','<button class="btn btn-sm" onclick="openAdminClassForm()">'+ic('plus',14)+' Mở lớp mới</button>')+'<div class="pad enter" style="display:flex;flex-direction:column;gap:1rem;">'
+    +'<div class="card" style="padding:.9rem 1.1rem;display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;">'
+      +'<input class="input" style="flex:1;min-width:200px;" value="'+esc(cSearch)+'" placeholder="Tìm mã lớp, tên môn, giảng viên..." onkeydown="if(event.key===\'Enter\'){cSearch=this.value;showScreen(\'admin-classes\');}" onchange="cSearch=this.value;">'
+      +'<select class="input" style="width:200px;" onchange="cMajor=this.value;showScreen(\'admin-classes\')"><option value="">Tất cả chuyên ngành</option>'+D.majors.map(m=>'<option'+(cMajor===m.name?' selected':'')+'>'+m.name+'</option>').join('')+'</select>'
+      +'<select class="input" style="width:200px;" onchange="cSub=this.value;showScreen(\'admin-classes\')"><option value="">Tất cả môn học</option>'+D.subjects.map(s=>'<option value="'+s.code+'"'+(cSub===s.code?' selected':'')+'>'+s.code+' — '+s.name+'</option>').join('')+'</select>'
+      +'<button class="btn btn-sm" onclick="showScreen(\'admin-classes\')">'+ic('search',13)+' Lọc</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="cSearch=\'\';cMajor=\'\';cSub=\'\';showScreen(\'admin-classes\')">'+ic('rotate-ccw',13)+' Đặt lại</button>'
+    +'</div>'
+    +table(['Mã lớp','Môn học','Giảng viên','Sĩ số','Lịch học','Tiến độ','Thao tác'],list.map(c=>'<tr><td><a style="font-weight:700;color:var(--emd);cursor:pointer;" onclick="openAdminClassShow('+c.id+')">'+c.name+'</a></td><td><div style="font-weight:600;">'+c.subName+'</div><div style="font-size:.71rem;color:var(--ink3);">'+c.subCode+'</div></td><td>'+c.teacher+'</td><td>'+c.students.length+' SV</td><td style="font-size:.77rem;color:var(--ink2);">'+c.schedule+'</td><td><div style="font-size:.73rem;font-weight:600;">'+c.done+'/'+c.total+' buổi</div><div class="pbar" style="width:86px;margin-top:4px;"><span style="width:'+Math.round(c.done/c.total*100)+'%;"></span></div></td><td style="text-align:right;"><div style="display:flex;gap:.3rem;justify-content:flex-end;"><button class="btn btn-soft btn-sm" onclick="openAdminClassShow('+c.id+')">'+ic('eye',13)+' Chi tiết</button><button class="btn btn-ghost btn-sm" onclick="openAdminClassForm('+c.id+')">'+ic('pencil',13)+'</button></div></td></tr>').join('')||'<tr><td colspan="7" style="text-align:center;color:var(--ink3);padding:2rem;">Không tìm thấy lớp học phù hợp.</td></tr>')+'</div>';
+},
 
 'admin-class-show':()=>{
   const c=D.classes.find(x=>x.id===activeClassId)||D.classes[0];
@@ -1216,9 +1281,17 @@ const SCREENS={
     +'</div><p style="font-size:.75rem;color:var(--ink3);margin:.8rem 0 0;">Bấm vào ô để chọn ca học. Hệ thống tự kiểm tra trùng phòng học và trùng ca giảng viên.</p></div></div>';
 },
 
-'admin-notifications':()=>hdr('Admin / Vận hành','Thông báo hệ thống','')+'<div class="pad enter grid-1-2">'
-  +'<div class="card" style="padding:1.3rem;height:fit-content;"><h3 style="margin:0 0 1rem;font-size:.98rem;">Soạn thông báo mới</h3>'+field('Tiêu đề','<input class="input" id="anTitle" placeholder="VD: Lịch thi kết thúc học phần...">')+field('Phạm vi gửi','<select class="input" id="anScope"><option>Toàn trường</option><option>Theo chuyên ngành</option><option>Theo lớp học</option></select>')+field('Nội dung','<textarea class="input" rows="5" placeholder="Nhập nội dung thông báo..."></textarea>')+'<button class="btn" onclick="const t=document.getElementById(\'anTitle\').value.trim();if(t){D.notifs.unshift([t,document.getElementById(\'anScope\').value,\'Quản Trị Hệ Thống · Vừa xong\',false]);showScreen(\'admin-notifications\');showToast(\'Đã gửi thông báo\');}else showToast(\'Nhập tiêu đề thông báo\')">'+ic('send')+' Gửi thông báo</button></div>'
-  +'<div><h3 style="margin:.1rem 0 .8rem;font-size:.98rem;">Thông báo đã gửi</h3><div style="display:flex;flex-direction:column;gap:.7rem;">'+D.notifs.map((n,i)=>'<div class="card lift" style="padding:.95rem 1.15rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;"><div><div style="font-weight:600;font-size:.87rem;">'+esc(n[0])+'</div><div style="font-size:.73rem;color:var(--ink3);margin-top:.25rem;">'+pill('p-slate','',n[1])+' · '+n[2]+'</div></div><button class="btn btn-danger btn-sm" onclick="D.notifs.splice('+i+',1);showScreen(\'admin-notifications\');showToast(\'Đã xóa thông báo\')">'+ic('trash-2',13)+'</button></div>').join('')+'</div></div></div>',
+'admin-notifications':()=>{
+  const list=D.notifs.filter(n=>(!anSearch||(n[0]+n[1]+n[2]).toLowerCase().includes(anSearch.toLowerCase()))&&(!anScope||n[1]===anScope));
+  return hdr('Admin / Vận hành','Thông báo hệ thống','')+'<div class="pad enter grid-1-2">'
+    +'<div class="card" style="padding:1.3rem;height:fit-content;"><h3 style="margin:0 0 1rem;font-size:.98rem;">Soạn thông báo mới</h3>'+field('Tiêu đề','<input class="input" id="anTitle" placeholder="VD: Lịch thi kết thúc học phần...">')+field('Phạm vi gửi','<select class="input" id="anScope"><option>Toàn trường</option><option>Theo chuyên ngành</option><option>Theo lớp học</option></select>')+field('Nội dung','<textarea class="input" rows="5" placeholder="Nhập nội dung thông báo..."></textarea>')+'<button class="btn" onclick="const t=document.getElementById(\'anTitle\').value.trim();if(t){D.notifs.unshift([t,document.getElementById(\'anScope\').value,\'Quản Trị Hệ Thống · Vừa xong\',false]);showScreen(\'admin-notifications\');showToast(\'Đã gửi thông báo\');}else showToast(\'Nhập tiêu đề thông báo\')">'+ic('send')+' Gửi thông báo</button></div>'
+    +'<div><div class="card" style="padding:.8rem 1rem;margin-bottom:.85rem;display:flex;gap:.55rem;flex-wrap:wrap;align-items:center;">'
+      +'<input class="input" style="flex:1;min-width:170px;" value="'+esc(anSearch)+'" placeholder="Tìm tiêu đề thông báo..." onkeydown="if(event.key===\'Enter\'){anSearch=this.value;showScreen(\'admin-notifications\');}" onchange="anSearch=this.value;">'
+      +'<select class="input" style="width:160px;" onchange="anScope=this.value;showScreen(\'admin-notifications\')"><option value="">Tất cả phạm vi</option><option'+(anScope==='Toàn trường'?' selected':'')+'>Toàn trường</option><option'+(anScope==='Theo chuyên ngành'?' selected':'')+'>Theo chuyên ngành</option><option'+(anScope==='Theo lớp học'?' selected':'')+'>Theo lớp học</option></select>'
+      +'<button class="btn btn-sm" onclick="showScreen(\'admin-notifications\')">'+ic('search',13)+' Lọc</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="anSearch=\'\';anScope=\'\';showScreen(\'admin-notifications\')">'+ic('rotate-ccw',13)+'</button>'
+    +'</div><h3 style="margin:.1rem 0 .8rem;font-size:.98rem;">Thông báo đã gửi ('+list.length+')</h3><div style="display:flex;flex-direction:column;gap:.7rem;">'+(list.map((n,i)=>'<div class="card lift" style="padding:.95rem 1.15rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;"><div><div style="font-weight:600;font-size:.87rem;">'+esc(n[0])+'</div><div style="font-size:.73rem;color:var(--ink3);margin-top:.25rem;">'+pill('p-slate','',n[1])+' · '+n[2]+'</div></div><button class="btn btn-danger btn-sm" onclick="D.notifs.splice('+i+',1);showScreen(\'admin-notifications\');showToast(\'Đã xóa thông báo\')">'+ic('trash-2',13)+'</button></div>').join('')||'<div class="card" style="padding:1.5rem;text-align:center;color:var(--ink3);">Không có thông báo phù hợp.</div>')+'</div></div></div>';
+},
 
 'admin-analytics':()=>{
   const grRows=D.submissions.filter(s=>s.score!=null).map(s=>[s.name,'Bài tập Tự luận 1: Phân tích yêu cầu LMS','Phân tích & Thiết kế Hệ thống (SDLC)','SE19304-SWE2011',s.score.toFixed(1),'04/12/2026']).concat([
@@ -1295,8 +1368,18 @@ const SCREENS={
     +'<div class="card section-card"><div class="sec-head"><p class="sec-title">Thông báo giảng viên</p><span class="sec-link" onclick="showScreen(\'teacher-notifications\')">Tất cả →</span></div><div>'+D.notifs.slice(0,3).map(n=>'<div style="padding:.78rem 1.1rem;border-top:1px solid var(--line);"><div style="font-weight:600;font-size:.81rem;">'+esc(n[0])+'</div><div style="font-size:.71rem;color:var(--ink3);margin-top:2px;">'+pill('p-slate','',n[1])+' · '+n[2]+'</div></div>').join('')+'</div></div>'
   +'</div></div>',
 
-'teacher-classes':()=>hdr('Giảng viên','Lớp phụ trách','')+'<div class="pad enter"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:1rem;">'
-  +D.classes.slice(0,5).map(c=>'<div class="card lift" style="padding:1.15rem 1.25rem;cursor:pointer;" onclick="activeClassId='+c.id+';showScreen(\'teacher-class-show\')"><div style="display:flex;justify-content:space-between;align-items:center;"><b style="font-size:.94rem;">'+c.name+'</b>'+pill('p-green','','Đang dạy')+'</div><div style="font-size:.82rem;font-weight:600;color:var(--ink2);margin:.45rem 0 .25rem;">'+c.subName+'</div><div style="font-size:.75rem;color:var(--ink3);margin-bottom:.75rem;">'+c.schedule+'</div><div class="pbar" style="margin-bottom:.65rem;"><span style="width:'+Math.round(c.done/c.total*100)+'%;"></span></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:.77rem;color:var(--ink3);"><span>'+ic('users',14)+' '+c.students.length+' SV · '+c.done+'/'+c.total+' buổi</span><span style="color:var(--emd);font-weight:600;">Xem lớp →</span></div></div>').join('')+'</div></div>',
+'teacher-classes':()=>{
+  const list=D.classes.slice(0,5).filter(c=>(!tcSearch||(c.name+c.subName+c.subCode+c.schedule).toLowerCase().includes(tcSearch.toLowerCase()))&&(!tcMajor||c.major===tcMajor));
+  return hdr('Giảng viên','Lớp phụ trách','')+'<div class="pad enter" style="display:flex;flex-direction:column;gap:1rem;">'
+    +'<div class="card" style="padding:.9rem 1.1rem;display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;">'
+      +'<input class="input" style="flex:1;min-width:200px;" value="'+esc(tcSearch)+'" placeholder="Tìm mã lớp, tên môn học..." onkeydown="if(event.key===\'Enter\'){tcSearch=this.value;showScreen(\'teacher-classes\');}" onchange="tcSearch=this.value;">'
+      +'<select class="input" style="width:220px;" onchange="tcMajor=this.value;showScreen(\'teacher-classes\')"><option value="">Tất cả chuyên ngành</option>'+D.majors.map(m=>'<option'+(tcMajor===m.name?' selected':'')+'>'+m.name+'</option>').join('')+'</select>'
+      +'<button class="btn btn-sm" onclick="showScreen(\'teacher-classes\')">'+ic('search',13)+' Lọc</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="tcSearch=\'\';tcMajor=\'\';showScreen(\'teacher-classes\')">'+ic('rotate-ccw',13)+' Đặt lại</button>'
+    +'</div>'
+    +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:1rem;">'
+    +(list.map(c=>'<div class="card lift" style="padding:1.15rem 1.25rem;cursor:pointer;" onclick="activeClassId='+c.id+';showScreen(\'teacher-class-show\')"><div style="display:flex;justify-content:space-between;align-items:center;"><b style="font-size:.94rem;">'+c.name+'</b>'+pill('p-green','','Đang dạy')+'</div><div style="font-size:.82rem;font-weight:600;color:var(--ink2);margin:.45rem 0 .25rem;">'+c.subName+'</div><div style="font-size:.75rem;color:var(--ink3);margin-bottom:.75rem;">'+c.schedule+'</div><div class="pbar" style="margin-bottom:.65rem;"><span style="width:'+Math.round(c.done/c.total*100)+'%;"></span></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:.77rem;color:var(--ink3);"><span>'+ic('users',14)+' '+c.students.length+' SV · '+c.done+'/'+c.total+' buổi</span><span style="color:var(--emd);font-weight:600;">Xem lớp →</span></div></div>').join('')||'<div class="card" style="padding:2rem;text-align:center;color:var(--ink3);grid-column:1/-1;">Không có lớp phù hợp.</div>')+'</div></div>';
+},
 
 'teacher-class-show':()=>{
   const c=D.classes.find(x=>x.id===activeClassId)||D.classes[1];
@@ -1308,9 +1391,20 @@ const SCREENS={
     +'</div></div>';
 },
 
-'teacher-attendance':()=>hdr('Giảng viên','Quản lý Điểm danh',pill('p-green','radio','LIVE 09:28'))+'<div class="pad enter">'
-  +'<div class="card" style="padding:.9rem 1.2rem;margin-bottom:1rem;display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;">'+chip('slate',ic('clock',14)+' Ca hiện tại: Ca 2 (09:25 – 11:25)')+pill('p-blue','radio','Đang mở điểm danh IT19302-OOP102')+'</div>'
-  +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1rem;">'+sessCard('Buổi #7 — Hôm nay','IT19302-OOP102 · 05/12 · Ca 2 · P201','open',0,0,0)+sessCard('Buổi #6','WD19301-WEB301 · 04/12 · Ca 1 · P301','done',7,1,0)+sessCard('Buổi #6','SE19304-SWE2011 · 03/12 · Ca 4 · P401','done',8,0,0)+'</div></div>',
+'teacher-attendance':()=>{
+  const sessions=[['Buổi #7 — Hôm nay','IT19302-OOP102 · 05/12 · Ca 2 · P201','IT19302-OOP102','open',0,0,0],['Buổi #6','WD19301-WEB301 · 04/12 · Ca 1 · P301','WD19301-WEB301','done',7,1,0],['Buổi #6','SE19304-SWE2011 · 03/12 · Ca 4 · P401','SE19304-SWE2011','done',8,0,0]];
+  const list=sessions.filter(s=>(!tattSearch||(s[0]+s[1]).toLowerCase().includes(tattSearch.toLowerCase()))&&(!tattCls||s[2]===tattCls)&&(!tattSt||s[3]===tattSt));
+  return hdr('Giảng viên','Quản lý Điểm danh',pill('p-green','radio','LIVE 09:28'))+'<div class="pad enter">'
+    +'<div class="card" style="padding:.9rem 1.2rem;margin-bottom:.85rem;display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;">'+chip('slate',ic('clock',14)+' Ca hiện tại: Ca 2 (09:25 – 11:25)')+pill('p-blue','radio','Đang mở điểm danh IT19302-OOP102')+'</div>'
+    +'<div class="card" style="padding:.9rem 1.1rem;margin-bottom:1rem;display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;">'
+      +'<input class="input" style="flex:1;min-width:190px;" value="'+esc(tattSearch)+'" placeholder="Tìm buổi học, mã lớp, phòng..." onkeydown="if(event.key===\'Enter\'){tattSearch=this.value;showScreen(\'teacher-attendance\');}" onchange="tattSearch=this.value;">'
+      +'<select class="input" style="width:200px;" onchange="tattCls=this.value;showScreen(\'teacher-attendance\')"><option value="">Tất cả lớp</option>'+D.classes.slice(0,5).map(c=>'<option value="'+c.name+'"'+(tattCls===c.name?' selected':'')+'>'+c.name+'</option>').join('')+'</select>'
+      +'<select class="input" style="width:165px;" onchange="tattSt=this.value;showScreen(\'teacher-attendance\')"><option value="">Tất cả trạng thái</option><option value="open"'+(tattSt==='open'?' selected':'')+'>Đang mở</option><option value="done"'+(tattSt==='done'?' selected':'')+'>Đã điểm danh</option></select>'
+      +'<button class="btn btn-sm" onclick="showScreen(\'teacher-attendance\')">'+ic('search',13)+' Lọc</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="tattSearch=\'\';tattCls=\'\';tattSt=\'\';showScreen(\'teacher-attendance\')">'+ic('rotate-ccw',13)+' Đặt lại</button>'
+    +'</div>'
+    +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1rem;">'+(list.map(s=>sessCard(s[0],s[1],s[3],s[4],s[5],s[6])).join('')||'<div class="card" style="padding:2rem;text-align:center;color:var(--ink3);grid-column:1/-1;">Không có buổi học phù hợp.</div>')+'</div></div>';
+},
 
 'teacher-attendance-edit':()=>hdr('Giảng viên / Điểm danh','Buổi #7 — IT19302-OOP102',backBtn('teacher-attendance'))+'<div class="pad enter">'
   +'<div class="card" style="padding:.8rem 1.15rem;margin-bottom:1rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;">'+pill('p-green','check','Đang trong cửa sổ điểm danh hợp lệ')+'<span style="font-size:.78rem;color:var(--ink3);">Ca 2 · 09:25 – 11:25 · P201</span><button class="btn btn-soft btn-sm" style="margin-left:auto;" onclick="markAllPresent()">'+ic('check-check',14)+' Điểm danh tất cả Có mặt</button></div>'
@@ -1320,12 +1414,31 @@ const SCREENS={
   }).join(''))
   +'<div style="margin-top:1rem;text-align:right;"><button class="btn" onclick="showToast(\'Đã lưu điểm danh buổi #7 thành công\')">'+ic('save')+' Lưu điểm danh</button></div></div>',
 
-'teacher-materials':()=>hdr('Giảng viên','Học liệu giảng dạy','')+'<div class="pad enter grid-1-2">'
-  +'<div class="card" style="padding:1.3rem;height:fit-content;"><h3 style="margin:0 0 1rem;font-size:.98rem;">Tải lên học liệu</h3>'+field('Lớp học','<select class="input">'+D.classes.slice(0,5).map(c=>'<option>'+c.name+' — '+c.subName+'</option>').join('')+'</select>')+field('Tiêu đề','<input class="input" placeholder="VD: Slide chương 4 — MVC & Eloquent">')+'<div style="border:2px dashed var(--line2);border-radius:12px;padding:1.5rem;text-align:center;color:var(--ink3);margin-bottom:.9rem;"><input type="file" style="font-size:.78rem;"></div><button class="btn" onclick="showToast(\'Đã đăng tải học liệu mới\')">'+ic('upload')+' Đăng học liệu</button></div>'
-  +'<div><h3 style="margin:.1rem 0 .8rem;font-size:.98rem;">Học liệu đã đăng</h3><div style="display:flex;flex-direction:column;gap:.65rem;">'+[['Slide Chương 3 — Kế thừa & Đa hình','IT19302-OOP102 · PDF · 2.4 MB'],['Tài liệu thực hành Laravel Routing & Blade','WD19301-WEB301 · PDF · 1.8 MB'],['Mẫu báo cáo Đặc tả yêu cầu SRS','SE19304-SWE2011 · DOCX · 320 KB'],['Lab 4 — Cấu hình VLAN & Subnetting','IT19303-NET201 · PDF · 1.2 MB']].map(m=>'<div class="card lift" style="padding:.9rem 1.15rem;display:flex;align-items:center;gap:.85rem;"><div style="width:40px;height:40px;border-radius:11px;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--emd);flex-shrink:0;">'+ic('file-text',19)+'</div><div style="flex:1;"><div style="font-weight:600;font-size:.85rem;">'+m[0]+'</div><div style="font-size:.73rem;color:var(--ink3);margin-top:2px;">'+m[1]+'</div></div><button class="btn btn-ghost btn-sm" onclick="showToast(\'Đang tải xuống...\')">'+ic('download',13)+'</button><button class="btn btn-danger btn-sm" onclick="showToast(\'Đã xóa học liệu\')">'+ic('trash-2',13)+'</button></div>').join('')+'</div></div></div>',
+'teacher-materials':()=>{
+  const mats=[['Slide Chương 3 — Kế thừa & Đa hình','IT19302-OOP102 · PDF · 2.4 MB','IT19302-OOP102'],['Tài liệu thực hành ASP.NET Core MVC','WD19301-WEB301 · PDF · 1.8 MB','WD19301-WEB301'],['Mẫu báo cáo Đặc tả yêu cầu SRS','SE19304-SWE2011 · DOCX · 320 KB','SE19304-SWE2011'],['Lab 4 — Cấu hình VLAN & Subnetting','IT19303-NET201 · PDF · 1.2 MB','IT19303-NET201']];
+  const list=mats.filter(m=>(!tmSearch||(m[0]+m[1]).toLowerCase().includes(tmSearch.toLowerCase()))&&(!tmCls||m[2]===tmCls));
+  return hdr('Giảng viên','Học liệu giảng dạy','')+'<div class="pad enter grid-1-2">'
+    +'<div class="card" style="padding:1.3rem;height:fit-content;"><h3 style="margin:0 0 1rem;font-size:.98rem;">Tải lên học liệu</h3>'+field('Lớp học','<select class="input">'+D.classes.slice(0,5).map(c=>'<option>'+c.name+' — '+c.subName+'</option>').join('')+'</select>')+field('Tiêu đề','<input class="input" placeholder="VD: Slide chương 4 — MVC & EF Core">')+'<div style="border:2px dashed var(--line2);border-radius:12px;padding:1.5rem;text-align:center;color:var(--ink3);margin-bottom:.9rem;"><input type="file" style="font-size:.78rem;"></div><button class="btn" onclick="showToast(\'Đã đăng tải học liệu mới\')">'+ic('upload')+' Đăng học liệu</button></div>'
+    +'<div><div class="card" style="padding:.8rem 1rem;margin-bottom:.85rem;display:flex;gap:.55rem;flex-wrap:wrap;align-items:center;">'
+      +'<input class="input" style="flex:1;min-width:160px;" value="'+esc(tmSearch)+'" placeholder="Tìm tên học liệu..." onkeydown="if(event.key===\'Enter\'){tmSearch=this.value;showScreen(\'teacher-materials\');}" onchange="tmSearch=this.value;">'
+      +'<select class="input" style="width:180px;" onchange="tmCls=this.value;showScreen(\'teacher-materials\')"><option value="">Tất cả lớp</option>'+D.classes.slice(0,5).map(c=>'<option value="'+c.name+'"'+(tmCls===c.name?' selected':'')+'>'+c.name+'</option>').join('')+'</select>'
+      +'<button class="btn btn-sm" onclick="showScreen(\'teacher-materials\')">'+ic('search',13)+' Lọc</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="tmSearch=\'\';tmCls=\'\';showScreen(\'teacher-materials\')">'+ic('rotate-ccw',13)+'</button>'
+    +'</div><h3 style="margin:.1rem 0 .8rem;font-size:.98rem;">Học liệu đã đăng ('+list.length+')</h3><div style="display:flex;flex-direction:column;gap:.65rem;">'+(list.map(m=>'<div class="card lift" style="padding:.9rem 1.15rem;display:flex;align-items:center;gap:.85rem;"><div style="width:40px;height:40px;border-radius:11px;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--emd);flex-shrink:0;">'+ic('file-text',19)+'</div><div style="flex:1;"><div style="font-weight:600;font-size:.85rem;">'+m[0]+'</div><div style="font-size:.73rem;color:var(--ink3);margin-top:2px;">'+m[1]+'</div></div><button class="btn btn-ghost btn-sm" onclick="showToast(\'Đang tải xuống...\')">'+ic('download',13)+'</button><button class="btn btn-danger btn-sm" onclick="showToast(\'Đã xóa học liệu\')">'+ic('trash-2',13)+'</button></div>').join('')||'<div class="card" style="padding:1.5rem;text-align:center;color:var(--ink3);">Không tìm thấy học liệu phù hợp.</div>')+'</div></div></div>';
+},
 
-'teacher-assignments':()=>hdr('Giảng viên','Bài tập & Chấm bài','<button class="btn btn-sm" onclick="openTeacherAsgForm()">'+ic('plus',14)+' Tạo bài tập</button>')+'<div class="pad enter">'
-  +table(['Tên bài tập','Loại','Lớp','Hạn nộp','Trạng thái','Thao tác'],D.assignments.map(a=>'<tr><td style="font-weight:600;"><a style="color:var(--emd);cursor:pointer;" onclick="activeAsgId='+a.id+';showScreen(\'teacher-assignment-show\')">'+esc(a.title)+'</a></td><td>'+pill(a.type==='essay'?'p-blue':'p-violet','',a.type==='essay'?'Tự luận':'Trắc nghiệm')+'</td><td class="mono" style="font-size:.76rem;">'+a.cls+'</td><td>'+a.dueShort+'</td><td>'+pill(a.status==='Đang mở'?'p-green':'p-slate','',a.status)+'</td><td style="text-align:right;"><div style="display:flex;gap:.3rem;justify-content:flex-end;"><button class="btn btn-ghost btn-sm" onclick="openTeacherAsgForm('+a.id+')">'+ic('pencil',13)+'</button><button class="btn btn-soft btn-sm" onclick="activeAsgId='+a.id+';showScreen(\'teacher-grading\')">'+ic('clipboard-check',13)+' Chấm bài</button></div></td></tr>').join(''))+'</div>',
+'teacher-assignments':()=>{
+  const list=D.assignments.filter(a=>(!taSearch||(a.title+a.cls).toLowerCase().includes(taSearch.toLowerCase()))&&(!taCls||a.cls===taCls)&&(!taType||a.type===taType));
+  return hdr('Giảng viên','Bài tập & Chấm bài','<button class="btn btn-sm" onclick="openTeacherAsgForm()">'+ic('plus',14)+' Tạo bài tập</button>')+'<div class="pad enter" style="display:flex;flex-direction:column;gap:1rem;">'
+    +'<div class="card" style="padding:.9rem 1.1rem;display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;">'
+      +'<input class="input" style="flex:1;min-width:200px;" value="'+esc(taSearch)+'" placeholder="Tìm tên bài tập hoặc mã lớp..." onkeydown="if(event.key===\'Enter\'){taSearch=this.value;showScreen(\'teacher-assignments\');}" onchange="taSearch=this.value;">'
+      +'<select class="input" style="width:200px;" onchange="taCls=this.value;showScreen(\'teacher-assignments\')"><option value="">Tất cả lớp</option>'+D.classes.map(c=>'<option value="'+c.name+'"'+(taCls===c.name?' selected':'')+'>'+c.name+'</option>').join('')+'</select>'
+      +'<select class="input" style="width:150px;" onchange="taType=this.value;showScreen(\'teacher-assignments\')"><option value="">Tất cả loại</option><option value="essay"'+(taType==='essay'?' selected':'')+'>Tự luận</option><option value="quiz"'+(taType==='quiz'?' selected':'')+'>Trắc nghiệm</option></select>'
+      +'<button class="btn btn-sm" onclick="showScreen(\'teacher-assignments\')">'+ic('search',13)+' Lọc</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="taSearch=\'\';taCls=\'\';taType=\'\';showScreen(\'teacher-assignments\')">'+ic('rotate-ccw',13)+' Đặt lại</button>'
+    +'</div>'
+    +table(['Tên bài tập','Loại','Lớp','Hạn nộp','Trạng thái','Thao tác'],list.map(a=>'<tr><td style="font-weight:600;"><a style="color:var(--emd);cursor:pointer;" onclick="activeAsgId='+a.id+';showScreen(\'teacher-assignment-show\')">'+esc(a.title)+'</a></td><td>'+pill(a.type==='essay'?'p-blue':'p-violet','',a.type==='essay'?'Tự luận':'Trắc nghiệm')+'</td><td class="mono" style="font-size:.76rem;">'+a.cls+'</td><td>'+a.dueShort+'</td><td>'+pill(a.status==='Đang mở'?'p-green':'p-slate','',a.status)+'</td><td style="text-align:right;"><div style="display:flex;gap:.3rem;justify-content:flex-end;"><button class="btn btn-ghost btn-sm" onclick="openTeacherAsgForm('+a.id+')">'+ic('pencil',13)+'</button><button class="btn btn-soft btn-sm" onclick="activeAsgId='+a.id+';showScreen(\'teacher-grading\')">'+ic('clipboard-check',13)+' Chấm bài</button></div></td></tr>').join('')||'<tr><td colspan="6" style="text-align:center;color:var(--ink3);padding:2rem;">Không có bài tập nào phù hợp.</td></tr>')+'</div>';
+},
 
 'teacher-assignment-show':()=>{
   const a=D.assignments.find(x=>x.id===activeAsgId)||D.assignments[0];
@@ -1410,9 +1523,16 @@ const SCREENS={
 
 'teacher-grading-show':()=>renderGradingShow(),
 
-'teacher-notifications':()=>hdr('Giảng viên','Thông báo lớp','')+'<div class="pad enter grid-1-2">'
-  +'<div class="card" style="padding:1.3rem;height:fit-content;"><h3 style="margin:0 0 1rem;font-size:.98rem;">Gửi thông báo tới lớp</h3>'+field('Chọn lớp','<select class="input">'+D.classes.slice(0,5).map(c=>'<option>'+c.name+' — '+c.subName+'</option>').join('')+'</select>')+field('Tiêu đề','<input class="input" placeholder="VD: Nhắc nộp bài tập tuần 5">')+field('Nội dung','<textarea class="input" rows="4"></textarea>')+'<button class="btn" onclick="showToast(\'Đã gửi thông báo tới sinh viên trong lớp\')">'+ic('send')+' Gửi thông báo</button></div>'
-  +'<div><h3 style="margin:.1rem 0 .8rem;font-size:.98rem;">Đã gửi gần đây</h3><div style="display:flex;flex-direction:column;gap:.7rem;">'+D.notifs.map(n=>'<div class="card lift" style="padding:.95rem 1.15rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;"><div><div style="font-weight:600;font-size:.86rem;">'+esc(n[0])+'</div><div style="font-size:.73rem;color:var(--ink3);margin-top:.2rem;">'+pill('p-slate','',n[1])+' · '+n[2]+'</div></div></div>').join('')+'</div></div></div>',
+'teacher-notifications':()=>{
+  const list=D.notifs.filter(n=>!tnSearch||(n[0]+n[1]+n[2]).toLowerCase().includes(tnSearch.toLowerCase()));
+  return hdr('Giảng viên','Thông báo lớp','')+'<div class="pad enter grid-1-2">'
+    +'<div class="card" style="padding:1.3rem;height:fit-content;"><h3 style="margin:0 0 1rem;font-size:.98rem;">Gửi thông báo tới lớp</h3>'+field('Chọn lớp','<select class="input">'+D.classes.slice(0,5).map(c=>'<option>'+c.name+' — '+c.subName+'</option>').join('')+'</select>')+field('Tiêu đề','<input class="input" placeholder="VD: Nhắc nộp bài tập tuần 5">')+field('Nội dung','<textarea class="input" rows="4"></textarea>')+'<button class="btn" onclick="showToast(\'Đã gửi thông báo tới sinh viên trong lớp\')">'+ic('send')+' Gửi thông báo</button></div>'
+    +'<div><div class="card" style="padding:.8rem 1rem;margin-bottom:.85rem;display:flex;gap:.55rem;flex-wrap:wrap;align-items:center;">'
+      +'<input class="input" style="flex:1;min-width:170px;" value="'+esc(tnSearch)+'" placeholder="Tìm tiêu đề hoặc lớp..." onkeydown="if(event.key===\'Enter\'){tnSearch=this.value;showScreen(\'teacher-notifications\');}" onchange="tnSearch=this.value;">'
+      +'<button class="btn btn-sm" onclick="showScreen(\'teacher-notifications\')">'+ic('search',13)+' Tìm</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="tnSearch=\'\';showScreen(\'teacher-notifications\')">'+ic('rotate-ccw',13)+'</button>'
+    +'</div><h3 style="margin:.1rem 0 .8rem;font-size:.98rem;">Đã gửi gần đây ('+list.length+')</h3><div style="display:flex;flex-direction:column;gap:.7rem;">'+(list.map(n=>'<div class="card lift" style="padding:.95rem 1.15rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;"><div><div style="font-weight:600;font-size:.86rem;">'+esc(n[0])+'</div><div style="font-size:.73rem;color:var(--ink3);margin-top:.2rem;">'+pill('p-slate','',n[1])+' · '+n[2]+'</div></div></div>').join('')||'<div class="card" style="padding:1.5rem;text-align:center;color:var(--ink3);">Không có thông báo phù hợp.</div>')+'</div></div></div>';
+},
 
 'teacher-analytics':()=>{
   const grRows=D.submissions.filter(s=>s.score!=null).map(s=>[s.name,s.code,'Bài tập Tự luận 1: Phân tích yêu cầu LMS','SE19304-SWE2011',s.score.toFixed(1),'04/12/2026']);
@@ -1507,16 +1627,37 @@ const SCREENS={
     +'</div>';
 },
 
-'student-materials':()=>hdr('Sinh viên / Học tập','Học liệu môn học','')+'<div class="pad enter">'
-  +[['WD19301-WEB301 — Lập trình Web với Laravel',[['Slide Chương 1–3: Routing, Controller & Blade','PDF · 2.1 MB'],['Lab thực hành Eloquent ORM & Migration','DOCX · 420 KB']]],['IT19302-OOP102 — Lập trình hướng đối tượng',[['Slide Chương 3: Kế thừa & Đa hình','PDF · 2.4 MB'],['Bài tập thực hành tuần 5','DOCX · 180 KB']]],['SE19304-SWE2011 — Phân tích & Thiết kế Hệ thống (SDLC)',[['Giáo trình Quy trình SDLC & Agile','PDF · 3.8 MB'],['Mẫu đặc tả yêu cầu phần mềm SRS','DOCX · 320 KB']]]].map(g=>'<div style="margin-bottom:1.35rem;"><h3 style="font-size:.94rem;margin:0 0 .7rem;">'+g[0]+'</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem;">'+g[1].map(m=>'<div class="card lift" style="padding:1.1rem;"><div style="width:40px;height:40px;border-radius:11px;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--emd);margin-bottom:.7rem;">'+ic('file-text',20)+'</div><div style="font-weight:600;font-size:.85rem;margin-bottom:.25rem;">'+m[0]+'</div><div style="font-size:.73rem;color:var(--ink3);margin-bottom:.8rem;">'+m[1]+'</div><button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;" onclick="showToast(\'Đang tải xuống tài liệu...\')">'+ic('download',13)+' Tải xuống</button></div>').join('')+'</div></div>').join('')+'</div>',
+'student-materials':()=>{
+  const groups=[['WD19301-WEB301','WD19301-WEB301 — Lập trình Web ASP.NET Core',[['Slide Chương 1–3: Routing, Controller & Razor','PDF · 2.1 MB'],['Lab thực hành EF Core & Migration','DOCX · 420 KB']]],['IT19302-OOP102','IT19302-OOP102 — Lập trình hướng đối tượng',[['Slide Chương 3: Kế thừa & Đa hình','PDF · 2.4 MB'],['Bài tập thực hành tuần 5','DOCX · 180 KB']]],['SE19304-SWE2011','SE19304-SWE2011 — Phân tích & Thiết kế Hệ thống (SDLC)',[['Giáo trình Quy trình SDLC & Agile','PDF · 3.8 MB'],['Mẫu đặc tả yêu cầu phần mềm SRS','DOCX · 320 KB']]]];
+  const filtered=groups.filter(g=>!smCls||g[0]===smCls).map(g=>[g[0],g[1],g[2].filter(m=>!smSearch||(m[0]+m[1]+g[1]).toLowerCase().includes(smSearch.toLowerCase()))]).filter(g=>g[2].length>0);
+  return hdr('Sinh viên / Học tập','Học liệu môn học','')+'<div class="pad enter">'
+    +'<div class="card" style="padding:.9rem 1.1rem;margin-bottom:1.1rem;display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;">'
+      +'<input class="input" style="flex:1;min-width:200px;" value="'+esc(smSearch)+'" placeholder="Tìm tên tài liệu, môn học..." onkeydown="if(event.key===\'Enter\'){smSearch=this.value;showScreen(\'student-materials\');}" onchange="smSearch=this.value;">'
+      +'<select class="input" style="width:220px;" onchange="smCls=this.value;showScreen(\'student-materials\')"><option value="">Tất cả lớp / môn học</option>'+groups.map(g=>'<option value="'+g[0]+'"'+(smCls===g[0]?' selected':'')+'>'+g[0]+'</option>').join('')+'</select>'
+      +'<button class="btn btn-sm" onclick="showScreen(\'student-materials\')">'+ic('search',13)+' Lọc</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="smSearch=\'\';smCls=\'\';showScreen(\'student-materials\')">'+ic('rotate-ccw',13)+' Đặt lại</button>'
+    +'</div>'
+    +(filtered.map(g=>'<div style="margin-bottom:1.35rem;"><h3 style="font-size:.94rem;margin:0 0 .7rem;">'+g[1]+'</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem;">'+g[2].map(m=>'<div class="card lift" style="padding:1.1rem;"><div style="width:40px;height:40px;border-radius:11px;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--emd);margin-bottom:.7rem;">'+ic('file-text',20)+'</div><div style="font-weight:600;font-size:.85rem;margin-bottom:.25rem;">'+m[0]+'</div><div style="font-size:.73rem;color:var(--ink3);margin-bottom:.8rem;">'+m[1]+'</div><button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;" onclick="showToast(\'Đang tải xuống tài liệu...\')">'+ic('download',13)+' Tải xuống</button></div>').join('')+'</div></div>').join('')||'<div class="card" style="padding:2rem;text-align:center;color:var(--ink3);">Không tìm thấy học liệu phù hợp.</div>')+'</div>';
+},
 
-'student-assignments':()=>hdr('Sinh viên / Học tập','Bài tập & Quiz','')+'<div class="pad enter"><div style="display:flex;flex-direction:column;gap:.75rem;">'
-  +D.assignments.map(a=>{
-    const sub=a.studentSub;
-    const stPill=sub.submitted?(sub.score!=null?pill('p-green','check','Đã chấm: '+sub.score.toFixed(1)+'đ'):pill('p-blue','check','Đã nộp · Chờ chấm')):pill('p-amber','clock','Chưa nộp');
-    const btnLbl=sub.submitted?'Xem bài & kết quả':(a.type==='quiz'?'Làm Quiz ngay':'Nộp bài Tự luận');
-    return '<div class="card lift" style="padding:1rem 1.2rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;cursor:pointer;" onclick="openStudentAsg('+a.id+')"><div><div style="font-weight:600;font-size:.9rem;">'+esc(a.title)+'</div><div style="font-size:.75rem;color:var(--ink3);margin-top:.25rem;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;">'+pill('p-slate','',a.cls)+pill(a.type==='essay'?'p-blue':'p-violet','',a.type==='essay'?'Tự luận':'Trắc nghiệm')+'<span>Hạn nộp: <b>'+a.dueShort+'</b></span></div></div><div style="display:flex;gap:.55rem;align-items:center;">'+stPill+'<button class="btn btn-sm">'+btnLbl+'</button></div></div>';
-  }).join('')+'</div></div>',
+'student-assignments':()=>{
+  const list=D.assignments.filter(a=>(!saSearch||(a.title+a.cls).toLowerCase().includes(saSearch.toLowerCase()))&&(!saCls||a.cls===saCls)&&(!saType||a.type===saType));
+  return hdr('Sinh viên / Học tập','Bài tập & Quiz','')+'<div class="pad enter" style="display:flex;flex-direction:column;gap:1rem;">'
+    +'<div class="card" style="padding:.9rem 1.1rem;display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;">'
+      +'<input class="input" style="flex:1;min-width:200px;" value="'+esc(saSearch)+'" placeholder="Tìm tên bài tập..." onkeydown="if(event.key===\'Enter\'){saSearch=this.value;showScreen(\'student-assignments\');}" onchange="saSearch=this.value;">'
+      +'<select class="input" style="width:200px;" onchange="saCls=this.value;showScreen(\'student-assignments\')"><option value="">Tất cả lớp</option>'+D.classes.map(c=>'<option value="'+c.name+'"'+(saCls===c.name?' selected':'')+'>'+c.name+'</option>').join('')+'</select>'
+      +'<select class="input" style="width:150px;" onchange="saType=this.value;showScreen(\'student-assignments\')"><option value="">Tất cả loại</option><option value="essay"'+(saType==='essay'?' selected':'')+'>Tự luận</option><option value="quiz"'+(saType==='quiz'?' selected':'')+'>Trắc nghiệm</option></select>'
+      +'<button class="btn btn-sm" onclick="showScreen(\'student-assignments\')">'+ic('search',13)+' Lọc</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="saSearch=\'\';saCls=\'\';saType=\'\';showScreen(\'student-assignments\')">'+ic('rotate-ccw',13)+' Đặt lại</button>'
+    +'</div>'
+    +'<div style="display:flex;flex-direction:column;gap:.75rem;">'
+    +(list.map(a=>{
+      const sub=a.studentSub;
+      const stPill=sub.submitted?(sub.score!=null?pill('p-green','check','Đã chấm: '+sub.score.toFixed(1)+'đ'):pill('p-blue','check','Đã nộp · Chờ chấm')):pill('p-amber','clock','Chưa nộp');
+      const btnLbl=sub.submitted?'Xem bài & kết quả':(a.type==='quiz'?'Làm Quiz ngay':'Nộp bài Tự luận');
+      return '<div class="card lift" style="padding:1rem 1.2rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;cursor:pointer;" onclick="openStudentAsg('+a.id+')"><div><div style="font-weight:600;font-size:.9rem;">'+esc(a.title)+'</div><div style="font-size:.75rem;color:var(--ink3);margin-top:.25rem;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;">'+pill('p-slate','',a.cls)+pill(a.type==='essay'?'p-blue':'p-violet','',a.type==='essay'?'Tự luận':'Trắc nghiệm')+'<span>Hạn nộp: <b>'+a.dueShort+'</b></span></div></div><div style="display:flex;gap:.55rem;align-items:center;">'+stPill+'<button class="btn btn-sm">'+btnLbl+'</button></div></div>';
+    }).join('')||'<div class="card" style="padding:2rem;text-align:center;color:var(--ink3);">Không có bài tập phù hợp.</div>')+'</div></div>';
+},
 
 'student-assignment-show':()=>renderStudentAssignmentShow(),
 'student-quiz-take':()=>renderQuizTake(),
@@ -1548,14 +1689,24 @@ const SCREENS={
     +'</div>';
 },
 
-'student-notifications':()=>hdr('Sinh viên','Thông báo','<button class="btn btn-ghost btn-sm" onclick="markAllRead()">'+ic('check-check',13)+' Đánh dấu tất cả đã đọc</button>')+'<div class="pad enter"><div style="display:flex;flex-direction:column;gap:.7rem;">'
-  +D.notifs.map(n=>'<div class="card lift" style="padding:1rem 1.2rem;display:flex;gap:.9rem;align-items:flex-start;'+(!n[3]?'border-left:3px solid var(--em);':'')+'"><div style="width:36px;height:36px;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--emd);flex-shrink:0;">'+ic('bell',17)+'</div><div style="flex:1;"><div style="font-weight:600;font-size:.87rem;">'+esc(n[0])+'</div><div style="font-size:.74rem;color:var(--ink3);margin-top:.22rem;">'+pill('p-slate','',n[1])+' · '+n[2]+'</div></div>'+(n[3]?pill('p-blue','check','Đã đọc'):pill('p-amber','','Mới'))+'</div>').join('')+'</div></div>',
+'student-notifications':()=>{
+  const list=D.notifs.filter(n=>(!snSearch||(n[0]+n[1]+n[2]).toLowerCase().includes(snSearch.toLowerCase()))&&(!snSt||(snSt==='unread'?!n[3]:n[3])));
+  return hdr('Sinh viên','Thông báo','<button class="btn btn-ghost btn-sm" onclick="markAllRead()">'+ic('check-check',13)+' Đánh dấu tất cả đã đọc</button>')+'<div class="pad enter" style="display:flex;flex-direction:column;gap:.85rem;">'
+    +'<div class="card" style="padding:.9rem 1.1rem;display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;">'
+      +'<input class="input" style="flex:1;min-width:200px;" value="'+esc(snSearch)+'" placeholder="Tìm tiêu đề thông báo..." onkeydown="if(event.key===\'Enter\'){snSearch=this.value;showScreen(\'student-notifications\');}" onchange="snSearch=this.value;">'
+      +'<select class="input" style="width:165px;" onchange="snSt=this.value;showScreen(\'student-notifications\')"><option value="">Tất cả trạng thái</option><option value="unread"'+(snSt==='unread'?' selected':'')+'>Chưa đọc</option><option value="read"'+(snSt==='read'?' selected':'')+'>Đã đọc</option></select>'
+      +'<button class="btn btn-sm" onclick="showScreen(\'student-notifications\')">'+ic('search',13)+' Lọc</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="snSearch=\'\';snSt=\'\';showScreen(\'student-notifications\')">'+ic('rotate-ccw',13)+' Đặt lại</button>'
+    +'</div>'
+    +'<div style="display:flex;flex-direction:column;gap:.7rem;">'
+    +(list.map(n=>'<div class="card lift" style="padding:1rem 1.2rem;display:flex;gap:.9rem;align-items:flex-start;'+(!n[3]?'border-left:3px solid var(--em);':'')+'"><div style="width:36px;height:36px;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--emd);flex-shrink:0;">'+ic('bell',17)+'</div><div style="flex:1;"><div style="font-weight:600;font-size:.87rem;">'+esc(n[0])+'</div><div style="font-size:.74rem;color:var(--ink3);margin-top:.22rem;">'+pill('p-slate','',n[1])+' · '+n[2]+'</div></div>'+(n[3]?pill('p-blue','check','Đã đọc'):pill('p-amber','','Mới'))+'</div>').join('')||'<div class="card" style="padding:2rem;text-align:center;color:var(--ink3);">Không có thông báo phù hợp.</div>')+'</div></div>';
+},
 
 'profile':()=>{
   const u=NAV[role];
   return hdr('Tài khoản','Hồ sơ cá nhân','')+'<div class="pad enter grid-2" style="max-width:940px;">'
-    +'<div class="card" style="padding:1.35rem;"><h3 style="margin:0 0 1rem;font-size:.98rem;">Thông tin cá nhân</h3><div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.1rem;"><div style="width:58px;height:58px;border-radius:16px;background:var(--em);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.35rem;">'+u.av+'</div><div><div style="font-weight:700;font-size:.95rem;">'+u.name+'</div><div style="font-size:.76rem;color:var(--ink3);">'+u.role+'</div><button class="btn btn-ghost btn-sm" style="margin-top:6px;" onclick="showToast(\'Chọn ảnh đại diện mới\')">'+ic('camera',13)+' Đổi ảnh đại diện</button></div></div>'+field('Họ và tên','<input class="input" value="'+u.name+'">')+field('Email hệ thống','<input class="input" value="'+u.email+'" disabled>')+field('Số điện thoại','<input class="input" value="0901 234 567">')+'<button class="btn" onclick="showToast(\'Đã cập nhật hồ sơ cá nhân\')">'+ic('save')+' Lưu thay đổi</button></div>'
-    +'<div class="card" style="padding:1.35rem;height:fit-content;"><h3 style="margin:0 0 1rem;font-size:.98rem;">Đổi mật khẩu</h3>'+field('Mật khẩu hiện tại','<input class="input" type="password" placeholder="••••••••">')+field('Mật khẩu mới','<input class="input" type="password" placeholder="Tối thiểu 8 ký tự">')+field('Xác nhận mật khẩu mới','<input class="input" type="password" placeholder="Nhập lại mật khẩu mới">')+'<button class="btn" onclick="showToast(\'Đã cập nhật mật khẩu thành công\')">'+ic('lock')+' Cập nhật mật khẩu</button></div></div>';
+    +'<div class="card" style="padding:1.35rem;"><h3 style="margin:0 0 1rem;font-size:.98rem;">Thông tin cá nhân</h3><div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.1rem;"><div style="width:58px;height:58px;border-radius:16px;background:var(--em);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.35rem;">'+u.av+'</div><div><div style="font-weight:700;font-size:.95rem;">'+u.name+'</div><div style="font-size:.76rem;color:var(--ink3);">'+u.role+'</div></div></div>'+field('Họ và tên','<input class="input" value="'+u.name+'">')+'<div class="grid-2">'+field('Số điện thoại','<input class="input" value="0901 234 567">')+field('Ngày sinh','<input class="input" type="date" value="2005-08-15">')+'</div><div class="grid-2">'+field('Giới tính','<select class="input"><option selected>Nam</option><option>Nữ</option></select>')+(role==='student'?field('Mã sinh viên','<input class="input mono" value="BH00101">'):field('Email hệ thống','<input class="input" value="'+u.email+'" disabled>'))+'</div>'+field('Địa chỉ','<input class="input" value="Hà Nội">')+'<button class="btn" onclick="showToast(\'Đã cập nhật hồ sơ cá nhân\')">'+ic('save')+' Lưu thay đổi</button></div>'
+    +'<div class="card" style="padding:1.35rem;height:fit-content;"><h3 style="margin:0 0 1rem;font-size:.98rem;">Đổi mật khẩu</h3>'+field('Mật khẩu hiện tại','<input class="input" type="password" placeholder="••••••••">')+field('Mật khẩu mới','<input class="input" type="password" placeholder="Tối thiểu 6 ký tự">')+field('Xác nhận mật khẩu mới','<input class="input" type="password" placeholder="Nhập lại mật khẩu mới">')+'<button class="btn" onclick="showToast(\'Đã cập nhật mật khẩu thành công\')">'+ic('lock')+' Cập nhật mật khẩu</button></div></div>';
 }
 };
 
@@ -1576,7 +1727,7 @@ function mHead(t){return '<div class="modal-head"><h3 style="margin:0;font-size:
 function openExtend(){openModal(mHead('Gia hạn thời gian nộp bài')+'<div style="padding:1.3rem;">'+field('Hạn nộp mới','<input class="input" type="datetime-local" value="2026-12-12T23:59">')+'<label style="display:flex;gap:.5rem;align-items:center;font-size:.78rem;background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:.7rem;margin-bottom:1rem;"><input type="checkbox" checked> Gửi thông báo gia hạn đến toàn bộ sinh viên trong lớp.</label><div style="display:flex;justify-content:flex-end;gap:.5rem;"><button class="btn btn-ghost" onclick="closeModal()">Hủy</button><button class="btn" onclick="closeModal();showToast(\'Đã cập nhật hạn nộp bài mới\')">'+ic('check')+' Lưu hạn nộp</button></div></div>');}
 function openResetPw(name){openModal(mHead('Đặt lại mật khẩu')+'<div style="padding:1.3rem;"><p style="font-size:.83rem;color:var(--ink2);margin:0 0 1rem;">Đặt lại mật khẩu mới cho tài khoản <b>'+name+'</b>.</p>'+field('Mật khẩu mới','<input class="input" type="password" value="••••••••">')+'<div style="display:flex;justify-content:flex-end;gap:.5rem;"><button class="btn btn-ghost" onclick="closeModal()">Hủy</button><button class="btn" onclick="closeModal();showToast(\'Đã đặt lại mật khẩu cho '+name+'\')">'+ic('key')+' Xác nhận</button></div></div>');}
 function openPreviewPdf(name,isGraded){
-  openModal(mHead((isGraded?'Bài đã chấm — ':'Xem bài nộp — ')+name)+'<div style="padding:1.3rem;background:#eef2f0;"><div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:1.5rem;font-size:.82rem;line-height:1.75;color:var(--ink2);position:relative;"><b>BÁO CÁO ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS) — SMART LMS</b><br>Sinh viên: Phạm Quốc Thắng (BD00101)<br><br>1. Biểu đồ Use Case tổng quát cho 3 vai trò.<br>2. Đặc tả chi tiết 3 Use Case cốt lõi.<br>3. Thiết kế ERD chuẩn 3NF và ràng buộc khóa ngoại.'+(isGraded?'<div style="margin-top:1rem;padding:.7rem .9rem;border:2px solid #10b981;background:#ecfdf5;border-radius:8px;color:#065f46;font-weight:700;">Ghi chú chấm bài của Giảng viên: Phân tích rõ ràng, đạt 9.0/10 điểm!</div>':'')+'</div></div>');
+  openModal(mHead((isGraded?'Bài đã chấm — ':'Xem bài nộp — ')+name)+'<div style="padding:1.3rem;background:#eef2f0;"><div style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:1.5rem;font-size:.82rem;line-height:1.75;color:var(--ink2);position:relative;"><b>BÁO CÁO ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS) — SIMS</b><br>Sinh viên: Phạm Quốc Thắng (BD00101)<br><br>1. Biểu đồ Use Case tổng quát cho 3 vai trò.<br>2. Đặc tả chi tiết 3 Use Case cốt lõi.<br>3. Thiết kế ERD chuẩn 3NF và ràng buộc khóa ngoại.'+(isGraded?'<div style="margin-top:1rem;padding:.7rem .9rem;border:2px solid #10b981;background:#ecfdf5;border-radius:8px;color:#065f46;font-weight:700;">Ghi chú chấm bài của Giảng viên: Phân tích rõ ràng, đạt 9.0/10 điểm!</div>':'')+'</div></div>');
 }
 function openEditSessionModal(classId,sessId){
   const c=D.classes.find(x=>x.id===classId), s=c?.sessions?.find(x=>x.id===sessId);if(!s)return;
@@ -1605,27 +1756,27 @@ function saveEditSession(classId,sessId){
 function getReportDataset(key){
   if(key==='admin-grades'||key==='teacher-grades'){
     return {
-      title:'BÁO CÁO ĐIỂM SỐ SINH VIÊN — SMART LMS',
+      title:'BÁO CÁO ĐIỂM SỐ SINH VIÊN — SIMS',
       headers:['Sinh viên','Mã SV','Bài tập','Lớp học','Điểm','Ngày chấm'],
       rows:D.submissions.filter(s=>s.score!=null).map(s=>[s.name,s.code,'Bài tập Tự luận 1: Phân tích yêu cầu LMS','SE19304-SWE2011',s.score.toFixed(1),'04/12/2026']).concat([['Phạm Quốc Thắng','BD00101','Quiz kiểm tra kiến thức — Mạng máy tính','IT19303-NET201','7.5','04/12/2026']])
     };
   }
   if(key==='admin-attendance'||key==='teacher-attendance'){
     return {
-      title:'BÁO CÁO CHUYÊN CẦN & ĐIỂM DANH — SMART LMS',
+      title:'BÁO CÁO CHUYÊN CẦN & ĐIỂM DANH — SIMS',
       headers:['Sinh viên','Môn học','Lớp học','Trạng thái','Ngày điểm danh'],
       rows:D.studentAttRecords.map(r=>['Phạm Quốc Thắng',r.sub,r.cls,r.st==='P'?'Có mặt':r.st==='L'?'Đi muộn':'Vắng mặt',r.date])
     };
   }
   if(key==='admin-courses'){
     return {
-      title:'BÁO CÁO KHÓA HỌC & CHUYÊN NGÀNH — SMART LMS',
+      title:'BÁO CÁO KHÓA HỌC & CHUYÊN NGÀNH — SIMS',
       headers:['Mã ngành','Tên chuyên ngành','Số môn học','Số sinh viên','Điểm TB'],
       rows:D.majors.map(m=>[m.code,m.name,m.subjects,m.students,'8.2'])
     };
   }
   return {
-    title:'BÁO CÁO DANH SÁCH NGƯỜI DÙNG — SMART LMS',
+    title:'BÁO CÁO DANH SÁCH NGƯỜI DÙNG — SIMS',
     headers:['Mã','Họ và tên','Email','Vai trò','Trạng thái'],
     rows:D.users.map(u=>[u.code,u.name,u.email,u.role,u.status])
   };
@@ -1642,24 +1793,24 @@ function exportPdfPreview(key,fileBase){
   const ds=getReportDataset(key);
   openModal(mHead('Xem trước bản in PDF — '+fileBase)
     +'<div style="padding:1.3rem;">'
-    +'<div style="text-align:center;margin-bottom:1rem;"><div style="font-weight:800;font-size:1rem;color:#0f3b2b;">'+ds.title+'</div><div style="font-size:.75rem;color:var(--ink3);">Ngày xuất: 05/12/2026 · Hệ thống Smart LMS</div></div>'
+    +'<div style="text-align:center;margin-bottom:1rem;"><div style="font-weight:800;font-size:1rem;color:#0f3b2b;">'+ds.title+'</div><div style="font-size:.75rem;color:var(--ink3);">Ngày xuất: 05/12/2026 · Hệ thống SIMS</div></div>'
     +table(ds.headers,ds.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join(''))
     +'<div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem;"><button class="btn btn-ghost" onclick="closeModal()">Đóng</button><button class="btn" style="background:#e11d48;" onclick="window.print()">'+ic('printer',14)+' In / Lưu file PDF</button></div></div>');
 }
 
 /* ===== Navigation (NO Tickets, NO AI, NO Risk) ===== */
 const NAV={
-  admin:{name:'Quản Trị Hệ Thống',email:'admin@lms.vn',role:'Quản trị viên',av:'Q',groups:[
+  admin:{name:'Quản Trị Hệ Thống',email:'admin@sims.edu',role:'Quản trị viên',av:'Q',groups:[
     {label:'Quản trị hệ thống',items:[['admin-dashboard','layout-grid','Tổng quan'],['admin-users','users','Người dùng'],['admin-majors','building-2','Chuyên ngành'],['admin-subjects','book-open','Môn học'],['admin-classes','graduation-cap','Lớp học']]},
     {label:'Vận hành & Báo cáo',items:[['admin-notifications','bell','Thông báo hệ thống'],['admin-analytics','bar-chart-3','Thống kê & Báo cáo']]},
     {label:'Tài khoản',items:[['profile','user-round','Hồ sơ cá nhân']]}
   ]},
-  teacher:{name:'Nguyễn Văn Đăng',email:'teacher1@lms.vn',role:'Giảng viên',av:'N',groups:[
+  teacher:{name:'Nguyễn Văn Đăng',email:'teacher1@sims.edu',role:'Giảng viên',av:'N',groups:[
     {label:'Giảng dạy',items:[['teacher-dashboard','layout-grid','Tổng quan'],['teacher-classes','graduation-cap','Lớp phụ trách'],['teacher-attendance','check-circle-2','Điểm danh'],['teacher-materials','book-open','Học liệu'],['teacher-assignments','file-pen-line','Bài tập & Chấm bài']]},
     {label:'Theo dõi & Báo cáo',items:[['teacher-notifications','bell','Thông báo lớp'],['teacher-analytics','bar-chart-3','Thống kê lớp']]},
     {label:'Tài khoản',items:[['profile','user-round','Hồ sơ cá nhân']]}
   ]},
-  student:{name:'Phạm Quốc Thắng',email:'student1@lms.vn',role:'Sinh viên',av:'P',groups:[
+  student:{name:'Phạm Quốc Thắng',email:'student1@sims.edu',role:'Sinh viên',av:'P',groups:[
     {label:'Học tập',items:[['student-dashboard','layout-grid','Tổng quan'],['student-schedule','calendar-days','Thời khóa biểu'],['student-attendance','check-circle-2','Điểm danh'],['student-materials','book-open','Học liệu'],['student-assignments','file-pen-line','Bài tập & Quiz'],['student-grades','award','Bảng điểm']]},
     {label:'Thông tin',items:[['student-notifications','bell','Thông báo']]},
     {label:'Tài khoản',items:[['profile','user-round','Hồ sơ cá nhân']]}
@@ -1715,7 +1866,7 @@ document.getElementById('roleSeg').addEventListener('click',e=>{const b=e.target
 function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');}
 function openAuth(m){setAuthMode(m||'login');document.getElementById('authOverlay').classList.add('open');lucide.createIcons();}
 function closeAuth(){document.getElementById('authOverlay').classList.remove('open');}
-function setAuthMode(m){document.getElementById('authCard').dataset.mode=m;document.getElementById('ahTitle').textContent=m==='register'?'Chào mừng bạn!':'Smart LMS';document.getElementById('ahText').textContent=m==='register'?'Đã có tài khoản? Đăng nhập để tiếp tục theo dõi lớp học và lịch học.':'Nền tảng quản lý học tập thống nhất cho Quản trị viên, Giảng viên và Sinh viên.';document.getElementById('ahBtn').textContent=m==='register'?'Đăng nhập':'Đăng ký';}
+function setAuthMode(m){document.getElementById('authCard').dataset.mode=m;document.getElementById('ahTitle').textContent=m==='register'?'Chào mừng trở lại!':'SIMS';document.getElementById('ahText').textContent=m==='register'?'Đã có tài khoản? Đăng nhập để tiếp tục theo dõi lớp học, điểm danh và bài tập.':'Hệ thống Quản lý Thông tin Sinh viên thống nhất cho Quản trị viên, Giảng viên và Sinh viên.';document.getElementById('ahBtn').textContent=m==='register'?'← Đăng nhập':'Đăng ký ngay →';}
 function toggleAuthMode(){setAuthMode(document.getElementById('authCard').dataset.mode==='login'?'register':'login');}
 function demoLogin(r){document.getElementById('authEmail').value=NAV[r].email;document.getElementById('authPass').value='password';closeAuth();buildNav(r);showToast('Đăng nhập với vai trò '+NAV[r].role);}
 function submitAuthLogin(){const em=(document.getElementById('authEmail').value||'').toLowerCase();const r=em.includes('admin')?'admin':em.includes('teacher')?'teacher':'student';closeAuth();buildNav(r);showToast('Đăng nhập thành công');}
