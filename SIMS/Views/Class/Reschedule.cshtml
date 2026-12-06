@@ -30,12 +30,12 @@
             <input type="hidden" asp-for="SessionId" />
 
             <div>
-                <label asp-for="NewDate" class="@label">Ngày học mới *</label>
+                <label asp-for="NewDate" class="@label">Ngày học mới</label>
                 <input asp-for="NewDate" type="date" class="@input" />
                 <span asp-validation-for="NewDate" class="text-rose-600 text-xs"></span>
             </div>
             <div>
-                <label asp-for="SlotNumber" class="@label">Ca học mới *</label>
+                <label asp-for="SlotNumber" class="@label">Ca học mới</label>
                 <select asp-for="SlotNumber" class="@input">
                     <option value="0">— Chọn ca —</option>
                     @foreach (var slot in Model.Options.Slots)
@@ -46,7 +46,7 @@
                 <span asp-validation-for="SlotNumber" class="text-rose-600 text-xs"></span>
             </div>
             <div>
-                <label asp-for="RoomId" class="@label">Phòng học mới *</label>
+                <label asp-for="RoomId" class="@label">Phòng học mới</label>
                 <select asp-for="RoomId" class="@input">
                     <option value="0">— Chọn phòng —</option>
                     @foreach (var r in Model.Options.Rooms)
@@ -57,7 +57,7 @@
                 <span asp-validation-for="RoomId" class="text-rose-600 text-xs"></span>
             </div>
             <div>
-                <label asp-for="Reason" class="@label">Lý do thay đổi lịch học *</label>
+                <label asp-for="Reason" class="@label">Lý do thay đổi lịch học</label>
                 <select asp-for="Reason" class="@input">
                     <option value="">— Chọn lý do —</option>
                     @foreach (var reason in RescheduleSessionViewModel.Reasons)

@@ -7,7 +7,7 @@
 }
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
     <div>
-        <label asp-for="Code" class="@label">Mã lớp *</label>
+        <label asp-for="Code" class="@label">Mã lớp</label>
         <input asp-for="Code" class="@input font-mono uppercase placeholder:font-sans placeholder:normal-case" placeholder="Nhập mã lớp" />
         <span asp-validation-for="Code" class="text-rose-600 text-xs"></span>
     </div>
@@ -20,7 +20,7 @@
 
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
     <div>
-        <label asp-for="MajorId" class="@label">Chuyên ngành *</label>
+        <label asp-for="MajorId" class="@label">Chuyên ngành</label>
         <select asp-for="MajorId" class="@input">
             <option value="0">Chọn chuyên ngành</option>
             @foreach (var m in Model.Options.Majors)
@@ -31,7 +31,7 @@
         <span asp-validation-for="MajorId" class="text-rose-600 text-xs"></span>
     </div>
     <div>
-        <label asp-for="SubjectId" class="@label">Môn học *</label>
+        <label asp-for="SubjectId" class="@label">Môn học</label>
         <select asp-for="SubjectId" class="@input">
             <option value="0">Chọn môn học</option>
             @foreach (var s in Model.Options.Subjects)
@@ -58,7 +58,7 @@
     @if (Model.IsCreate)
     {
         <div>
-            <label asp-for="RoomId" class="@label">Phòng học *</label>
+            <label asp-for="RoomId" class="@label">Phòng học</label>
             <select asp-for="RoomId" class="@input">
                 <option value="">Chọn phòng học</option>
                 @foreach (var r in Model.Options.Rooms)
@@ -75,12 +75,12 @@
 {
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-            <label asp-for="StartDate" class="@label">Ngày bắt đầu *</label>
+            <label asp-for="StartDate" class="@label">Ngày bắt đầu</label>
             <input asp-for="StartDate" type="date" class="@input" />
             <span asp-validation-for="StartDate" class="text-rose-600 text-xs"></span>
         </div>
         <div>
-            <label asp-for="TotalSessions" class="@label">Tổng số buổi *</label>
+            <label asp-for="TotalSessions" class="@label">Tổng số buổi</label>
             <input asp-for="TotalSessions" type="number" min="1" max="200" class="@input" placeholder="Nhập số buổi" />
             <span asp-validation-for="TotalSessions" class="text-rose-600 text-xs"></span>
         </div>
@@ -91,7 +91,7 @@ else
 {
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-            <label asp-for="Capacity" class="@label">Sức chứa *</label>
+            <label asp-for="Capacity" class="@label">Sức chứa</label>
             <input asp-for="Capacity" type="number" min="1" class="@input" placeholder="Nhập sức chứa" />
             <span asp-validation-for="Capacity" class="text-rose-600 text-xs"></span>
         </div>
