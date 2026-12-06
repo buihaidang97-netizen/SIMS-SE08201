@@ -1,0 +1,16 @@
+﻿@model AttendanceViewModel
+@{
+    ViewData["Title"] = "Điểm danh";
+}
+@if (Model.ClassSessionId == null)
+{
+    <partial name="~/Views/Attendance/_Sessions.cshtml" model="Model" />
+}
+else
+{
+    <partial name="~/Views/Attendance/_Sheet.cshtml" model="Model" />
+}
+
+@section Scripts {
+    <script src="~/js/attendance.js" asp-append-version="true"></script>
+}

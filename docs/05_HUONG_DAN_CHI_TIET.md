@@ -4,7 +4,7 @@ Tài liệu này để **mỗi người biết chính xác phải làm gì** và
 
 **Cách dùng nhanh:** clone repo về → mở AI (ChatGPT/Claude) → đưa cho nó đọc **cả thư mục `docs/`** (nhất là `01`, `02`, `03`, và đúng phần của bạn trong file này) → AI hiểu toàn bộ chức năng dự án và phần việc của bạn, rồi hỗ trợ code. **Nhưng phải tự hiểu + dọn code + giải thích được** — xem [mục E](#e-dùng-ai-để-code-mà-không-lộ-code-ai).
 
-> **Điểm xuất phát:** repo hiện mới chỉ có **KHUNG** — solution, `SimsDbContext` + entity `User`, `Program.cs`, Layout, màn đăng nhập cơ bản. **Toàn bộ chức năng nghiệp vụ bên dưới CHƯA làm** — đó là việc chia cho từng người.
+> **Trạng thái 2026-12-06:** phần Ngọc đã có bảy màn theo prototype, điểm danh SQL, thông báo thủ công/tự động, Observer và nhắc hạn 24 giờ/2 giờ. Hướng dẫn/helper test chung ở [tài liệu17](17_HUONG_DAN_KIEM_THU_CHUNG.md); phạm vi màn và dữ liệu mẫu tháng 12/2026 ở [tài liệu15](15_BAY_MAN_NGOC_THEO_PROTOTYPE.md). Các mục dưới là spec/phân công toàn nhóm, không phải danh sách tất cả công việc còn thiếu của Ngọc. Việc ghép module Hiếu/Thắng và nghiệm thu toàn nhóm được để sau theo yêu cầu người dùng.
 >
 > Đường dẫn tính từ gốc repo (`SIMS-SE08201/`); code nằm trong thư mục con `SIMS/`.
 
@@ -39,7 +39,7 @@ dotnet run --project SIMS
 ```
 Dự án dùng **SQL Server LocalDB** (cài kèm Visual Studio; nếu chưa có thì tải *SQL Server Express LocalDB*). Mở địa chỉ `Now listening on: http://localhost:xxxx`. Lần đầu chạy, `Program.cs` gọi `DbSeeder.Seed(...)` tạo database `SIMS` trong LocalDB + nạp **dữ liệu mẫu 15 bản mỗi bảng** (ngành, môn, lớp, buổi học, ghi danh, bài tập, nộp bài, điểm danh). Tài khoản đăng nhập mẫu (mật khẩu `123456`): `admin@sims.edu` (ADMIN), `teacher@sims.edu` (TEACHER), `an@sims.edu` / `binh@sims.edu` (STUDENT).
 
-> Thêm/sửa entity xong mà DB báo thiếu bảng/cột → **tắt app, xoá database `SIMS` rồi chạy lại** (project dùng `EnsureCreated()`, không migration — xem [mục G](#g-lỗi-hay-gặp)).
+> `EnsureCreated()` chỉ tạo schema database mới, không nâng cấp database đã có. Nếu thiếu bảng/cột: sao lưu, đối chiếu schema và dùng script bổ sung trong `tools/sql/` theo tài liệu11–15. Không xóa database SIMS; script đổi ngày mẫu chỉ chạy khi có yêu cầu đổi dữ liệu, không phải bước nâng cấp schema.
 
 ### B.2. Kiến trúc: MVC + 3 tầng (Controller → Service → Repository)
 
@@ -158,6 +158,8 @@ Qua hết 6 quy tắc → tạo `Enrollment`; nếu trượt → trả về **l�
 
 ### D.4. NGỌC — Điểm danh, Thông báo & Trưởng mảng Test
 
+**Bổ sung đã được người dùng yêu cầu 2026-12-05:** bảy màn theo prototype đã có, bao gồm lịch sử/thời khóa biểu Student và thông báo thủ công Teacher/Admin. Xem [tài liệu 15](15_BAY_MAN_NGOC_THEO_PROTOTYPE.md) để biết phạm vi mới, cách nâng cấp schema giữ dữ liệu và kiểm thử; mô tả bên dưới là yêu cầu gốc.
+
 **Entity liên quan (đã có):** `Attendance` (ClassSessionId, UserId, Status "P"/"A"/"L"), `ClassSession`.
 **Tầng/file cần làm:** Service/Repo cho điểm danh; Controller `Teacher/AttendanceController`; View điểm danh theo buổi học (danh sách SV, chọn P/A/L).
 
@@ -166,8 +168,8 @@ Qua hết 6 quy tắc → tạo `Enrollment`; nếu trượt → trả về **l�
 - **Thông báo** — pattern **Observer** (`Patterns/Observer/`): khi tạo bài tập mới → gọi hết các bên đăng ký (báo sinh viên, đặt nhắc hạn nộp).
 
 **Khung test chung (P6/P7/M4 — NGỌC chủ trì):**
-- Dựng `SIMS.Tests` (xUnit): thư mục `Unit/`, `Integration/`, helper tạo `DbContext` (EF Core InMemory) cho test.
-- Viết hướng dẫn `dotnet test` cho cả nhóm.
+- Đã có `SIMS.Tests` (xUnit), `Unit/`, `Integration/`, `Helpers/InMemoryTestDatabase.cs`, các fake/host/fixture SQL riêng trong `Fakes/`.
+- Đã có [hướng dẫn chạy/thêm test, chọn provider và lưu bằng chứng](17_HUONG_DAN_KIEM_THU_CHUNG.md). InMemory không thay thế kiểm thử ràng buộc và giao dịch SQL Server.
 **Test riêng:** điểm danh ghi đúng P/A/L; Observer gọi đủ mọi bên đăng ký khi publish.
 **Báo cáo:** P6 (unit vs integration vs end-to-end), M4 (test tự viết vs xUnit), D2.
 
@@ -215,7 +217,7 @@ Chi tiết ở [`04_QUY_UOC_GIT_GITHUB.md`](04_QUY_UOC_GIT_GITHUB.md). Tóm tắ
 | Hiện tượng | Nguyên nhân | Cách xử |
 |---|---|---|
 | Sửa `.cshtml` chạy không thấy đổi | View biên dịch vào DLL | Tắt app, chạy lại `dotnet run` |
-| Thêm entity/cột, DB báo thiếu bảng/cột | `EnsureCreated` không sửa DB đã có | Tắt app, xoá database `SIMS` (VS → SQL Server Object Explorer → chuột phải DB `SIMS` → Delete, hoặc `dotnet ef database drop -f`), chạy lại |
+| Thêm entity/cột, DB báo thiếu bảng/cột | `EnsureCreated` không sửa DB đã có | Sao lưu và áp dụng script bổ sung schema đúng thứ tự theo tài liệu11–15; giữ database hiện có |
 | `address already in use` | Port bận | `dotnet run --project SIMS --urls http://localhost:5090` |
 | Không kết nối được LocalDB | Chưa cài / chưa chạy LocalDB | `sqllocaldb start MSSQLLocalDB`; kiểm tra chuỗi kết nối trong `appsettings.json` |
 | Conflict `Program.cs` / `SimsDbContext.cs` | Nhiều người thêm dòng | Giữ **cả hai** phần, xoá `<<<<`/`====`/`>>>>`, build lại ([`04` mục 8](04_QUY_UOC_GIT_GITHUB.md)) |

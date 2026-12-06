@@ -75,7 +75,8 @@ public static class DbSeeder
 
         var teachers = users.Where(u => u.Role == Roles.Teacher).ToList();
         var students = users.Where(u => u.Role == Roles.Student).ToList();
-        var baseDate = new DateTime(2025, 9, 1);
+        // Sample dates stay within December 2026: enrollment -> session -> deadline -> submission.
+        var baseDate = new DateTime(2026, 12, 2);
 
         var classes = Enumerable.Range(0, 15)
             .Select(i => new ClassRoom
@@ -84,7 +85,7 @@ public static class DbSeeder
                 SubjectId = subjects[i].SubjectId,
                 TeacherId = teachers[i % teachers.Count].UserId,
                 Capacity = 30 + (i % 3) * 5,
-                Semester = i % 2 == 0 ? "2025.1" : "2025.2"
+                Semester = i % 2 == 0 ? "2026.1" : "2026.2"
             })
             .ToList();
         db.ClassRooms.AddRange(classes);
@@ -94,7 +95,7 @@ public static class DbSeeder
             .Select(i => new ClassSession
             {
                 ClassId = classes[i].ClassId,
-                Date = baseDate.AddDays(i * 7),
+                Date = baseDate.AddDays(i),
                 Topic = $"Buoi hoc {i + 1}"
             })
             .ToList();
@@ -106,7 +107,7 @@ public static class DbSeeder
             {
                 UserId = students[i % students.Count].UserId,
                 ClassId = classes[i].ClassId,
-                EnrolledAt = baseDate.AddDays(i - 7),
+                EnrolledAt = baseDate.AddDays(i - 1),
                 Status = "Active"
             })
             .ToList();
