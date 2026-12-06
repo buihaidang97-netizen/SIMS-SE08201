@@ -198,6 +198,26 @@ public class UserServiceTests : IDisposable
         Assert.Null(saved!.StudentCode);
     }
 
+    [Fact]
+    public async Task Search_FiltersByQueryRoleStatusAndMajor()
+    {
+        var m1 = new Major { Code = "CNTT", Name = "Cong nghe thong tin" };
+        _db.Majors.Add(m1);
+        await _db.SaveChangesAsync();
+
+        await _service.CreateAsync(new User { Email = "an@sims.edu", FullName = "Le Van An", Role = Roles.Student, StudentCode = "BH00001", Status = UserStatuses.Active, MajorId = m1.MajorId }, "123456");
+        await _service.CreateAsync(new User { Email = "binh@sims.edu", FullName = "Pham Thi Binh", Role = Roles.Student, StudentCode = "BH00002", Status = UserStatuses.Inactive, MajorId = m1.MajorId }, "123456");
+        await _service.CreateAsync(new User { Email = "gv@sims.edu", FullName = "GV Tran", Role = Roles.Teacher, Status = UserStatuses.Active }, "123456");
+
+        var byCode = await _service.SearchAsync("BH00002", null, null, null);
+        Assert.Single(byCode);
+        Assert.Equal("binh@sims.edu", byCode[0].Email);
+
+        var byFilter = await _service.SearchAsync(null, Roles.Student, UserStatuses.Inactive, m1.MajorId);
+        Assert.Single(byFilter);
+        Assert.Equal("binh@sims.edu", byFilter[0].Email);
+    }
+
     public void Dispose()
     {
         _db.Dispose();

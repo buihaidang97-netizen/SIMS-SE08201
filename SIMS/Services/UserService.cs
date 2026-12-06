@@ -29,6 +29,10 @@ public class UserService : IUserService, IAuthUserService, IProfileService
 
     public Task<List<User>> GetAllAsync() => _users.GetAllAsync();
 
+    /// <summary>Tìm kiếm người dùng theo tên/email/MSSV và lọc theo vai trò, trạng thái, chuyên ngành.</summary>
+    public Task<List<User>> SearchAsync(string? query, string? role, string? status, int? majorId) =>
+        _users.SearchAsync(query, role, status, majorId);
+
     public Task<User?> GetByIdAsync(int id) => _users.GetByIdAsync(id);
 
     /// <summary>Tạo người dùng mới; chặn trùng email/MSSV và băm mật khẩu bằng BCrypt.</summary>
