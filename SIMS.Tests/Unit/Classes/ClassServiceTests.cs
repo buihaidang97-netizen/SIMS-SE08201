@@ -70,7 +70,7 @@ public sealed class ClassServiceTests
 
         Assert.Equal(ClassResult.Success, result.Result);
         Assert.Equal(1, _repo.AddCalls);
-        Assert.Equal(("SE1801", "2026.1", 1), (info.Code, info.Semester, info.MajorId));
+        Assert.Equal(("SE1801", 1), (info.Code, info.MajorId));
         Assert.Equal((Thursday, Thursday.AddDays(21), 4), (info.StartDate!.Value, info.EndDate!.Value, info.TotalSessions));
         Assert.Equal(4, _repo.LastAddedSessions.Count);
         Assert.All(_repo.LastAddedSessions, s =>
@@ -182,15 +182,72 @@ public sealed class ClassServiceTests
     }
 
     [Theory]
-    [InlineData(1, 41, true)]   // P101 40 chỗ < 41
-    [InlineData(1, 40, false)]
-    [InlineData(2, 500, false)] // phòng không ghi sức chứa
-    public async Task Create_CapacityAboveRoom_OnlyWarns(int roomId, int capacity, bool warn)
+    [InlineData(1, 60)] // P101 ghi 60 chỗ
+    [InlineData(2, 40)] // phòng không ghi sức chứa → mặc định 40
+    public async Task Create_CapacityTakenFromRoom_IgnoringFormValue(int roomId, int expected)
     {
-        var result = await _service.CreateAsync(Info(capacity: capacity), Schedule(roomId: roomId));
+        var info = Info(capacity: 999);
 
-        Assert.Equal(ClassResult.Success, result.Result);
-        Assert.Equal(warn, result.CapacityExceedsRoom);
+        await _service.CreateAsync(info, Schedule(roomId: roomId));
+
+        Assert.Equal(expected, info.Capacity);
+    }
+
+    [Theory]
+    [InlineData(2026, 6, 1, "2026.1")]
+    [InlineData(2026, 12, 7, "2026.2")]
+    public async Task Create_SemesterDerivedFromFirstSession(int year, int month, int day, string expected)
+    {
+        var info = Info();
+        var start = new DateTime(year, month, day);
+
+        await _service.CreateAsync(info, new ClassScheduleRequest(start, 1, 1, [Pick(start.DayOfWeek, 1)]));
+
+        Assert.Equal(expected, info.Semester);
+    }
+
+    [Fact]
+    public async Task Create_StatusIsComputedFromDates()
+    {
+        var future = Info(code: "F1");
+        var ongoing = Info(code: "O1");
+
+        await _service.CreateAsync(future, Schedule(total: 2));                                                   // buổi đầu Thứ 5 tới
+        await _service.CreateAsync(ongoing, new ClassScheduleRequest(Today, 3, 2, [Pick(DayOfWeek.Monday, 1)])); // buổi đầu hôm nay
+
+        Assert.Equal(0, future.Status);
+        Assert.Equal(1, ongoing.Status);
+    }
+
+    // ---------- Trạng thái tự tính khi đọc ----------
+
+    private ClassRoom ClassWithDates(string code, DateTime start, DateTime end, int stored)
+    {
+        var c = _repo.SeedClass(code, null, start, 1, 2, status: stored);
+        c.StartDate = start;
+        c.EndDate = end;
+        return c;
+    }
+
+    [Fact]
+    public async Task GetAll_StatusFollowsTodayNotStoredValue()
+    {
+        ClassWithDates("FUT", Today.AddDays(1), Today.AddDays(30), stored: 2);
+        ClassWithDates("NOW", Today.AddDays(-5), Today.AddDays(5), stored: 0);
+        ClassWithDates("OLD", Today.AddDays(-30), Today.AddDays(-1), stored: 1);
+
+        var list = await _service.GetAllAsync();
+
+        Assert.Equal((0, 1, 2), (list.Single(c => c.Code == "FUT").Status, list.Single(c => c.Code == "NOW").Status, list.Single(c => c.Code == "OLD").Status));
+    }
+
+    [Fact]
+    public async Task GetDetail_StatusFollowsDates_AndUnknownIdReturnsNull()
+    {
+        var c = ClassWithDates("OLD", Today.AddDays(-30), Today.AddDays(-1), stored: 0);
+
+        Assert.Equal(2, (await _service.GetDetailAsync(c.ClassId))!.Status);
+        Assert.Null(await _service.GetDetailAsync(999));
     }
 
     // ---------- Sửa ----------
@@ -209,11 +266,22 @@ public sealed class ClassServiceTests
     {
         var c = ExistingClass();
 
-        var result = await _service.UpdateAsync(EditOf(c, x => { x.Name = " Lớp mới "; x.Capacity = 45; x.Status = 1; x.MajorId = 2; x.SubjectId = 20; }));
+        var result = await _service.UpdateAsync(EditOf(c, x => { x.Name = " Lớp mới "; x.Capacity = 45; x.Semester = " 2027.1 "; x.MajorId = 2; x.SubjectId = 20; }));
 
         Assert.Equal(ClassResult.Success, result.Result);
         Assert.Equal(1, _repo.UpdateCalls);
-        Assert.Equal(("Lớp mới", 45, 1, 2, 20), (c.Name, c.Capacity, c.Status, c.MajorId!.Value, c.SubjectId));
+        Assert.Equal(("Lớp mới", 45, "2027.1", 2, 20), (c.Name, c.Capacity, c.Semester, c.MajorId!.Value, c.SubjectId));
+    }
+
+    [Fact]
+    public async Task Update_IgnoresSubmittedStatus_RecomputesFromDates_AndKeepsSemesterWhenBlank()
+    {
+        var c = ClassWithDates("SE1801", Today.AddDays(-30), Today.AddDays(-1), stored: 0);
+        c.Semester = "2026.2";
+
+        await _service.UpdateAsync(EditOf(c, x => { x.Status = 0; x.Semester = "  "; }));
+
+        Assert.Equal((2, "2026.2"), (c.Status, c.Semester));
     }
 
     [Fact]
@@ -348,11 +416,12 @@ public sealed class ClassServiceTests
     }
 
     [Fact]
-    public async Task Reschedule_ClosedClass_IsLocked()
+    public async Task Reschedule_ClassPastLastSession_IsLockedByDate()
     {
-        var c = _repo.SeedClass("OLD01", 100, Today.AddDays(10), 1, 1, status: 2);
+        var c = ClassWithDates("OLD01", Today.AddDays(-30), Today.AddDays(-1), stored: 1);
 
         Assert.Equal(ClassResult.SessionLocked, (await _service.RescheduleAsync(1, Move(SessionOf(c)))).Result);
+        Assert.Equal(0, _repo.RescheduleCalls);
     }
 
     [Theory]

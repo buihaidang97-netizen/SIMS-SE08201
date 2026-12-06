@@ -6,7 +6,6 @@ namespace SIMS.Services;
 
 public class ClassService : IClassService
 {
-    private const int ClosedStatus = 2;
     // Thời khóa biểu chỉ hỏi ô bận trong khoảng hợp lý để tránh truy vấn quá rộng.
     private const int MaxBusyRangeDays = 400;
 
@@ -25,10 +24,21 @@ public class ClassService : IClassService
 
     private DateTime Today => _clock.GetLocalNow().Date;
 
-    /// <summary>Danh sách lớp kèm sĩ số và tiến độ tính tới hôm nay.</summary>
-    public Task<List<ClassListItemDto>> GetAllAsync() => _repo.GetListAsync(Today);
+    /// <summary>Danh sách lớp kèm sĩ số, tiến độ và trạng thái tự tính theo ngày hôm nay.</summary>
+    public async Task<List<ClassListItemDto>> GetAllAsync()
+    {
+        var today = Today;
+        var list = await _repo.GetListAsync(today);
+        return list.Select(c => c with { Status = ClassStatusRules.Compute(c.StartDate, c.EndDate, today, c.Status) }).ToList();
+    }
 
-    public Task<ClassDetailDto?> GetDetailAsync(int classId) => _repo.GetDetailAsync(classId);
+    /// <summary>Chi tiết lớp; trạng thái tự tính từ ngày bắt đầu / kết thúc.</summary>
+    public async Task<ClassDetailDto?> GetDetailAsync(int classId)
+    {
+        var detail = await _repo.GetDetailAsync(classId);
+        return detail == null ? null
+            : detail with { Status = ClassStatusRules.Compute(detail.StartDate, detail.EndDate, Today, detail.Status) };
+    }
 
     public Task<ClassRoom?> GetByIdAsync(int classId) => _repo.GetByIdAsync(classId);
 
@@ -44,7 +54,8 @@ public class ClassService : IClassService
 
     /// <summary>
     /// Mở lớp: kiểm tra thông tin (mã, ngành → môn, GV), sinh buổi từ các ô Thứ+Ca và chặn nếu có buổi
-    /// trùng phòng hoặc trùng GV. Có trùng thì không lưu gì; cảnh báo (không chặn) nếu lớp đông hơn phòng.
+    /// trùng phòng hoặc trùng GV (có trùng thì không lưu gì). Sức chứa lấy theo phòng, học kỳ suy ra
+    /// từ ngày bắt đầu, trạng thái tự tính theo ngày.
     /// </summary>
     public async Task<ClassOperationResult> CreateAsync(ClassRoom info, ClassScheduleRequest schedule)
     {
@@ -86,14 +97,16 @@ public class ClassService : IClassService
         info.StartDate = planned[0].Date;
         info.EndDate = planned[^1].Date;
         info.TotalSessions = planned.Count;
+        info.Capacity = room.Capacity is > 0 ? room.Capacity.Value : ClassStatusRules.DefaultCapacity;
+        info.Semester = ClassStatusRules.SemesterOf(info.StartDate.Value);
+        info.Status = ClassStatusRules.Compute(info.StartDate, info.EndDate, Today, ClassStatusRules.NotStarted);
         await _repo.AddAsync(info, sessions);
 
-        return new ClassOperationResult(ClassResult.Success, info.ClassId,
-            CapacityExceedsRoom: room.Capacity != null && info.Capacity > room.Capacity);
+        return new ClassOperationResult(ClassResult.Success, info.ClassId);
     }
 
     /// <summary>
-    /// Sửa thông tin lớp (không sinh lại lịch). Sức chứa không nhỏ hơn số SV đang học;
+    /// Sửa thông tin lớp (không sinh lại lịch, không chọn trạng thái). Sức chứa không nhỏ hơn số SV đang học;
     /// đổi GV thì GV mới không được trùng ca với các buổi từ hôm nay trở đi.
     /// </summary>
     public async Task<ClassOperationResult> UpdateAsync(ClassRoom info)
@@ -124,13 +137,14 @@ public class ClassService : IClassService
         existing.SubjectId = info.SubjectId;
         existing.TeacherId = info.TeacherId;
         existing.Capacity = info.Capacity;
-        existing.Semester = info.Semester;
-        existing.Status = info.Status;
+        if (info.Semester.Length > 0)
+            existing.Semester = info.Semester;
+        existing.Status = ClassStatusRules.Compute(existing.StartDate, existing.EndDate, Today, existing.Status);
         await _repo.UpdateAsync(existing);
         return new ClassOperationResult(ClassResult.Success, existing.ClassId);
     }
 
-    /// <summary>Xóa lớp kèm buổi học khi lớp chưa có SV, bài tập, thông báo hay điểm danh; ngược lại chặn (nên Đóng lớp).</summary>
+    /// <summary>Xóa lớp kèm buổi học khi lớp chưa có SV, bài tập, thông báo hay điểm danh; ngược lại chặn.</summary>
     public async Task<ClassResult> DeleteAsync(int classId)
     {
         var classRoom = await _repo.GetByIdAsync(classId);
@@ -144,7 +158,16 @@ public class ClassService : IClassService
         return ClassResult.Success;
     }
 
-    public Task<ClassSessionEditDto?> GetSessionAsync(int sessionId) => _repo.GetSessionEditAsync(sessionId);
+    /// <summary>Buổi cần đổi lịch; trạng thái lớp tự tính theo ngày (lớp đã qua buổi cuối là Đã đóng).</summary>
+    public async Task<ClassSessionEditDto?> GetSessionAsync(int sessionId)
+    {
+        var session = await _repo.GetSessionEditAsync(sessionId);
+        if (session == null)
+            return null;
+        var classRoom = await _repo.GetByIdAsync(session.ClassId);
+        return classRoom == null ? session
+            : session with { ClassStatus = ClassStatusRules.Compute(classRoom.StartDate, classRoom.EndDate, Today, classRoom.Status) };
+    }
 
     /// <summary>
     /// Đổi lịch 1 buổi: không đổi buổi đã điểm danh hoặc lớp đã đóng; ca/phòng/lý do bắt buộc;
@@ -153,11 +176,11 @@ public class ClassService : IClassService
     /// </summary>
     public async Task<ClassOperationResult> RescheduleAsync(int actorUserId, RescheduleRequest request)
     {
-        var session = await _repo.GetSessionEditAsync(request.SessionId);
+        var session = await GetSessionAsync(request.SessionId);
         if (session == null)
             return ClassOperationResult.Fail(ClassResult.NotFound);
 
-        if (session.HasAttendance || session.ClassStatus == ClosedStatus)
+        if (session.HasAttendance || session.ClassStatus == ClassStatusRules.Closed)
             return new ClassOperationResult(ClassResult.SessionLocked, session.ClassId);
 
         var reason = (request.Reason ?? "").Trim();

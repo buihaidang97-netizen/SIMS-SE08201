@@ -45,8 +45,6 @@ public class ClassController : Controller
         }
 
         TempData["Success"] = $"Đã mở lớp {form.Code.Trim().ToUpperInvariant()} với {form.TotalSessions} buổi học.";
-        if (result.CapacityExceedsRoom)
-            TempData["Warning"] = "Lưu ý: sức chứa lớp lớn hơn sức chứa phòng học đã chọn.";
         return RedirectToAction(nameof(Details), new { id = result.ClassId });
     }
 
@@ -65,8 +63,7 @@ public class ClassController : Controller
             SubjectId = classRoom.SubjectId,
             TeacherId = classRoom.TeacherId,
             Capacity = classRoom.Capacity,
-            Semester = classRoom.Semester,
-            Status = classRoom.Status
+            Semester = classRoom.Semester
         }));
     }
 
@@ -74,6 +71,8 @@ public class ClassController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(ClassFormViewModel form)
     {
+        if (string.IsNullOrWhiteSpace(form.Semester))
+            ModelState.AddModelError(nameof(form.Semester), "Nhập học kỳ");
         if (!ModelState.IsValid)
             return View(await WithOptionsAsync(form));
 
@@ -105,7 +104,7 @@ public class ClassController : Controller
             TempData["Success"] = "Đã xóa lớp học.";
         else
             TempData["Error"] = result == ClassResult.InUse
-                ? "Không thể xóa: lớp đã có sinh viên, bài tập, thông báo hoặc điểm danh. Hãy đổi trạng thái sang \"Đã đóng\"."
+                ? "Không thể xóa: lớp đã có sinh viên, bài tập, thông báo hoặc điểm danh. Lớp sẽ tự đóng sau buổi học cuối."
                 : "Không tìm thấy lớp học.";
 
         return RedirectToAction(nameof(Index));
@@ -153,7 +152,7 @@ public class ClassController : Controller
             case ClassResult.NotFound:
                 return NotFound();
             case ClassResult.SessionLocked:
-                TempData["Error"] = "Không thể đổi lịch: buổi học đã điểm danh hoặc lớp đã đóng.";
+                TempData["Error"] = "Không thể đổi lịch: buổi học đã điểm danh hoặc lớp đã kết thúc.";
                 return RedirectToAction(nameof(Details), new { id = form.Session.ClassId });
             case ClassResult.ScheduleConflict:
             case ClassResult.InvalidSchedule:
@@ -206,7 +205,6 @@ public class ClassController : Controller
         SubjectId = form.SubjectId,
         TeacherId = form.TeacherId,
         Capacity = form.Capacity,
-        Semester = form.Semester,
-        Status = form.Status
+        Semester = form.Semester ?? ""
     };
 }

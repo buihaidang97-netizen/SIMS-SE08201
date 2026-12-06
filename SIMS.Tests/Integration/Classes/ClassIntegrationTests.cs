@@ -36,7 +36,7 @@ public sealed class ClassIntegrationTests : IClassFixture<HieuWebAppFactory>
         var form = new Dictionary<string, string>
         {
             ["Code"] = code, ["Name"] = "Lớp tích hợp", ["MajorId"] = majorId.ToString(), ["SubjectId"] = subjectId.ToString(),
-            ["TeacherId"] = "", ["RoomId"] = roomId.ToString(), ["Capacity"] = "30", ["Semester"] = "2027.1", ["Status"] = "0",
+            ["TeacherId"] = "", ["RoomId"] = roomId.ToString(),
             ["StartDate"] = start.ToString("yyyy-MM-dd"), ["TotalSessions"] = total.ToString()
         };
         for (var i = 0; i < picks.Length; i++)
@@ -82,7 +82,7 @@ public sealed class ClassIntegrationTests : IClassFixture<HieuWebAppFactory>
     }
 
     [Fact]
-    public async Task Create_SavesClassAndSessionsWithBothScheduleColumns_InSql()
+    public async Task Create_SavesClassAndSessionsWithBothScheduleColumns_AndAutoFillsCapacitySemesterStatus()
     {
         var admin = await HieuAdminClient.LoginAsync(_factory);
         var (majorId, _, roomId, roomName) = await SeedIdsAsync();
@@ -92,8 +92,11 @@ public sealed class ClassIntegrationTests : IClassFixture<HieuWebAppFactory>
         await using var db = _factory.CreateDbContext();
         var slot6 = await db.Slots.SingleAsync(s => s.SlotNumber == 6);
         var sessions = await db.ClassSessions.Where(s => s.ClassId == created.ClassId).OrderBy(s => s.Date).ToListAsync();
+        var room = await db.Rooms.SingleAsync(r => r.RoomId == roomId);
         Assert.Equal((majorId, 4, new DateTime(2027, 3, 1), new DateTime(2027, 3, 11)),
             (created.MajorId!.Value, created.TotalSessions, created.StartDate!.Value, created.EndDate!.Value));
+        // Không có ô nhập: sức chứa theo phòng, học kỳ theo ngày bắt đầu, trạng thái theo ngày (chưa tới → Chưa mở).
+        Assert.Equal((room.Capacity!.Value, "2027.1", 0), (created.Capacity, created.Semester, created.Status));
         Assert.Equal(4, sessions.Count);
         Assert.All(sessions, s => Assert.Equal((slot6.SlotId, 6, slot6.StartTime, slot6.EndTime, roomId, roomName),
             (s.SlotId!.Value, s.SlotNumber!.Value, s.StartTime!.Value, s.EndTime!.Value, s.RoomId!.Value, s.Room!)));

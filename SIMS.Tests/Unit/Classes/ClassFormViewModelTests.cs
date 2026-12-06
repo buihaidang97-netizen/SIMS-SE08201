@@ -6,7 +6,7 @@ namespace SIMS.Tests.Unit.Classes;
 public sealed class ClassFormViewModelTests
 {
     private static ClassFormViewModel Valid() =>
-        new() { Code = "SE1801", MajorId = 1, SubjectId = 10, Capacity = 30, Semester = "2026.1", Status = 0, TotalSessions = 15 };
+        new() { Code = "SE1801", MajorId = 1, SubjectId = 10, TotalSessions = 15 };
 
     [Fact]
     public void ValidForm_HasNoErrors()
@@ -50,26 +50,22 @@ public sealed class ClassFormViewModelTests
         Assert.Equal(valid, !HieuControllerTestHelper.ValidationErrors(form).Contains(nameof(ClassFormViewModel.TotalSessions)));
     }
 
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(3)]
-    public void StatusOutside0To2_IsInvalid(int status)
-    {
-        var form = Valid();
-        form.Status = status;
-
-        Assert.Contains(nameof(ClassFormViewModel.Status), HieuControllerTestHelper.ValidationErrors(form));
-    }
-
     [Fact]
-    public void MissingCodeOrSemester_IsInvalid()
+    public void MissingCode_IsInvalid()
     {
         var form = Valid();
         form.Code = "";
-        form.Semester = "";
 
-        var errors = HieuControllerTestHelper.ValidationErrors(form);
-        Assert.Contains(nameof(ClassFormViewModel.Code), errors);
-        Assert.Contains(nameof(ClassFormViewModel.Semester), errors);
+        Assert.Contains(nameof(ClassFormViewModel.Code), HieuControllerTestHelper.ValidationErrors(form));
+    }
+
+    [Fact]
+    public void SemesterOptionalOnCreate_ButLimitedTo20Chars()
+    {
+        var form = Valid();
+        Assert.DoesNotContain(nameof(ClassFormViewModel.Semester), HieuControllerTestHelper.ValidationErrors(form));
+
+        form.Semester = new string('9', 21);
+        Assert.Contains(nameof(ClassFormViewModel.Semester), HieuControllerTestHelper.ValidationErrors(form));
     }
 }

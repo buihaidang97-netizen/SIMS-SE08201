@@ -97,18 +97,23 @@ public sealed class ClassControllerTests
         Assert.False(_controller.ModelState.IsValid);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task CreatePost_Success_RedirectsToDetails_WithWarningWhenRoomTooSmall(bool capacityExceeds)
+    [Fact]
+    public async Task CreatePost_Success_RedirectsToDetailsWithMessage()
     {
-        _service.NextResult = new ClassOperationResult(ClassResult.Success, 7, CapacityExceedsRoom: capacityExceeds);
-
         var redirect = Assert.IsType<RedirectToActionResult>(await _controller.Create(CreateForm()));
 
         Assert.Equal((nameof(ClassController.Details), (object?)7), (redirect.ActionName, redirect.RouteValues!["id"]));
         Assert.Contains("SE1801", _controller.TempData["Success"]?.ToString());
-        Assert.Equal(capacityExceeds, _controller.TempData.ContainsKey("Warning"));
+    }
+
+    [Fact]
+    public async Task CreatePost_WithoutCapacityAndSemester_IsAccepted()
+    {
+        var form = CreateForm();
+        form.Semester = null;
+
+        Assert.IsType<RedirectToActionResult>(await _controller.Create(form));
+        Assert.Equal(1, _service.WriteCalls);
     }
 
     [Fact]
@@ -124,8 +129,21 @@ public sealed class ClassControllerTests
 
         var form = Assert.IsType<ClassFormViewModel>(Assert.IsType<ViewResult>(await _controller.Edit(7)).Model);
 
-        Assert.Equal((7, "SE1801", 1, 10, (int?)100, 35, 1), (form.ClassId, form.Code, form.MajorId, form.SubjectId, form.TeacherId, form.Capacity, form.Status));
+        Assert.Equal((7, "SE1801", 1, 10, (int?)100, 35, "2026.1"), (form.ClassId, form.Code, form.MajorId, form.SubjectId, form.TeacherId, form.Capacity, form.Semester));
         Assert.False(form.IsCreate);
+    }
+
+    [Fact]
+    public async Task EditPost_MissingSemester_ReturnsViewWithoutCallingService()
+    {
+        var form = CreateForm();
+        form.ClassId = 7;
+        form.Semester = " ";
+
+        Assert.IsType<ViewResult>(await _controller.Edit(form));
+
+        Assert.True(_controller.ModelState.ContainsKey(nameof(ClassFormViewModel.Semester)));
+        Assert.Equal(0, _service.WriteCalls);
     }
 
     [Fact]

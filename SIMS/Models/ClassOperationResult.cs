@@ -5,7 +5,6 @@ public sealed record ClassOperationResult(
     ClassResult Result,
     int? ClassId = null,
     IReadOnlyList<ScheduleConflictDto>? Conflicts = null,
-    bool CapacityExceedsRoom = false,
     bool NotificationSent = false)
 {
     public IReadOnlyList<ScheduleConflictDto> ConflictList => Conflicts ?? [];

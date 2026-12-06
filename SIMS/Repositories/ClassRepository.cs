@@ -32,7 +32,8 @@ public class ClassRepository : IClassRepository
              _db.Enrollments.Count(e => e.ClassId == c.ClassId && e.Status == ActiveEnrollment),
              c.Capacity, c.Semester, c.Status,
              _db.ClassSessions.Count(cs => cs.ClassId == c.ClassId && cs.Date < today),
-             _db.ClassSessions.Count(cs => cs.ClassId == c.ClassId)))
+             _db.ClassSessions.Count(cs => cs.ClassId == c.ClassId),
+             c.StartDate, c.EndDate))
         .ToListAsync();
 
     public async Task<ClassDetailDto?> GetDetailAsync(int classId)

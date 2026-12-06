@@ -1,6 +1,6 @@
 namespace SIMS.Models;
 
-// Một dòng trong danh sách lớp, kèm sĩ số và tiến độ (buổi đã qua / tổng buổi).
+// Một dòng trong danh sách lớp, kèm sĩ số, tiến độ (buổi đã qua / tổng buổi) và ngày để tự tính trạng thái.
 public sealed record ClassListItemDto(
     int ClassId,
     string Code,
@@ -14,4 +14,6 @@ public sealed record ClassListItemDto(
     string Semester,
     int Status,
     int PastSessions,
-    int TotalSessions);
+    int TotalSessions,
+    DateTime? StartDate = null,
+    DateTime? EndDate = null);

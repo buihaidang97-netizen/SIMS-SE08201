@@ -20,7 +20,7 @@ internal sealed class FakeClassRepository : IClassRepository
     };
     public Dictionary<int, Room> Rooms { get; } = new()
     {
-        [1] = new Room { RoomId = 1, Name = "P101", Capacity = 40 },
+        [1] = new Room { RoomId = 1, Name = "P101", Capacity = 60 },
         [2] = new Room { RoomId = 2, Name = "P102", Capacity = null }
     };
     public List<Slot> Slots { get; } = Enumerable.Range(1, 6)
@@ -53,10 +53,16 @@ internal sealed class FakeClassRepository : IClassRepository
     public Task<List<ClassListItemDto>> GetListAsync(DateTime today)
     {
         LastListToday = today;
-        return Task.FromResult(new List<ClassListItemDto>());
+        return Task.FromResult(Classes.Select(c => new ClassListItemDto(c.ClassId, c.Code, c.Name, "Ngành", "SUB", "Môn", null, 0,
+            c.Capacity, c.Semester, c.Status, 0, c.TotalSessions, c.StartDate, c.EndDate)).ToList());
     }
 
-    public Task<ClassDetailDto?> GetDetailAsync(int classId) => Task.FromResult<ClassDetailDto?>(null);
+    public Task<ClassDetailDto?> GetDetailAsync(int classId)
+    {
+        var c = Classes.FirstOrDefault(x => x.ClassId == classId);
+        return Task.FromResult(c == null ? null : new ClassDetailDto(c.ClassId, c.Code, c.Name, "Ngành", "SUB", "Môn", null,
+            c.Capacity, c.Semester, c.Status, c.StartDate, c.EndDate, c.TotalSessions, [], []));
+    }
     public Task<ClassRoom?> GetByIdAsync(int classId) => Task.FromResult(Classes.FirstOrDefault(c => c.ClassId == classId));
     public Task<ClassFormOptions> GetFormOptionsAsync() => Task.FromResult(ClassFormOptions.Empty);
 
