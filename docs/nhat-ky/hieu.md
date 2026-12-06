@@ -13,6 +13,11 @@
 - Làm thế nào: mã in hoa không trùng, ngành phải tồn tại, tiên quyết phải tồn tại, khác chính nó và không tạo vòng (đi ngược chuỗi `PrerequisiteId`). Chặn xóa môn đã mở lớp, có học liệu hoặc là tiên quyết. `Subject.MajorId` là nguồn chính, repository giữ đúng 1 dòng `majors_subjects` khớp nó (transaction trên SQL Server). Đụng file chung: 2 dòng DI `Program.cs`, 1 link `_Layout.cshtml`, bỏ `ModulesController.Subjects()`. (dfb1bbf → 7305d00)
 - Test: 16 test `SubjectServiceTests` + 1 test phân quyền. Thử app trên DB tạm: thêm/sửa đổi ngành (link chuyển theo), trùng mã, tín chỉ 7, tiên quyết là chính nó, vòng SUB01↔SUB06, xóa bị chặn, xóa thành công kèm link, Student/khách bị chặn.
 - Vướng / còn lại: sẽ conflict nhỏ với nhánh Chuyên ngành (PR #5) ở menu và `ModulesController` khi cả hai vào `main`.
+## 2026-12-07 (seed dữ liệu thành viên)
+- Làm gì: hạ tầng seed theo thành viên (nhánh `chore/hieu-seeder-framework`): `ISeeder`, `SeederRunner`, `HieuSeeder` mẫu, tài liệu 19.
+- Làm thế nào: `SeederRunner` tìm mọi class `ISeeder` bằng reflection, chạy theo `Order` sau `DbSeeder` (chỉ Development); seeder lỗi chỉ ghi log. `HieuSeeder` thêm ngành `H-SE`, `H-AI` và 5 môn có chuỗi tiên quyết, kiểm tra theo Code nên chạy lại không trùng. Đụng `Program.cs`: thêm 3 dòng sau `DbSeeder.Seed`. (4916a3e → 14e1a82)
+- Test: 5 test `SeederRunnerTests`; chạy app 2 lần trên DB tạm: lần 2 không thêm bản ghi nào.
+- Vướng / còn lại: cần cả nhóm đồng ý quy ước Order/tiền tố trong tài liệu 19.
 
 ## 2026-12-07
 - Làm gì: Quản lý Chuyên ngành cho Admin (nhánh `feat/hieu-major-management`): `MajorRepository`, `MajorService`, `Admin/MajorController`, Views/Major (danh sách, thêm, sửa, xóa) theo màn `admin-majors`/`admin-major-form` của prototype.
