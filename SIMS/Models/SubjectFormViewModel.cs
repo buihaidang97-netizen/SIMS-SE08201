@@ -26,10 +26,15 @@ public class SubjectFormViewModel
     [Range(1, int.MaxValue, ErrorMessage = "Chọn chuyên ngành")]
     public int MajorId { get; set; }
 
+    // Chỉ là thông tin tham khảo cho người xếp sinh viên vào lớp, không ràng buộc gì.
+    [Display(Name = "Môn tiên quyết")]
+    public int? PrerequisiteId { get; set; }
+
     [Display(Name = "Mô tả đề cương")]
     [StringLength(1000, ErrorMessage = "Mô tả tối đa 1000 ký tự")]
     public string? Description { get; set; }
 
     // Dữ liệu dropdown, Controller nạp lại mỗi lần hiện form.
     public IReadOnlyList<SubjectOptionDto> MajorOptions { get; set; } = [];
+    public IReadOnlyList<SubjectOptionDto> PrerequisiteOptions { get; set; } = [];
 }

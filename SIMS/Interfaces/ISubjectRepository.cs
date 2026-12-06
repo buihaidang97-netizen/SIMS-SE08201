@@ -9,7 +9,9 @@ public interface ISubjectRepository
     Task<Subject?> GetByIdAsync(int id);
     Task<bool> CodeExistsAsync(string code, int excludeSubjectId = 0);
     Task<bool> MajorExistsAsync(int majorId);
+    Task<bool> SubjectExistsAsync(int subjectId);
     Task<List<SubjectOptionDto>> GetMajorOptionsAsync();
+    Task<List<SubjectOptionDto>> GetSubjectOptionsAsync(int excludeSubjectId = 0);
     Task<bool> IsInUseAsync(int subjectId);
     Task AddAsync(Subject subject);
     Task UpdateAsync(Subject subject, int previousMajorId);

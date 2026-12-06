@@ -49,14 +49,56 @@ public sealed class SubjectServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Create_IgnoresPrerequisite_FeatureNotUsed()
+    public async Task Create_WithPrerequisite_SavesItAsInformation()
     {
-        var other = await AddSubjectAsync("A1", _it.MajorId);
-        var subject = NewSubject("B1", _it.MajorId);
-        subject.PrerequisiteId = other.SubjectId;
+        var prf = await AddSubjectAsync("PRF192", _it.MajorId);
+        var subject = NewSubject("PRO192", _it.MajorId);
+        subject.PrerequisiteId = prf.SubjectId;
 
         Assert.Equal(SubjectResult.Success, await _service.CreateAsync(subject));
-        Assert.Null((await _db.Subjects.SingleAsync(s => s.Code == "B1")).PrerequisiteId);
+        Assert.Equal(prf.SubjectId, (await _db.Subjects.SingleAsync(s => s.Code == "PRO192")).PrerequisiteId);
+    }
+
+    [Fact]
+    public async Task Create_PrerequisiteNotExisting_IsDroppedWithoutError()
+    {
+        var subject = NewSubject("PRO192", _it.MajorId);
+        subject.PrerequisiteId = 999;
+
+        Assert.Equal(SubjectResult.Success, await _service.CreateAsync(subject));
+        Assert.Null((await _db.Subjects.SingleAsync()).PrerequisiteId);
+    }
+
+    [Fact]
+    public async Task Update_CyclicPrerequisite_IsAllowed_NoConstraint()
+    {
+        var a = await AddSubjectAsync("A1", _it.MajorId);
+        var b = await AddSubjectAsync("B1", _it.MajorId, a.SubjectId);
+
+        var result = await _service.UpdateAsync(Edit(a, s => s.PrerequisiteId = b.SubjectId));
+
+        Assert.Equal(SubjectResult.Success, result);
+        Assert.Equal(b.SubjectId, (await _db.Subjects.AsNoTracking().SingleAsync(s => s.SubjectId == a.SubjectId)).PrerequisiteId);
+    }
+
+    [Fact]
+    public async Task Update_PrerequisiteIsItself_IsDropped()
+    {
+        var a = await AddSubjectAsync("A1", _it.MajorId);
+
+        Assert.Equal(SubjectResult.Success, await _service.UpdateAsync(Edit(a, s => s.PrerequisiteId = a.SubjectId)));
+        Assert.Null((await _db.Subjects.AsNoTracking().SingleAsync()).PrerequisiteId);
+    }
+
+    [Fact]
+    public async Task GetPrerequisiteOptions_ExcludesSubjectBeingEdited()
+    {
+        var a = await AddSubjectAsync("A1", _it.MajorId);
+        var b = await AddSubjectAsync("B1", _it.MajorId);
+
+        var options = await _service.GetPrerequisiteOptionsAsync(a.SubjectId);
+
+        Assert.Equal(new[] { b.SubjectId }, options.Select(o => o.Id).ToArray());
     }
 
     [Fact]
@@ -128,9 +170,9 @@ public sealed class SubjectServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Delete_SubjectReferencedAsOldPrerequisite_ClearsReferenceAndDeletes()
+    public async Task Delete_SubjectUsedAsPrerequisite_ClearsReferenceAndDeletes()
     {
-        // Dữ liệu seed cũ còn PrerequisiteId; hệ thống không dùng nữa nên không được chặn việc xóa.
+        // Tiên quyết chỉ là thông tin tham khảo nên không được chặn việc xóa.
         var a = await AddSubjectAsync("A1", _it.MajorId);
         var b = await AddSubjectAsync("B1", _it.MajorId, a.SubjectId);
 
@@ -156,15 +198,18 @@ public sealed class SubjectServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetAll_SortedByCode_WithMajorName()
+    public async Task GetAll_SortedByCode_WithMajorNameAndPrerequisiteCode()
     {
-        await AddSubjectAsync("PRO192", _se.MajorId);
-        await AddSubjectAsync("PRF192", _it.MajorId);
+        var prf = await AddSubjectAsync("PRF192", _it.MajorId);
+        await AddSubjectAsync("PRO192", _se.MajorId, prf.SubjectId);
 
         var list = await _service.GetAllAsync();
 
         Assert.Equal(new[] { "PRF192", "PRO192" }, list.Select(s => s.Code).ToArray());
-        Assert.Equal("Kỹ thuật phần mềm", list.Single(s => s.Code == "PRO192").MajorName);
+        var pro = list.Single(s => s.Code == "PRO192");
+        Assert.Equal("Kỹ thuật phần mềm", pro.MajorName);
+        Assert.Equal("PRF192", pro.PrerequisiteCode);
+        Assert.Null(list.Single(s => s.Code == "PRF192").PrerequisiteCode);
     }
 
     private static Subject NewSubject(string code, int majorId) =>
@@ -180,6 +225,7 @@ public sealed class SubjectServiceTests : IDisposable
             Name = source.Name,
             Credits = source.Credits,
             MajorId = source.MajorId,
+            PrerequisiteId = source.PrerequisiteId,
             Description = source.Description
         };
         change(copy);

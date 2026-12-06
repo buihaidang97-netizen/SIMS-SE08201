@@ -20,17 +20,22 @@ public class SubjectService : ISubjectService
 
     public Task<List<SubjectOptionDto>> GetMajorOptionsAsync() => _repo.GetMajorOptionsAsync();
 
-    /// <summary>Thêm môn học. Mã chuẩn hóa in hoa, không trùng môn khác; chuyên ngành phải tồn tại.</summary>
+    /// <summary>Các môn có thể ghi làm tiên quyết; khi sửa thì không gồm chính môn đó.</summary>
+    public Task<List<SubjectOptionDto>> GetPrerequisiteOptionsAsync(int excludeSubjectId = 0) =>
+        _repo.GetSubjectOptionsAsync(excludeSubjectId);
+
+    /// <summary>Thêm môn học. Mã chuẩn hóa in hoa, không trùng môn khác; chuyên ngành phải tồn tại.
+    /// Môn tiên quyết chỉ lưu làm thông tin, không ràng buộc.</summary>
     public async Task<SubjectResult> CreateAsync(Subject subject)
     {
         Normalize(subject);
         subject.SubjectId = 0;
-        subject.PrerequisiteId = null;
 
         var invalid = await ValidateAsync(subject);
         if (invalid != null)
             return invalid.Value;
 
+        subject.PrerequisiteId = await CleanPrerequisiteAsync(subject.SubjectId, subject.PrerequisiteId);
         await _repo.AddAsync(subject);
         return SubjectResult.Success;
     }
@@ -52,6 +57,7 @@ public class SubjectService : ISubjectService
         existing.Name = subject.Name;
         existing.Credits = subject.Credits;
         existing.MajorId = subject.MajorId;
+        existing.PrerequisiteId = await CleanPrerequisiteAsync(subject.SubjectId, subject.PrerequisiteId);
         existing.Description = subject.Description;
         await _repo.UpdateAsync(existing, previousMajorId);
         return SubjectResult.Success;
@@ -80,6 +86,16 @@ public class SubjectService : ISubjectService
             return SubjectResult.MajorNotFound;
 
         return null;
+    }
+
+    // Không phải quy tắc nghiệp vụ: chỉ bỏ giá trị không thể lưu (môn không tồn tại → lỗi FK,
+    // trỏ vào chính nó → vô nghĩa). Vòng A↔B vẫn cho phép vì đây chỉ là thông tin tham khảo.
+    private async Task<int?> CleanPrerequisiteAsync(int subjectId, int? prerequisiteId)
+    {
+        if (prerequisiteId is not int id || id == subjectId)
+            return null;
+
+        return await _repo.SubjectExistsAsync(id) ? id : null;
     }
 
     private static void Normalize(Subject subject)

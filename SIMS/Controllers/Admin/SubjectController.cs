@@ -51,6 +51,7 @@ public class SubjectController : Controller
             Name = subject.Name,
             Credits = subject.Credits,
             MajorId = subject.MajorId,
+            PrerequisiteId = subject.PrerequisiteId,
             Description = subject.Description
         }));
     }
@@ -104,6 +105,7 @@ public class SubjectController : Controller
     private async Task<SubjectFormViewModel> WithOptionsAsync(SubjectFormViewModel form)
     {
         form.MajorOptions = await _subjects.GetMajorOptionsAsync();
+        form.PrerequisiteOptions = await _subjects.GetPrerequisiteOptionsAsync(form.SubjectId);
         return form;
     }
 
@@ -114,6 +116,7 @@ public class SubjectController : Controller
         Name = form.Name,
         Credits = form.Credits,
         MajorId = form.MajorId,
+        PrerequisiteId = form.PrerequisiteId,
         Description = form.Description
     };
 }
