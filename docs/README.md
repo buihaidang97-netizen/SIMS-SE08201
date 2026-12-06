@@ -34,6 +34,7 @@ Bộ tài liệu kế hoạch cho đồ án **Unit 20 – Applied Programming an
 | [`16_KIEM_THU_CAC_LUONG_SQL_SERVER.md`](16_KIEM_THU_CAC_LUONG_SQL_SERVER.md) | Kết quả QA 278 test/63 Chrome, luồng SQL/HTTP thật và đối chiếu bảo toàn database SIMS | **Ngọc**, cả nhóm, người review |
 | [`17_HUONG_DAN_KIEM_THU_CHUNG.md`](17_HUONG_DAN_KIEM_THU_CHUNG.md) | Lệnh chạy/lọc test, helper InMemory, SQL GUID riêng, cách thêm test và lưu TRX/coverage | **Cả nhóm** |
 | [`18_CHUAN_BI_COMMIT.md`](18_CHUAN_BI_COMMIT.md) | Phạm vi staging, thay đổi file chung/schema, kết quả rà soát và nội dung commit chuẩn bị | **Ngọc**, người review |
+| [`19_SEED_DU_LIEU_THANH_VIEN.md`](19_SEED_DU_LIEU_THANH_VIEN.md) | Mỗi người 1 file `ISeeder` để thêm dữ liệu demo, tự chạy khi khởi động app, không cần xóa DB | **Cả nhóm** |
 | [`tools/AttendanceDemo/README.md`](../tools/AttendanceDemo/README.md) | Chạy demo local lưu trong bộ nhớ, dữ liệu mẫu và cách kiểm tra bằng .NET 10 | **Ngọc**, người review |
 
 ## Tóm tắt nhanh

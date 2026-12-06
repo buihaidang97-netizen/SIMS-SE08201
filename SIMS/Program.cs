@@ -122,6 +122,10 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<SimsDbContext>();
     db.Database.Migrate();
     DbSeeder.Seed(db);
+
+    // Dữ liệu demo bổ sung của từng thành viên (Seed/Members/*Seeder.cs), chỉ ở máy dev.
+    if (app.Environment.IsDevelopment())
+        SeederRunner.RunAll(db, app.Logger);
 }
 
 if (!app.Environment.IsDevelopment())
