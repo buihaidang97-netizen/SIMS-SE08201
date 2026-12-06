@@ -18,8 +18,8 @@ public class AuthCookieService : IAuthCookieService
     private HttpContext Context => _http.HttpContext
         ?? throw new InvalidOperationException("HttpContext không khả dụng.");
 
-    /// <summary>Cấp cookie đăng nhập với bộ claim chuẩn và cờ bắt buộc hoàn thiện hồ sơ (nếu có).</summary>
-    public Task SignInAsync(User user, bool profileIncomplete = false)
+    /// <summary>Cấp cookie đăng nhập với bộ claim chuẩn, cờ hồ sơ và trạng thái duyệt (nếu chưa Active).</summary>
+    public Task SignInAsync(User user, bool profileIncomplete = false, string? accountStatus = null)
     {
         var claims = new List<Claim>
         {
@@ -30,6 +30,8 @@ public class AuthCookieService : IAuthCookieService
         };
         if (profileIncomplete)
             claims.Add(new Claim("profile_incomplete", "true"));
+        if (!string.IsNullOrEmpty(accountStatus) && accountStatus != UserStatuses.Active)
+            claims.Add(new Claim("account_status", accountStatus));
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         return Context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));

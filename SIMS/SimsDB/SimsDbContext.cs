@@ -41,7 +41,7 @@ public class SimsDbContext : DbContext
             user.Property(u => u.Role).HasMaxLength(20);
             user.Property(u => u.Email).HasMaxLength(255);
             user.Property(u => u.Status).HasMaxLength(20).IsRequired().HasDefaultValue(UserStatuses.Active);
-            user.ToTable(table => table.HasCheckConstraint("CK_users_Status", "[Status] IN (N'Active', N'Inactive')"));
+            user.ToTable(table => table.HasCheckConstraint("CK_users_Status", "[Status] IN (N'Active', N'Inactive', N'Rejected')"));
             user.HasOne<Major>().WithMany().HasForeignKey(u => u.MajorId).OnDelete(DeleteBehavior.Restrict);
         });
 

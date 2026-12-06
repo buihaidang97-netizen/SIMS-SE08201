@@ -23,8 +23,11 @@ public class UserRepository : IUserRepository
     public Task<List<User>> GetAllAsync() =>
         _db.Users.OrderBy(u => u.UserId).ToListAsync();
 
-    public Task<bool> EmailExistsAsync(string email) =>
-        _db.Users.AnyAsync(u => u.Email == email);
+    public Task<bool> EmailExistsAsync(string email, int? excludeUserId = null) =>
+        _db.Users.AnyAsync(u => u.Email == email && (!excludeUserId.HasValue || u.UserId != excludeUserId.Value));
+
+    public Task<bool> StudentCodeExistsAsync(string studentCode, int? excludeUserId = null) =>
+        _db.Users.AnyAsync(u => u.StudentCode == studentCode && (!excludeUserId.HasValue || u.UserId != excludeUserId.Value));
 
     public async Task AddAsync(User user)
     {
@@ -41,6 +44,13 @@ public class UserRepository : IUserRepository
     public async Task DeleteAsync(User user)
     {
         _db.Users.Remove(user);
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            throw new InvalidOperationException("Không thể xóa tài khoản đã có dữ liệu liên quan. Hãy dùng nút Khóa.");
+        }
     }
 }
