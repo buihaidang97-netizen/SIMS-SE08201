@@ -65,6 +65,9 @@ builder.Services.AddScoped<IDeadlineReminderService, DeadlineReminderService>();
 // HIẾU – Môn học
 builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
 builder.Services.AddScoped<ISubjectService, SubjectService>();
+// HIẾU – Lớp học
+builder.Services.AddScoped<IClassRepository, ClassRepository>();
+builder.Services.AddScoped<IClassService, ClassService>();
 builder.Services.AddHostedService<DeadlineReminderWorker>();
 builder.Services.AddOptions<DeadlineReminderOptions>()
     .Bind(builder.Configuration.GetSection("Notifications:DeadlineReminders"))

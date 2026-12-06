@@ -1,0 +1,103 @@
+@model ClassFormViewModel
+@* Cột trái của form lớp. Mở lớp: Phòng + Ngày bắt đầu + Tổng số buổi; sức chứa/học kỳ/trạng thái do hệ thống tự xác định.
+   Sửa lớp: thêm Sức chứa + Học kỳ; trạng thái vẫn tự tính theo ngày. *@
+@{
+    const string input = "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:opacity-60";
+    const string label = "block text-xs font-medium text-slate-600 mb-1.5";
+}
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div>
+        <label asp-for="Code" class="@label">Mã lớp</label>
+        <input asp-for="Code" class="@input font-mono uppercase placeholder:font-sans placeholder:normal-case" placeholder="Nhập mã lớp" />
+        <span asp-validation-for="Code" class="text-rose-600 text-xs"></span>
+    </div>
+    <div>
+        <label asp-for="Name" class="@label">Tên lớp</label>
+        <input asp-for="Name" class="@input" placeholder="Nhập tên lớp" />
+        <span asp-validation-for="Name" class="text-rose-600 text-xs"></span>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div>
+        <label asp-for="MajorId" class="@label">Chuyên ngành</label>
+        <select asp-for="MajorId" class="@input">
+            <option value="0">Chọn chuyên ngành</option>
+            @foreach (var m in Model.Options.Majors)
+            {
+                <option value="@m.Id">@m.Label</option>
+            }
+        </select>
+        <span asp-validation-for="MajorId" class="text-rose-600 text-xs"></span>
+    </div>
+    <div>
+        <label asp-for="SubjectId" class="@label">Môn học</label>
+        <select asp-for="SubjectId" class="@input">
+            <option value="0">Chọn môn học</option>
+            @foreach (var s in Model.Options.Subjects)
+            {
+                <option value="@s.Id" data-major="@s.MajorId">@s.Label</option>
+            }
+        </select>
+        <span asp-validation-for="SubjectId" class="text-rose-600 text-xs"></span>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 gap-4 @(Model.IsCreate ? "sm:grid-cols-2" : "")">
+    <div>
+        <label asp-for="TeacherId" class="@label">Giảng viên</label>
+        <select asp-for="TeacherId" class="@input">
+            <option value="">Chọn giảng viên</option>
+            @foreach (var t in Model.Options.Teachers)
+            {
+                <option value="@t.Id">@t.Label</option>
+            }
+        </select>
+        <span asp-validation-for="TeacherId" class="text-rose-600 text-xs"></span>
+    </div>
+    @if (Model.IsCreate)
+    {
+        <div>
+            <label asp-for="RoomId" class="@label">Phòng học</label>
+            <select asp-for="RoomId" class="@input">
+                <option value="">Chọn phòng học</option>
+                @foreach (var r in Model.Options.Rooms)
+                {
+                    <option value="@r.Id">@r.Label</option>
+                }
+            </select>
+            <span asp-validation-for="RoomId" class="text-rose-600 text-xs"></span>
+        </div>
+    }
+</div>
+
+@if (Model.IsCreate)
+{
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+            <label asp-for="StartDate" class="@label">Ngày bắt đầu</label>
+            <input asp-for="StartDate" type="date" class="@input" />
+            <span asp-validation-for="StartDate" class="text-rose-600 text-xs"></span>
+        </div>
+        <div>
+            <label asp-for="TotalSessions" class="@label">Tổng số buổi</label>
+            <input asp-for="TotalSessions" type="number" min="1" max="200" class="@input" placeholder="Nhập số buổi" />
+            <span asp-validation-for="TotalSessions" class="text-rose-600 text-xs"></span>
+        </div>
+    </div>
+}
+else
+{
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+            <label asp-for="Capacity" class="@label">Sức chứa</label>
+            <input asp-for="Capacity" type="number" min="1" class="@input" placeholder="Nhập sức chứa" />
+            <span asp-validation-for="Capacity" class="text-rose-600 text-xs"></span>
+        </div>
+        <div>
+            <label asp-for="Semester" class="@label">Học kỳ</label>
+            <input asp-for="Semester" class="@input" placeholder="Nhập học kỳ" />
+            <span asp-validation-for="Semester" class="text-rose-600 text-xs"></span>
+        </div>
+    </div>
+}
