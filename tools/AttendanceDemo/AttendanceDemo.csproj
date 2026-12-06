@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Demo chạy qua dotnet; không cần native apphost khi dùng SDK 11 để build net10. -->
+    <UseAppHost>false</UseAppHost>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>SIMS.AttendanceDemo</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../SIMS/Controllers/Teacher/AttendanceController.cs" Link="Shared/AttendanceController.cs" />
+    <Compile Include="../../SIMS/Services/AttendanceService.cs" Link="Shared/AttendanceService.cs" />
+    <Compile Include="../../SIMS/Interfaces/IAttendance*.cs" Link="Shared/%(Filename)%(Extension)" />
+    <Compile Include="../../SIMS/Models/*Attendance*.cs" Exclude="../../SIMS/Models/StudentAttendanceViewModel.cs" Link="Shared/Models/%(Filename)%(Extension)" />
+    <Compile Include="../../SIMS/Exceptions/AttendanceRepositoryException.cs" Link="Shared/AttendanceRepositoryException.cs" />
+    <Compile Include="../../SIMS/SimsDB/Entities/User.cs" Link="Shared/User.cs" />
+    <Content Include="../../SIMS/Views/Attendance/*.cshtml" Link="Views/Attendance/%(Filename)%(Extension)" />
+    <Content Include="../../SIMS/Views/_ViewImports.cshtml" Link="Views/_ViewImports.cshtml" />
+    <Content Include="../../SIMS/Views/_ViewStart.cshtml" Link="Views/_ViewStart.cshtml" />
+    <Content Include="../../SIMS/wwwroot/css/attendance.css" Link="wwwroot/css/attendance.css" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../SIMS/wwwroot/js/attendance.js" Link="wwwroot/js/attendance.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="wwwroot/**/*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

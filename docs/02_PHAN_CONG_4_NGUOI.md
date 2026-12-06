@@ -72,6 +72,8 @@ Chia theo **lát cắt chức năng**: mỗi người làm **trọn gói** từ 
 
 ## NGỌC — Điểm danh, Thông báo & Trưởng mảng Test
 
+**Cập nhật phạm vi theo yêu cầu người dùng 2026-12-05:** đã triển khai đủ bảy màn đối chiếu prototype, bổ sung lịch sử điểm danh và thời khóa biểu Student, soạn thông báo lớp Teacher, thông báo hệ thống Admin và hộp thư chung. Chi tiết đường dẫn, dữ liệu ca/phòng cần phối hợp Hiếu và giới hạn ở [tài liệu 15](15_BAY_MAN_NGOC_THEO_PROTOTYPE.md). Các mục dưới đây mô tả phân công gốc; Dashboard/báo cáo/module lớp vẫn thuộc owner tương ứng.
+
 **Module sở hữu:**
 - Entity: `Attendance`.
 - Interface/Service/Repository: `IAttendanceService`/`AttendanceService`, `IAttendanceRepository`/`AttendanceRepository`.
@@ -80,8 +82,8 @@ Chia theo **lát cắt chức năng**: mỗi người làm **trọn gói** từ 
 - Pattern: `Patterns/Observer/` – `IAssignmentObserver` + `AssignmentPublisher`, `StudentNotifier`, `DeadlineReminderScheduler` (khi tạo bài tập → thông báo).
 
 **Trách nhiệm chung cả nhóm – Test (P6/P7/M4):**
-- Dựng **khung `SIMS.Tests`** (xUnit): thư mục `Unit/`, `Integration/`, file helper tạo `DbContext` (EF Core InMemory) cho test.
-- Viết **hướng dẫn chạy test** (`dotnet test`) để mọi người theo.
+- Đã dựng **khung `SIMS.Tests`** (xUnit): `Unit/`, `Integration/`, `Helpers/InMemoryTestDatabase.cs` cho EF InMemory; fake/host và fixture SQL riêng trong `Fakes/`.
+- Đã viết **[hướng dẫn chạy và thêm test chung](17_HUONG_DAN_KIEM_THU_CHUNG.md)**: lệnh lọc nhóm, giới hạn InMemory, database SQL GUID riêng và bằng chứng TRX/coverage.
 - Chủ trì phần báo cáo **P6** (so sánh unit vs integration vs end-to-end), **M4** (công cụ test tự viết vs của hãng – xUnit), **D2** (lợi/hại từng hình thức, lấy ví dụ test thật của cả nhóm).
 
 **Test riêng:** điểm danh ghi đúng trạng thái P/A/L; Observer gọi đủ mọi subscriber khi publish.

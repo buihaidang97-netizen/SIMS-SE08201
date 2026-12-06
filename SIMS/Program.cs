@@ -5,6 +5,7 @@ using SIMS.Interfaces;
 using SIMS.Models;
 using SIMS.Repositories;
 using SIMS.Services;
+using SIMS.Patterns.Observer;
 using SIMS.SimsDB;
 using SIMS.SimsDB.Seed;
 
@@ -41,6 +42,36 @@ builder.Services.AddSession(options =>
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
 });
+builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
+builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddScoped<IStudentNotificationRepository, StudentNotificationRepository>();
+builder.Services.AddScoped<IStudentNotificationService, StudentNotificationService>();
+builder.Services.AddScoped<IStudentLearningRepository, StudentLearningRepository>();
+builder.Services.AddScoped<IStudentLearningService, StudentLearningService>();
+builder.Services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
+builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
+builder.Services.AddScoped<IAssignmentNotificationSink, SqlAssignmentNotificationSink>();
+builder.Services.AddScoped<IAssignmentObserver, StudentNotifier>();
+builder.Services.AddScoped<IAssignmentObserver, DeadlineReminderObserver>();
+builder.Services.AddScoped<AssignmentPublisher>();
+builder.Services.AddScoped<IAssignmentNotificationRepository, AssignmentNotificationRepository>();
+builder.Services.AddScoped<IAssignmentNotificationService, AssignmentNotificationService>();
+builder.Services.AddScoped<IDeadlineReminderRepository, DeadlineReminderRepository>();
+builder.Services.AddScoped<IDeadlineReminderService, DeadlineReminderService>();
+builder.Services.AddHostedService<DeadlineReminderWorker>();
+builder.Services.AddOptions<DeadlineReminderOptions>()
+    .Bind(builder.Configuration.GetSection("Notifications:DeadlineReminders"))
+    .Validate(options => options.PollInterval >= TimeSpan.FromSeconds(5) && options.PollInterval <= TimeSpan.FromMinutes(5),
+        "PollInterval phải từ 5 giây đến 5 phút.")
+    .Validate(options => options.MaxDeliveriesPerCycle is >= 1 and <= 500, "MaxDeliveriesPerCycle phải từ 1 đến 500.")
+    .ValidateOnStart();
+builder.Services.AddOptions<AssignmentNotificationOptions>()
+    .Bind(builder.Configuration.GetSection("Notifications:AssignmentCreated"))
+    .Validate(options => options.DeadlineUtcOffset >= TimeSpan.FromHours(-14)
+        && options.DeadlineUtcOffset <= TimeSpan.FromHours(14)
+        && options.DeadlineUtcOffset.Ticks % TimeSpan.TicksPerMinute == 0, "DeadlineUtcOffset phải là số phút trong khoảng UTC-14 đến UTC+14.")
+    .ValidateOnStart();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>

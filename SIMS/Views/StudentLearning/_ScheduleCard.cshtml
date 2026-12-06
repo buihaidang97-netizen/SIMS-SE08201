@@ -1,0 +1,9 @@
+@model StudentSessionDto
+@{
+    var today = ViewData["ScheduleToday"] is DateOnly date ? date : DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).DateTime);
+    var status = Model.Status ?? (Model.Day == today ? "T" : Model.Day > today ? "F" : "");
+    var label = status switch { "T" => "Hôm nay · Chờ điểm danh", "F" => "Sắp diễn ra", _ => Model.StatusLabel };
+}
+<a asp-action="History" asp-route-classId="@Model.ClassId" class="timetable-card card-status-@status">
+    <strong>@Model.ClassCode</strong><span>@Model.Subject</span><small>@Model.Day.ToString("dd/MM/yyyy") · @Model.ScheduleLabel</small><small><i data-lucide="building-2" aria-hidden="true"></i>@(string.IsNullOrWhiteSpace(Model.Room) ? "Chưa có phòng" : $"Phòng {Model.Room}")</small><small><i data-lucide="user" aria-hidden="true"></i>@Model.Teacher</small><span class="learning-status status-@status">@label</span>
+</a>
