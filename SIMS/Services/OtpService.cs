@@ -11,6 +11,7 @@ public class OtpService : IOtpService
     private const int OtpLength = 6;
     private const int MaxAttempts = 5;
     private static readonly TimeSpan OtpLifetime = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan ResendCooldown = TimeSpan.FromSeconds(45);
 
     private readonly IHttpContextAccessor _http;
     private readonly IEmailSender _email;
@@ -27,8 +28,10 @@ public class OtpService : IOtpService
     /// <summary>Sinh mã OTP 6 số, lưu vào Session với hạn 2 phút và gửi email xác thực.</summary>
     public async Task IssueAsync(PendingOtp pending)
     {
+        var now = DateTime.UtcNow;
         pending.Code = NewCode();
-        pending.ExpiresAt = DateTime.UtcNow.Add(OtpLifetime);
+        pending.ExpiresAt = now.Add(OtpLifetime);
+        pending.LastSentAtUtc = now;
         Save(pending);
 
         var body = $"<p>Mã xác thực SIMS của bạn là:</p>"
@@ -40,15 +43,17 @@ public class OtpService : IOtpService
     /// <summary>Tạo phiên OTP mẫu phục vụ màn hình xem trước trong môi trường phát triển.</summary>
     public OtpViewModel CreatePreview()
     {
+        var now = DateTime.UtcNow;
         var pending = new PendingOtp
         {
             Purpose = "register",
             Email = $"otptest_{Guid.NewGuid():N}@sims.local",
             Code = NewCode(),
-            ExpiresAt = DateTime.UtcNow.Add(OtpLifetime),
+            ExpiresAt = now.Add(OtpLifetime),
+            LastSentAtUtc = now,
             FullName = "Người Thử",
             Phone = "0900000000",
-            Password = "preview123"
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("preview123")
         };
         Save(pending);
 
@@ -94,6 +99,14 @@ public class OtpService : IOtpService
         }
 
         return new OtpVerifyResult(OtpStatus.Ok, pending);
+    }
+
+    /// <summary>Trả về số giây còn lại trước khi được phép gửi lại OTP (0 nếu được gửi ngay).</summary>
+    public int GetResendCooldownSeconds(PendingOtp pending)
+    {
+        if (pending.LastSentAtUtc == default) return 0;
+        var remaining = (pending.LastSentAtUtc + ResendCooldown) - DateTime.UtcNow;
+        return remaining > TimeSpan.Zero ? (int)Math.Ceiling(remaining.TotalSeconds) : 0;
     }
 
     /// <summary>Dựng ViewModel hiển thị trang nhập OTP (kèm DevCode khi chưa cấu hình SMTP).</summary>

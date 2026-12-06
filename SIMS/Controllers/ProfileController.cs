@@ -82,10 +82,28 @@ public class ProfileController : Controller
         user.Gender = form.Gender;
         if (user.Role == Roles.Student)
             user.StudentCode = string.IsNullOrWhiteSpace(form.StudentCode) ? null : form.StudentCode.Trim().ToUpperInvariant();
-        await _profiles.UpdateAsync(user, null);
+
+        try
+        {
+            await _profiles.UpdateAsync(user, null);
+        }
+        catch (InvalidOperationException ex)
+        {
+            ModelState.AddModelError(nameof(form.StudentCode), ex.Message);
+            form.Email = user.Email;
+            form.Role = user.Role;
+            form.CreatedAt = user.CreatedAt;
+            return View(form);
+        }
 
         if (mustComplete && _profiles.IsProfileComplete(user))
         {
+            if (user.Status != UserStatuses.Active)
+            {
+                await _cookie.SignInAsync(user, profileIncomplete: false, accountStatus: user.Status);
+                return RedirectToAction("AccountStatus", "Login");
+            }
+
             await _cookie.SignInAsync(user, profileIncomplete: false);
             return RedirectToAction("Index", "Dashboard");
         }

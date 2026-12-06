@@ -21,6 +21,18 @@ public class AuthorizationTests
     }
 
     [Fact]
+    public void MajorController_RestrictedToAdmin()
+    {
+        var attr = typeof(MajorController)
+            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        Assert.NotNull(attr);
+        Assert.Equal(Roles.Admin, attr!.Roles);
+    }
+
+    [Fact]
     public void SubjectController_RestrictedToAdmin()
     {
         var attr = typeof(SubjectController)

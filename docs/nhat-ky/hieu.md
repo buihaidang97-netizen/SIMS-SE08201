@@ -13,3 +13,9 @@
 - Làm thế nào: mã in hoa không trùng, ngành phải tồn tại, tiên quyết phải tồn tại, khác chính nó và không tạo vòng (đi ngược chuỗi `PrerequisiteId`). Chặn xóa môn đã mở lớp, có học liệu hoặc là tiên quyết. `Subject.MajorId` là nguồn chính, repository giữ đúng 1 dòng `majors_subjects` khớp nó (transaction trên SQL Server). Đụng file chung: 2 dòng DI `Program.cs`, 1 link `_Layout.cshtml`, bỏ `ModulesController.Subjects()`. (dfb1bbf → 7305d00)
 - Test: 16 test `SubjectServiceTests` + 1 test phân quyền. Thử app trên DB tạm: thêm/sửa đổi ngành (link chuyển theo), trùng mã, tín chỉ 7, tiên quyết là chính nó, vòng SUB01↔SUB06, xóa bị chặn, xóa thành công kèm link, Student/khách bị chặn.
 - Vướng / còn lại: sẽ conflict nhỏ với nhánh Chuyên ngành (PR #5) ở menu và `ModulesController` khi cả hai vào `main`.
+
+## 2026-12-07
+- Làm gì: Quản lý Chuyên ngành cho Admin (nhánh `feat/hieu-major-management`): `MajorRepository`, `MajorService`, `Admin/MajorController`, Views/Major (danh sách, thêm, sửa, xóa) theo màn `admin-majors`/`admin-major-form` của prototype.
+- Làm thế nào: Service chuẩn hóa mã (trim + in hoa), chặn mã trùng (khi sửa bỏ qua chính nó), chặn xóa ngành còn môn/SV/lớp/thông báo tham chiếu (FK Restrict) và trả `MajorResult` thay vì ném lỗi. Danh sách đếm số môn và số SV (chỉ role STUDENT). Đụng file chung: thêm 2 dòng DI trong `Program.cs`, đổi link menu trong `_Layout.cshtml`, bỏ placeholder `ModulesController.Majors()`. (34693fb → 68e9cae)
+- Test: 10 test `MajorServiceTests` + 1 test phân quyền; cả bộ 336/336 xanh. Đã thử app: danh sách 15 ngành, mã trùng, bỏ trống tên, xóa ngành đang dùng bị chặn, Student/khách bị chặn.
+- Vướng / còn lại: chưa làm Môn học (nhánh riêng, sẽ cần chọn ngành từ module này).
