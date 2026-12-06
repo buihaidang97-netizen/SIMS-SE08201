@@ -27,8 +27,8 @@ public class ClassFormViewModel
     [Display(Name = "Giảng viên phụ trách")]
     public int? TeacherId { get; set; }
 
-    // Sức chứa và học kỳ chỉ có ở trang Sửa; khi mở lớp hệ thống tự lấy sức chứa theo phòng
-    // và suy học kỳ từ ngày bắt đầu. Trạng thái luôn tự tính theo ngày nên không có ô nhập.
+    // Sức chứa và học kỳ chỉ có ở trang Sửa; khi mở lớp sức chứa lấy theo phòng, học kỳ để trống (null).
+    // Trạng thái luôn tự tính theo ngày nên không có ô nhập.
     [Display(Name = "Sức chứa")]
     [Range(1, int.MaxValue, ErrorMessage = "Sức chứa phải lớn hơn 0")]
     public int Capacity { get; set; } = 40;

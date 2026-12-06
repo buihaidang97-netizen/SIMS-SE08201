@@ -336,7 +336,6 @@ namespace SIMS.SimsDB.Migrations
                         .HasColumnType("nvarchar(191)");
 
                     b.Property<string>("Semester")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("StartDate")

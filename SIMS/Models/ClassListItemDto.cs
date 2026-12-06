@@ -11,7 +11,7 @@ public sealed record ClassListItemDto(
     string? TeacherName,
     int ActiveStudents,
     int Capacity,
-    string Semester,
+    string? Semester,
     int Status,
     int PastSessions,
     int TotalSessions,

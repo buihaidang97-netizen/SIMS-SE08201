@@ -193,17 +193,14 @@ public sealed class ClassServiceTests
         Assert.Equal(expected, info.Capacity);
     }
 
-    [Theory]
-    [InlineData(2026, 6, 1, "2026.1")]
-    [InlineData(2026, 12, 7, "2026.2")]
-    public async Task Create_SemesterDerivedFromFirstSession(int year, int month, int day, string expected)
+    [Fact]
+    public async Task Create_SemesterIsLeftNull_EvenIfSubmitted()
     {
-        var info = Info();
-        var start = new DateTime(year, month, day);
+        var info = Info(); // Info() gửi kèm học kỳ " 2026.1 "
 
-        await _service.CreateAsync(info, new ClassScheduleRequest(start, 1, 1, [Pick(start.DayOfWeek, 1)]));
+        await _service.CreateAsync(info, Schedule());
 
-        Assert.Equal(expected, info.Semester);
+        Assert.Null(info.Semester);
     }
 
     [Fact]
@@ -274,14 +271,14 @@ public sealed class ClassServiceTests
     }
 
     [Fact]
-    public async Task Update_IgnoresSubmittedStatus_RecomputesFromDates_AndKeepsSemesterWhenBlank()
+    public async Task Update_IgnoresSubmittedStatus_RecomputesFromDates_AndBlankSemesterBecomesNull()
     {
         var c = ClassWithDates("SE1801", Today.AddDays(-30), Today.AddDays(-1), stored: 0);
         c.Semester = "2026.2";
 
         await _service.UpdateAsync(EditOf(c, x => { x.Status = 0; x.Semester = "  "; }));
 
-        Assert.Equal((2, "2026.2"), (c.Status, c.Semester));
+        Assert.Equal((2, (string?)null), (c.Status, c.Semester));
     }
 
     [Fact]

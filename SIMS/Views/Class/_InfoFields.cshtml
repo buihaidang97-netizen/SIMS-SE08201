@@ -85,7 +85,7 @@
             <span asp-validation-for="TotalSessions" class="text-rose-600 text-xs"></span>
         </div>
     </div>
-    <p class="text-xs text-slate-400">Sức chứa lấy theo phòng, học kỳ theo ngày bắt đầu; trạng thái tự chuyển theo lịch học.</p>
+    <p class="text-xs text-slate-400">Sức chứa lấy theo phòng; trạng thái tự chuyển theo lịch học.</p>
 }
 else
 {
@@ -96,7 +96,7 @@ else
             <span asp-validation-for="Capacity" class="text-rose-600 text-xs"></span>
         </div>
         <div>
-            <label asp-for="Semester" class="@label">Học kỳ *</label>
+            <label asp-for="Semester" class="@label">Học kỳ</label>
             <input asp-for="Semester" class="@input" placeholder="Nhập học kỳ" />
             <span asp-validation-for="Semester" class="text-rose-600 text-xs"></span>
         </div>

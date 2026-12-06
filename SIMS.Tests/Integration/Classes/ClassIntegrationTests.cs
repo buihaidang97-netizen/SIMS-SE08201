@@ -82,7 +82,7 @@ public sealed class ClassIntegrationTests : IClassFixture<HieuWebAppFactory>
     }
 
     [Fact]
-    public async Task Create_SavesClassAndSessionsWithBothScheduleColumns_AndAutoFillsCapacitySemesterStatus()
+    public async Task Create_SavesClassAndSessionsWithBothScheduleColumns_AutoCapacityStatus_NullSemester()
     {
         var admin = await HieuAdminClient.LoginAsync(_factory);
         var (majorId, _, roomId, roomName) = await SeedIdsAsync();
@@ -95,8 +95,8 @@ public sealed class ClassIntegrationTests : IClassFixture<HieuWebAppFactory>
         var room = await db.Rooms.SingleAsync(r => r.RoomId == roomId);
         Assert.Equal((majorId, 4, new DateTime(2027, 3, 1), new DateTime(2027, 3, 11)),
             (created.MajorId!.Value, created.TotalSessions, created.StartDate!.Value, created.EndDate!.Value));
-        // Không có ô nhập: sức chứa theo phòng, học kỳ theo ngày bắt đầu, trạng thái theo ngày (chưa tới → Chưa mở).
-        Assert.Equal((room.Capacity!.Value, "2027.1", 0), (created.Capacity, created.Semester, created.Status));
+        // Không có ô nhập: sức chứa theo phòng, học kỳ để NULL (cột cho phép null), trạng thái theo ngày (chưa tới → Chưa mở).
+        Assert.Equal((room.Capacity!.Value, (string?)null, 0), (created.Capacity, created.Semester, created.Status));
         Assert.Equal(4, sessions.Count);
         Assert.All(sessions, s => Assert.Equal((slot6.SlotId, 6, slot6.StartTime, slot6.EndTime, roomId, roomName),
             (s.SlotId!.Value, s.SlotNumber!.Value, s.StartTime!.Value, s.EndTime!.Value, s.RoomId!.Value, s.Room!)));

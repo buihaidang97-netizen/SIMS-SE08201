@@ -59,7 +59,7 @@
                     </td>
                     <td class="px-4 py-3 text-slate-600">@(c.TeacherName ?? "Chưa phân công")</td>
                     <td class="px-4 py-3 tabular-nums text-slate-600">@c.ActiveStudents/@c.Capacity SV</td>
-                    <td class="px-4 py-3 text-slate-600">@c.Semester</td>
+                    <td class="px-4 py-3 text-slate-600">@(c.Semester ?? "—")</td>
                     <td class="px-4 py-3"><span class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium @status.Css">@status.Text</span></td>
                     <td class="px-4 py-3">
                         <div class="text-xs font-semibold tabular-nums">@c.PastSessions/@c.TotalSessions buổi</div>

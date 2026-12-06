@@ -53,7 +53,7 @@ public class HieuSeeder : ISeeder
         var classRoom = new ClassRoom
         {
             Code = code, Name = name, SubjectId = subjectId, MajorId = majorId, TeacherId = teacher.UserId,
-            Capacity = 30, Semester = "2027.1", Status = 0, StartDate = firstDate, EndDate = lastDate, TotalSessions = planned.Count
+            Capacity = 30, Status = 0, StartDate = firstDate, EndDate = lastDate, TotalSessions = planned.Count
         };
         db.ClassRooms.Add(classRoom);
         db.SaveChanges();

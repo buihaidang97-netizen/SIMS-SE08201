@@ -60,7 +60,7 @@ public sealed class ClassFormViewModelTests
     }
 
     [Fact]
-    public void SemesterOptionalOnCreate_ButLimitedTo20Chars()
+    public void SemesterOptional_ButLimitedTo20Chars()
     {
         var form = Valid();
         Assert.DoesNotContain(nameof(ClassFormViewModel.Semester), HieuControllerTestHelper.ValidationErrors(form));

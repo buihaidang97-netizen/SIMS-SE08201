@@ -54,8 +54,8 @@ public class ClassService : IClassService
 
     /// <summary>
     /// Mở lớp: kiểm tra thông tin (mã, ngành → môn, GV), sinh buổi từ các ô Thứ+Ca và chặn nếu có buổi
-    /// trùng phòng hoặc trùng GV (có trùng thì không lưu gì). Sức chứa lấy theo phòng, học kỳ suy ra
-    /// từ ngày bắt đầu, trạng thái tự tính theo ngày.
+    /// trùng phòng hoặc trùng GV (có trùng thì không lưu gì). Sức chứa lấy theo phòng, học kỳ để trống,
+    /// trạng thái tự tính theo ngày.
     /// </summary>
     public async Task<ClassOperationResult> CreateAsync(ClassRoom info, ClassScheduleRequest schedule)
     {
@@ -98,7 +98,7 @@ public class ClassService : IClassService
         info.EndDate = planned[^1].Date;
         info.TotalSessions = planned.Count;
         info.Capacity = room.Capacity is > 0 ? room.Capacity.Value : ClassStatusRules.DefaultCapacity;
-        info.Semester = ClassStatusRules.SemesterOf(info.StartDate.Value);
+        info.Semester = null;
         info.Status = ClassStatusRules.Compute(info.StartDate, info.EndDate, Today, ClassStatusRules.NotStarted);
         await _repo.AddAsync(info, sessions);
 
@@ -137,8 +137,7 @@ public class ClassService : IClassService
         existing.SubjectId = info.SubjectId;
         existing.TeacherId = info.TeacherId;
         existing.Capacity = info.Capacity;
-        if (info.Semester.Length > 0)
-            existing.Semester = info.Semester;
+        existing.Semester = info.Semester;
         existing.Status = ClassStatusRules.Compute(existing.StartDate, existing.EndDate, Today, existing.Status);
         await _repo.UpdateAsync(existing);
         return new ClassOperationResult(ClassResult.Success, existing.ClassId);
@@ -267,6 +266,6 @@ public class ClassService : IClassService
     {
         info.Code = (info.Code ?? "").Trim().ToUpperInvariant();
         info.Name = string.IsNullOrWhiteSpace(info.Name) ? null : info.Name.Trim();
-        info.Semester = (info.Semester ?? "").Trim();
+        info.Semester = string.IsNullOrWhiteSpace(info.Semester) ? null : info.Semester.Trim();
     }
 }

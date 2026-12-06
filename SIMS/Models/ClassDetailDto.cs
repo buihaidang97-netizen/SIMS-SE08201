@@ -10,7 +10,7 @@ public sealed record ClassDetailDto(
     string SubjectName,
     string? TeacherName,
     int Capacity,
-    string Semester,
+    string? Semester,
     int Status,
     DateTime? StartDate,
     DateTime? EndDate,

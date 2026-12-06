@@ -30,14 +30,4 @@ public sealed class ClassStatusRulesTests
         Assert.Equal(2, ClassStatusRules.Compute(null, End, Start, storedStatus: 2));
         Assert.Equal(1, ClassStatusRules.Compute(Start, null, Start, storedStatus: 1));
     }
-
-    [Theory]
-    [InlineData(1, "2027.1")]
-    [InlineData(6, "2027.1")]
-    [InlineData(7, "2027.2")]
-    [InlineData(12, "2027.2")]
-    public void SemesterOf_FirstHalfIsDot1_SecondHalfIsDot2(int month, string expected)
-    {
-        Assert.Equal(expected, ClassStatusRules.SemesterOf(new DateTime(2027, month, 15)));
-    }
 }

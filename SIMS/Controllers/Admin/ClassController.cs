@@ -71,8 +71,6 @@ public class ClassController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(ClassFormViewModel form)
     {
-        if (string.IsNullOrWhiteSpace(form.Semester))
-            ModelState.AddModelError(nameof(form.Semester), "Nhập học kỳ");
         if (!ModelState.IsValid)
             return View(await WithOptionsAsync(form));
 
@@ -205,6 +203,6 @@ public class ClassController : Controller
         SubjectId = form.SubjectId,
         TeacherId = form.TeacherId,
         Capacity = form.Capacity,
-        Semester = form.Semester ?? ""
+        Semester = form.Semester
     };
 }

@@ -20,7 +20,4 @@ public static class ClassStatusRules
             return NotStarted;
         return today.Date > endDate.Value.Date ? Closed : Ongoing;
     }
-
-    /// <summary>Học kỳ suy ra từ ngày bắt đầu: tháng 1–6 → "năm.1", tháng 7–12 → "năm.2".</summary>
-    public static string SemesterOf(DateTime startDate) => $"{startDate.Year}.{(startDate.Month <= 6 ? 1 : 2)}";
 }

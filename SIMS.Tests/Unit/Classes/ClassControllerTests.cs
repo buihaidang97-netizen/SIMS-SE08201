@@ -134,16 +134,15 @@ public sealed class ClassControllerTests
     }
 
     [Fact]
-    public async Task EditPost_MissingSemester_ReturnsViewWithoutCallingService()
+    public async Task EditPost_WithoutSemester_IsAccepted()
     {
         var form = CreateForm();
         form.ClassId = 7;
-        form.Semester = " ";
+        form.Semester = null;
 
-        Assert.IsType<ViewResult>(await _controller.Edit(form));
+        Assert.IsType<RedirectToActionResult>(await _controller.Edit(form));
 
-        Assert.True(_controller.ModelState.ContainsKey(nameof(ClassFormViewModel.Semester)));
-        Assert.Equal(0, _service.WriteCalls);
+        Assert.Null(_service.LastInfo!.Semester);
     }
 
     [Fact]
