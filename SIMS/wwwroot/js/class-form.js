@@ -1,4 +1,4 @@
-// Form lớp học (HIẾU): lọc Môn theo Ngành, cảnh báo sức chứa phòng, thời khóa biểu chọn lịch.
+// Form lớp học (HIẾU): lọc Môn theo Ngành và thời khóa biểu chọn lịch.
 // Trình duyệt chỉ XEM TRƯỚC lịch; server sinh lại buổi từ các ô đã chọn (ClassScheduleGenerator) và kiểm tra trùng.
 (function () {
     'use strict';
@@ -30,26 +30,9 @@
         form.addEventListener('submit', () => { subject.disabled = false; });
     }
 
-    // ---------- 2. Cảnh báo (không chặn) khi lớp đông hơn phòng ----------
     const room = $('#RoomId');
-    const capacity = $('#Capacity');
-    const capacityWarning = document.getElementById('capacityWarning');
 
-    function checkCapacity() {
-        if (!room || !capacity || !capacityWarning) return;
-        const roomCapacity = Number(room.selectedOptions[0]?.dataset.capacity || 0);
-        const classCapacity = Number(capacity.value || 0);
-        const warn = roomCapacity > 0 && classCapacity > roomCapacity;
-        capacityWarning.classList.toggle('hidden', !warn);
-        capacityWarning.textContent = warn
-            ? `Lưu ý: lớp ${classCapacity} chỗ nhưng phòng chỉ có ${roomCapacity} chỗ (vẫn lưu được).`
-            : '';
-    }
-    room?.addEventListener('change', checkCapacity);
-    capacity?.addEventListener('input', checkCapacity);
-    checkCapacity();
-
-    // ---------- 3. Thời khóa biểu ----------
+    // ---------- 2. Thời khóa biểu ----------
     const tt = document.getElementById('timetable');
     if (!tt) return;
 
@@ -210,10 +193,17 @@
         } else {
             const end = sessions[sessions.length - 1].date;
             ui.summary.textContent = `Đã xếp ${sessions.length}/${count} buổi · Kết thúc ${vn(end)}`;
-            const roomName = room?.selectedOptions[0]?.value ? room.selectedOptions[0].textContent.split(' · ')[0] : '';
-            ui.list.innerHTML = sessions.map((s) => {
+            const roomName = room?.selectedOptions[0]?.value ? room.selectedOptions[0].textContent.split(' · ')[0] : '—';
+            ui.list.innerHTML = sessions.map((s, i) => {
                 const slot = slotOf(s.slot);
-                return `<li>${COLUMN_LABELS[COLUMN_DAYS.indexOf(s.date.getDay())]} ${vn(s.date)} · ${slot ? slot.label + ' ' + slot.start : 'Ca ' + s.slot}${roomName ? ' · ' + roomName : ''}</li>`;
+                const conflict = busy.has(`${iso(s.date)}|${s.slot}`);
+                return `<tr class="${conflict ? 'bg-rose-50 text-rose-700' : ''}">`
+                    + `<td class="px-3 py-1.5 font-semibold">${i + 1}</td>`
+                    + `<td class="px-3 py-1.5">${COLUMN_LABELS[COLUMN_DAYS.indexOf(s.date.getDay())]}</td>`
+                    + `<td class="px-3 py-1.5">${vn(s.date)}</td>`
+                    + `<td class="px-3 py-1.5">Ca ${s.slot}</td>`
+                    + `<td class="px-3 py-1.5">${slot ? `${slot.start}–${slot.end}` : ''}</td>`
+                    + `<td class="px-3 py-1.5">${roomName}</td></tr>`;
             }).join('');
         }
         ui.conflict.classList.toggle('hidden', conflicts === 0);
