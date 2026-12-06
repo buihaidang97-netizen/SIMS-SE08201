@@ -33,6 +33,18 @@ public class AuthorizationTests
     }
 
     [Fact]
+    public void SubjectController_RestrictedToAdmin()
+    {
+        var attr = typeof(SubjectController)
+            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
+            .Cast<AuthorizeAttribute>()
+            .SingleOrDefault();
+
+        Assert.NotNull(attr);
+        Assert.Equal(Roles.Admin, attr!.Roles);
+    }
+
+    [Fact]
     public void DashboardController_RequiresLogin()
     {
         Assert.NotEmpty(typeof(DashboardController).GetCustomAttributes(typeof(AuthorizeAttribute), true));
