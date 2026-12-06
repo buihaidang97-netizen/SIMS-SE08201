@@ -79,6 +79,46 @@ public sealed class SeederRunnerTests : IDisposable
         Assert.Equal("Đã sửa tay", _db.Majors.Single(m => m.Code == "H-SE").Name);
     }
 
+    private void SeedTeacherRoomAndSlots()
+    {
+        _db.Users.Add(new User { Email = "gv@test.invalid", FullName = "GV", Role = Roles.Teacher, Status = UserStatuses.Active });
+        _db.Rooms.Add(new Room { Name = "P305", Capacity = 60 });
+        _db.Slots.AddRange(Enumerable.Range(1, 6).Select(i =>
+            new Slot { SlotNumber = i, StartTime = new TimeOnly(6 + 2 * i, 0), EndTime = new TimeOnly(7 + 2 * i, 0), Label = $"Ca {i}" }));
+        _db.SaveChanges();
+    }
+
+    [Fact]
+    public void HieuSeeder_DemoClass_Has15SessionsWithBothScheduleColumns_AndIsNotDuplicated()
+    {
+        SeedTeacherRoomAndSlots();
+        var seeder = new HieuSeeder();
+
+        seeder.Seed(_db);
+        seeder.Seed(_db);
+
+        var demo = _db.ClassRooms.Single(c => c.Code == "H-CLS01");
+        var sessions = _db.ClassSessions.Where(s => s.ClassId == demo.ClassId).OrderBy(s => s.Date).ToList();
+        Assert.Equal(15, sessions.Count);
+        Assert.Equal((new DateTime(2027, 1, 4), 15), (demo.StartDate!.Value, demo.TotalSessions));
+        Assert.All(sessions, s =>
+        {
+            Assert.Equal(6, s.SlotNumber);
+            Assert.NotNull(s.SlotId);
+            Assert.NotNull(s.RoomId);
+            Assert.Equal("P305", s.Room);
+            Assert.Contains(s.Date.DayOfWeek, new[] { DayOfWeek.Monday, DayOfWeek.Thursday });
+        });
+    }
+
+    [Fact]
+    public void HieuSeeder_WithoutTeacher_SkipsDemoClassWithoutError()
+    {
+        new HieuSeeder().Seed(_db);
+
+        Assert.False(_db.ClassRooms.Any(c => c.Code == "H-CLS01"));
+    }
+
     public void Dispose()
     {
         _db.Dispose();
