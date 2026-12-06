@@ -34,13 +34,13 @@ SIMS.Tests/           xUnit (UserService...)
 
 ## Chạy local
 
-Cần .NET SDK (máy đang dùng net11.0). Tại thư mục gốc repo:
+Cần **.NET SDK 10** (ghim trong `global.json`, project nhắm `net10.0`, EF Core 10). Tại thư mục gốc repo:
 
 ```powershell
 dotnet run --project SIMS --urls http://localhost:5080
 ```
 
-Mở http://localhost:5080. Cần **SQL Server LocalDB** (cài kèm Visual Studio); lần đầu chạy, `DbSeeder` tự tạo database `SIMS` + nạp dữ liệu mẫu **15 bản mỗi bảng**. Tài khoản đăng nhập mẫu (mật khẩu `123456`):
+Mở http://localhost:5080. Cần **SQL Server LocalDB** (cài kèm Visual Studio); lần đầu chạy, app áp dụng **EF Migrations** (`Database.Migrate()`) tạo database `SIMS`, rồi `DbSeeder` nạp dữ liệu mẫu **15 bản mỗi bảng**. Tài khoản đăng nhập mẫu (mật khẩu `123456`):
 
 | Email | Vai trò |
 |---|---|

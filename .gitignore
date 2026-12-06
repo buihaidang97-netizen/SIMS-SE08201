@@ -17,3 +17,8 @@ coverage.cobertura.xml
 *.mdf
 *.ldf
 .local-review/
+
+# Ghi chu ca nhan / file cho Claude (khong dua len repo)
+mytask/
+CLAUDE.md
+claude.md

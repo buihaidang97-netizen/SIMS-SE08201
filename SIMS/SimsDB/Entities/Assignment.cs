@@ -8,4 +8,9 @@ public class Assignment
     public string Type { get; set; } = "Essay";
     public int MaxScore { get; set; }
     public DateTime Deadline { get; set; }
+    public string? Description { get; set; }
+    public string? AttachmentPath { get; set; }
+    public DateTime? GradesPublishedAt { get; set; }
+    public bool ShowAnswers { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
 }

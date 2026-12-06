@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] — SIMS Demo</title>
+    <link rel="stylesheet" href="~/css/demo-layout.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="demo-header">
+        <a asp-controller="Attendance" asp-action="Index" class="demo-brand">SIMS <span>Điểm danh</span></a>
+        <span>Giảng viên demo</span>
+    </header>
+    <main class="demo-main">
+        <aside class="demo-banner" aria-label="Chế độ lưu tạm">
+            <strong>Demo lưu tạm trong bộ nhớ</strong>
+            <p>Nút Lưu cập nhật dữ liệu mẫu trong phiên đang chạy. Tải lại trang vẫn giữ kết quả; tắt rồi chạy lại demo sẽ khôi phục mẫu ban đầu. Không ghi vào database.</p>
+        </aside>
+        @RenderBody()
+    </main>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
