@@ -3,6 +3,8 @@
 Chia theo **lát cắt chức năng**: mỗi người làm **trọn gói** từ Entity → Repository → Service → Controller → View → Test cho module của mình. Như vậy ai cũng thực hành đủ 3 tầng, và ít đụng file nhau (ít conflict Git).
 
 > Mỗi người là **owner** module của mình: tự code, tự viết test, tự viết phần báo cáo tương ứng. Thứ tự tên gán mặc định — nhóm có thể hoán vai nếu muốn.
+>
+> **Tên class/file liệt kê bên dưới chỉ là gợi ý, KHÔNG bắt buộc.** Mỗi người tự đặt tên theo **quy ước chung** ở [03 – Quy ước code](03_QUY_UOC_CODE.md#1-đặt-tên) (PascalCase, interface có tiền tố `I`, 1 class = 1 file trùng tên class, để đúng thư mục theo tầng). Miễn giữ đúng quy ước là được, không phải copy y hệt tên ở đây.
 
 ---
 

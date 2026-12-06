@@ -13,11 +13,13 @@ Bộ tài liệu kế hoạch cho đồ án **Unit 20 – Applied Programming an
 
 | File | Nội dung | Ai cần đọc |
 |---|---|---|
+| [`00_TONG_QUAN_DU_AN.md`](00_TONG_QUAN_DU_AN.md) | **Tổng quan toàn dự án**: giới thiệu, phân công, công nghệ, kiến trúc, trạng thái, DB, cách chạy/test, bản đồ ASM2 | **Cả 4 người (đọc trước)** |
 | [`01_KE_HOACH_VA_CAU_TRUC.md`](01_KE_HOACH_VA_CAU_TRUC.md) | Phạm vi, kiến trúc 3 tầng, **cấu trúc thư mục đầy đủ**, mô hình dữ liệu, lịch trình, map tiêu chí P5–D2 | **Cả 4 người** |
 | [`02_PHAN_CONG_4_NGUOI.md`](02_PHAN_CONG_4_NGUOI.md) | **Chia việc + chức năng cho từng người**: module, file phải tạo, pattern, test, phần báo cáo | **Cả 4 người** |
 | [`03_QUY_UOC_CODE.md`](03_QUY_UOC_CODE.md) | Quy ước đặt tên, quy tắc theo tầng, SOLID, 4 design pattern đặt ở đâu | **Cả 4 người** |
 | [`04_QUY_UOC_GIT_GITHUB.md`](04_QUY_UOC_GIT_GITHUB.md) | Luồng Git, đặt tên nhánh, commit, Pull Request, cặp review, **quy ước up GitHub cho từng người** | **Cả 4 người** |
-| [`05_HUONG_DAN_CHI_TIET.md`](05_HUONG_DAN_CHI_TIET.md) | **Spec đầy đủ + việc từng người**: toàn cảnh chức năng, kiến trúc MVC+3 tầng (có View), **việc chi tiết ĐĂNG/THẮNG/HIẾU/NGỌC**, cách dùng AI không lộ code AI, luồng Git (HIẾU merge) | **Cả 4 người** |
+| [`05A_HUONG_DAN_CHI_TIET.md`](05A_HUONG_DAN_CHI_TIET.md) | **Spec đầy đủ + việc từng người**: toàn cảnh chức năng, kiến trúc MVC+3 tầng (có View), **việc chi tiết ĐĂNG/THẮNG/HIẾU/NGỌC**, cách dùng AI không lộ code AI, luồng Git (HIẾU merge) | **Cả 4 người** |
+| [`06A_QUY_DINH_GIAO_DIEN.md`](06A_QUY_DINH_GIAO_DIEN.md) | **Quy định giao diện (UI guideline)**: theme V10 emerald, màu, typography, bo góc, component | **Cả 4 người (làm View)** |
 | [`05_NGHIEP_VU_DIEM_DANH.md`](05_NGHIEP_VU_DIEM_DANH.md) | Luồng điểm danh, phân quyền, quy tắc lưu P/A/L và tiêu chí nghiệm thu phiên bản đầu | **Ngọc**, Thắng, Đăng |
 | [`06_HOP_DONG_DU_LIEU_DIEM_DANH.md`](06_HOP_DONG_DU_LIEU_DIEM_DANH.md) | Dữ liệu đọc/lưu điểm danh, kết quả lỗi, mẫu kiểm thử và các điểm cần thống nhất khi tích hợp | **Ngọc**, Thắng, Đăng |
 | [`07_XEM_THU_GIAO_DIEN_DIEM_DANH.md`](07_XEM_THU_GIAO_DIEN_DIEM_DANH.md) | Cách thử màn hình điểm danh bằng dữ liệu mẫu, phạm vi và cách kiểm tra | **Ngọc**, người review |
@@ -36,9 +38,9 @@ Bộ tài liệu kế hoạch cho đồ án **Unit 20 – Applied Programming an
 
 ## Tóm tắt nhanh
 
-- **Công nghệ:** ASP.NET Core MVC (.NET 11), Entity Framework Core 11, Razor Views, xUnit (test).
+- **Công nghệ:** ASP.NET Core MVC (.NET 10), Entity Framework Core 10, Razor Views, xUnit (test).
 - **Kiến trúc:** `Controller → Service (+Interface) → Repository (+Interface) → DbContext → Entities` + Dependency Injection trong `Program.cs`.
-- **Database:** **SQL Server LocalDB** (giống hệt thầy; cài kèm Visual Studio). `DbSeeder` tự tạo DB + nạp **dữ liệu mẫu 15 bản/bảng** khi chạy app lần đầu – xem [`01`](01_KE_HOACH_VA_CAU_TRUC.md#database).
+- **Database:** **SQL Server LocalDB** (giống hệt thầy; cài kèm Visual Studio). **EF Migrations** tạo schema (`db.Database.Migrate()` lúc khởi động), rồi `DbSeeder` nạp **dữ liệu mẫu** – xem [`01`](01_KE_HOACH_VA_CAU_TRUC.md#database).
 - **Nhóm:** 4 người, chia theo **lát cắt chức năng** (mỗi người làm trọn Controller→Service→Repository→View→Test cho module của mình), dùng chung phần nền.
 - **Repo:** 1 repo GitHub chung, nhánh `main` được bảo vệ, mọi thay đổi vào `main` qua **Pull Request có review**.
 

@@ -18,6 +18,7 @@ Mục tiêu: cả 4 người viết ra code **nhìn như của một người**,
 
 - **1 class = 1 file**, tên file trùng tên class.
 - File nằm đúng thư mục theo tầng (`Services/`, `Repositories/`, `Interfaces/`...).
+- Các tên class cụ thể nêu trong `02`/`05` **chỉ là gợi ý** — tự đặt tên của mình theo bảng quy ước trên, không bắt buộc trùng y hệt.
 - Bật `Nullable` + `ImplicitUsings` (đã có trong `.csproj`).
 
 ## 2. Quy tắc theo tầng (bắt buộc)
