@@ -2,6 +2,11 @@
 
 <!-- Thêm mục mới lên trên cùng. Xem mẫu trong README.md cùng thư mục. -->
 
+## 2026-12-07 (lớp học – điều chỉnh)
+- Làm gì: trang Mở lớp bỏ ô Sức chứa/Học kỳ/Trạng thái; trạng thái lớp tự chuyển theo ngày; bảng xem nhanh lịch học thẳng cột; gợi ý ô nhập ngắn gọn (b1b3a96, 74c4206).
+- Làm thế nào: `ClassStatusRules` tính Chưa mở / Đang học / Đã đóng theo ngày bắt đầu – buổi cuối mỗi lần đọc; sức chứa lấy theo phòng (mặc định 40), học kỳ suy từ ngày bắt đầu. Trang Sửa giữ Sức chứa + Học kỳ.
+- Test: thêm 11 test `ClassStatusRulesTests`, cập nhật unit/integration/E2E; toàn bộ 543/543 xanh.
+
 ## 2026-12-07 (lớp học)
 - Làm gì: Quản lý Lớp học cho Admin (nhánh `feat/hieu-class-management`): danh sách, mở lớp với thời khóa biểu, sửa, chi tiết, đổi lịch từng buổi + gửi thông báo, xóa.
 - Làm thế nào: `ClassScheduleGenerator` sinh buổi từ các ô Thứ + Ca đã chọn (15 buổi + 2 ô/tuần = 7 tuần rưỡi); `ClassService` chặn trùng phòng/trùng GV (không lưu gì khi trùng), chọn Ngành trước rồi Môn phải thuộc ngành, GV phải TEACHER + Active, sức chứa ≥ SV đang học, xóa chỉ khi lớp chưa có dữ liệu (gợi ý Đóng lớp), đổi lịch khóa buổi đã điểm danh/lớp đóng và gửi thông báo qua `IAnnouncementService` của Ngọc. Buổi học luôn lưu đủ 2 bộ cột lịch cho module điểm danh. Thời khóa biểu (`class-form.js`) tải ô bận qua `GET /Class/Busy`, bấm ô tự điền đủ số buổi; cảnh báo (không chặn) khi lớp đông hơn phòng. Đụng file chung: 2 dòng DI `Program.cs`, 1 link menu Admin (giữ menu GV). `HieuSeeder` thêm lớp demo `H-CLS01`. (69cdeb5 → 60c38eb)
