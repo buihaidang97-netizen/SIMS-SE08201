@@ -8,7 +8,7 @@ Tài liệu chốt **phong cách giao diện** cho SIMS, bám theo dự án **SD
 
 - **Light theme**, sạch, nhiều khoảng trắng; nhấn màu **emerald** (xanh lá ngọc).
 - Khung làm việc = **thẻ trắng bo tròn lớn** đặt trên nền xanh lá đậm (cảm giác "app nổi").
-- **Sidebar xanh lá đậm** dạng rail: desktop thu gọn 72px, rê chuột nở 256px.
+- **Sidebar xanh lá đậm**: màn rộng (≥ 1280px) luôn mở 256px; 768–1279px là rail thu gọn 72px, rê chuột nở 256px.
 - Icon dùng **Lucide**; biểu đồ dùng **Chart.js**.
 - Font: **Inter** (và **Be Vietnam Pro** cho tiếng Việt).
 - Tiếng Việt toàn bộ nhãn; số căn theo cột (`tabular-nums`).
@@ -55,7 +55,7 @@ Tài liệu chốt **phong cách giao diện** cho SIMS, bám theo dự án **SD
 
 ## 4. Bố cục (layout)
 
-- **Sidebar** `#sidebar`: cố định trái, gradient xanh lá đậm, bo góc, nổi bóng; desktop là rail 72px nở 256px khi hover. Gồm: logo + tên app; các nhóm nav (`bento-nav-group` chữ nhỏ in hoa) + link (`bento-nav-link`); khối tài khoản + nút đăng xuất ở đáy.
+- **Sidebar** `#sidebar`: cố định trái, gradient xanh lá đậm, bo góc, nổi bóng; màn ≥ 1280px luôn mở 256px, 768–1279px là rail 72px nở 256px khi hover. Gồm: logo + tên app; các nhóm nav (`bento-nav-group` chữ nhỏ in hoa) + link (`bento-nav-link`); khối tài khoản + nút đăng xuất ở đáy.
 - **Workspace**: vùng nội dung là **thẻ trắng bo tròn** (`border-radius: 24px`) đặt trên nền xanh đậm, cách mép 12px.
 - **Header** dính trên: thanh trắng mờ (`backdrop-blur`), cao ~56px, bo tròn, chứa tiêu đề trang + badge ngày + badge vai trò.
 - Nội dung chính: `max-width ~1440px`, padding 24px, các khối cách nhau `gap-5` (1.25rem).
@@ -113,7 +113,8 @@ Tài liệu chốt **phong cách giao diện** cho SIMS, bám theo dự án **SD
 ## 9. Responsive
 
 - `< 768px`: sidebar ẩn, mở bằng nút menu (overlay + backdrop); thẻ xếp 1 cột.
-- `≥ 768px`: sidebar rail nở-khi-hover; nền xanh đậm bọc khung trắng.
+- `768–1279px`: sidebar rail nở-khi-hover; nền xanh đậm bọc khung trắng.
+- `≥ 1280px`: sidebar luôn mở 256px (không tự thu), nội dung lùi vào 280px.
 - Lưới dashboard: `grid-cols-1` → `lg:grid-cols-3`; bảng cho `overflow-x-auto`.
 
 ## 10. Quy ước đặt tên class (khi viết View)
