@@ -63,45 +63,46 @@
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
         @* Sinh viên trong lớp – desktop: khung cao cố định bằng khung xếp SV, danh sách cuộn bên trong *@
         <div class="card-v flex flex-col overflow-hidden lg:h-[420px]" id="studentPanel">
-            <div class="shrink-0 border-b border-slate-100 px-5 py-3">
+            @* Cùng cấu trúc với khung "Xếp sinh viên vào lớp" (tiêu đề | thân p-4: ô tìm + khung danh sách) để 2 ô tìm thẳng hàng. *@
+            <div class="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-3">
                 <h3 class="text-base font-semibold text-slate-900">Sinh viên trong lớp (@d.Students.Count)</h3>
-                @if (d.Students.Count > 0)
-                {
-                    <div class="relative mt-2">
-                        <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
-                        <label for="studentSearch" class="sr-only">Tìm sinh viên trong lớp</label>
-                        <input type="search" id="studentSearch" maxlength="100" autocomplete="off" placeholder="Tìm mã, tên, email..."
-                               class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none" />
-                    </div>
-                }
+                <span class="text-xs text-slate-400">Sĩ số @d.Students.Count/@d.Capacity</span>
             </div>
-            @if (d.Students.Count == 0)
-            {
-                <p class="px-5 py-6 text-center text-sm text-slate-400">Chưa có sinh viên nào trong lớp.</p>
-            }
-            <div id="studentList" class="max-h-[420px] min-h-0 overflow-y-auto lg:max-h-none lg:flex-1">
-                @foreach (var sv in d.Students)
-                {
-                    <div class="student-row flex items-center justify-between gap-3 border-t border-slate-50 px-5 py-3 first:border-t-0" data-search="@($"{sv.StudentCode} {sv.FullName} {sv.Email}".ToLowerInvariant())">
-                        <div class="min-w-0">
-                            <div class="truncate text-sm font-semibold text-slate-900">@sv.FullName</div>
-                            <div class="truncate text-xs text-slate-500"><span class="font-mono font-semibold text-emerald-700">@(sv.StudentCode ?? "—")</span> · @sv.Email</div>
+            <div class="flex min-h-0 flex-1 flex-col p-4">
+                <div class="relative mb-3 shrink-0">
+                    <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+                    <label for="studentSearch" class="sr-only">Tìm sinh viên trong lớp</label>
+                    <input type="search" id="studentSearch" maxlength="100" autocomplete="off" placeholder="Tìm mã, tên, email..." disabled="@(d.Students.Count == 0)"
+                           class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none disabled:bg-slate-50" />
+                </div>
+                <div id="studentList" class="max-h-[420px] min-h-0 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/60 px-2 py-1 lg:max-h-none lg:flex-1">
+                    @if (d.Students.Count == 0)
+                    {
+                        <p class="py-4 text-center text-sm text-slate-400">Chưa có sinh viên nào trong lớp.</p>
+                    }
+                    @foreach (var sv in d.Students)
+                    {
+                        <div class="student-row flex items-center justify-between gap-3 border-b border-slate-100 px-1.5 py-2 last:border-b-0" data-search="@($"{sv.StudentCode} {sv.FullName} {sv.Email}".ToLowerInvariant())">
+                            <div class="min-w-0">
+                                <div class="truncate text-sm font-semibold text-slate-900">@sv.FullName</div>
+                                <div class="truncate text-xs text-slate-500"><span class="font-mono font-semibold text-emerald-700">@(sv.StudentCode ?? "—")</span> · @sv.Email</div>
+                            </div>
+                            @if (Model.Enroll.CanEnroll)
+                            {
+                                <form asp-controller="Enrollment" asp-action="Remove" method="post" class="shrink-0"
+                                      data-confirm="Xóa @sv.FullName khỏi lớp @d.Code?" onsubmit="return confirm(this.dataset.confirm);">
+                                    <input type="hidden" name="classId" value="@d.ClassId" />
+                                    <input type="hidden" name="userId" value="@sv.UserId" />
+                                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-rose-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-600">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa
+                                    </button>
+                                </form>
+                            }
                         </div>
-                        @if (Model.Enroll.CanEnroll)
-                        {
-                            <form asp-controller="Enrollment" asp-action="Remove" method="post" class="shrink-0"
-                                  data-confirm="Xóa @sv.FullName khỏi lớp @d.Code?" onsubmit="return confirm(this.dataset.confirm);">
-                                <input type="hidden" name="classId" value="@d.ClassId" />
-                                <input type="hidden" name="userId" value="@sv.UserId" />
-                                <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-rose-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-600">
-                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa
-                                </button>
-                            </form>
-                        }
-                    </div>
-                }
+                    }
+                    <p id="studentNoMatch" class="hidden py-4 text-center text-sm text-slate-400">Không tìm thấy sinh viên phù hợp.</p>
+                </div>
             </div>
-            <p id="studentNoMatch" class="hidden px-5 py-6 text-center text-sm text-slate-400">Không tìm thấy sinh viên phù hợp.</p>
         </div>
 
         <partial name="_EnrollStudents" model="Model" />

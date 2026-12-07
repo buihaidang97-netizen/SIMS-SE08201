@@ -86,12 +86,17 @@ public sealed class EnrollmentE2ETests
         await Expect(options).ToHaveCountAsync(1);
 
         // ---- Desktop: 2 khung cao cố định bằng nhau dù ít SV, nút "Xếp vào lớp" neo sát đáy khung ----
+        await page.WaitForFunctionAsync("document.getAnimations().every(a => a.playState !== 'running')"); // chờ hiệu ứng hiện khung xong
         var enrollBox = (await page.Locator("#enrollPanel").BoundingBoxAsync())!;
         var studentBox = (await page.Locator("#studentPanel").BoundingBoxAsync())!;
         var buttonBox = (await page.GetByRole(AriaRole.Button, new() { Name = "Xếp vào lớp" }).BoundingBoxAsync())!;
         Assert.Equal(420, enrollBox.Height, 1.0);
         Assert.Equal(420, studentBox.Height, 1.0);
         Assert.InRange(enrollBox.Y + enrollBox.Height - (buttonBox.Y + buttonBox.Height), 0, 24);
+        var studentSearch = (await page.Locator("#studentSearch").BoundingBoxAsync())!;
+        var enrollSearch = (await page.Locator("#enrollSearch").BoundingBoxAsync())!;
+        Assert.Equal(studentSearch.Y, enrollSearch.Y, 1.0);
+        Assert.Equal(studentSearch.Height, enrollSearch.Height, 1.0);
 
         // ---- Lọc danh sách SV trong lớp ----
         var rows = page.Locator("#studentList .student-row");
