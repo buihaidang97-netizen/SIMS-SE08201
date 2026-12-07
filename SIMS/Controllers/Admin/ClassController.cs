@@ -11,10 +11,12 @@ namespace SIMS.Controllers.Admin;
 public class ClassController : Controller
 {
     private readonly IClassService _classes;
+    private readonly IEnrollmentService _enrollments;
 
-    public ClassController(IClassService classes)
+    public ClassController(IClassService classes, IEnrollmentService enrollments)
     {
         _classes = classes;
+        _enrollments = enrollments;
     }
 
     public async Task<IActionResult> Index() => View(await _classes.GetAllAsync());
@@ -89,10 +91,12 @@ public class ClassController : Controller
         return RedirectToAction(nameof(Details), new { id = form.ClassId });
     }
 
-    public async Task<IActionResult> Details(int id)
+    /// <summary>Chi tiết lớp + khối xếp SV (q: từ khóa, major: ngành lọc – bỏ trống = ngành của lớp, 0 = tất cả).</summary>
+    public async Task<IActionResult> Details(int id, string? q = null, int? major = null)
     {
         var detail = await _classes.GetDetailAsync(id);
-        return detail == null ? NotFound() : View(detail);
+        var panel = detail == null ? null : await _enrollments.GetPanelAsync(id, q, major);
+        return detail == null || panel == null ? NotFound() : View(new ClassDetailPageViewModel(detail, panel));
     }
 
     [HttpPost]

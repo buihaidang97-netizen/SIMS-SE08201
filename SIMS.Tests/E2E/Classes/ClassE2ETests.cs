@@ -92,9 +92,10 @@ public sealed class ClassE2ETests
         await Expect(sessionRows.First).ToContainTextAsync("03/02/2027");
         await Expect(sessionRows.First).ToContainTextAsync("Ca 5");
 
-        // ---- Xóa lớp (chưa có dữ liệu) ----
+        // ---- Xóa lớp (chưa có dữ liệu) từ danh sách: trang chi tiết theo prototype không có nút xóa ----
         page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Xóa lớp" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Quay lại" }).ClickAsync();
+        await page.Locator("tbody tr", new() { HasText = code }).GetByRole(AriaRole.Button, new() { Name = "Xóa" }).ClickAsync();
         await Expect(page.GetByText("Đã xóa lớp học.")).ToBeVisibleAsync();
         await Expect(page.Locator("tbody tr", new() { HasText = code })).ToHaveCountAsync(0);
 

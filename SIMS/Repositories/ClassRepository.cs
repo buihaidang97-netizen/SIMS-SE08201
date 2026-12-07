@@ -41,11 +41,12 @@ public class ClassRepository : IClassRepository
         var head = await (from c in _db.ClassRooms.AsNoTracking()
                           where c.ClassId == classId
                           join s in _db.Subjects.AsNoTracking() on c.SubjectId equals s.SubjectId
-                          join m in _db.Majors.AsNoTracking() on c.MajorId equals (int?)m.MajorId into majors
+                          // Lớp cũ chưa lưu MajorId thì lấy ngành của môn.
+                          join m in _db.Majors.AsNoTracking() on c.MajorId ?? s.MajorId equals m.MajorId into majors
                           from m in majors.DefaultIfEmpty()
                           join t in _db.Users.AsNoTracking() on c.TeacherId equals (int?)t.UserId into teachers
                           from t in teachers.DefaultIfEmpty()
-                          select new { c, SubjectCode = s.Code, SubjectName = s.Name, MajorName = m == null ? "—" : m.Name, TeacherName = t == null ? null : t.FullName })
+                          select new { c, SubjectCode = s.Code, SubjectName = s.Name, MajorCode = m == null ? null : m.Code, MajorName = m == null ? "—" : m.Name, TeacherName = t == null ? null : t.FullName })
             .FirstOrDefaultAsync();
         if (head == null)
             return null;
@@ -70,7 +71,8 @@ public class ClassRepository : IClassRepository
         var room = head.c;
         return new ClassDetailDto(room.ClassId, room.Code, room.Name, head.MajorName, head.SubjectCode, head.SubjectName,
             head.TeacherName, room.Capacity, room.Semester, room.Status, room.StartDate, room.EndDate, sessions.Count, students,
-            sessions.Select((s, i) => new ClassSessionDto(s.SessionId, i + 1, s.Date, s.SlotNumber, s.StartTime, s.EndTime, s.Room, s.HasAttendance)).ToList());
+            sessions.Select((s, i) => new ClassSessionDto(s.SessionId, i + 1, s.Date, s.SlotNumber, s.StartTime, s.EndTime, s.Room, s.HasAttendance)).ToList(),
+            head.MajorCode);
     }
 
     public Task<ClassRoom?> GetByIdAsync(int classId) =>
