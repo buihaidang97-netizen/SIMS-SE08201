@@ -19,6 +19,10 @@ public class RegisterViewModel
     [Display(Name = "Mã sinh viên")]
     public string? StudentCode { get; set; }
 
+    [Required(ErrorMessage = "Chọn chuyên ngành")]
+    [Display(Name = "Chuyên ngành")]
+    public int? MajorId { get; set; }
+
     [Required(ErrorMessage = "Nhập mật khẩu")]
     [MinLength(6, ErrorMessage = "Mật khẩu tối thiểu 6 ký tự")]
     [DataType(DataType.Password)]

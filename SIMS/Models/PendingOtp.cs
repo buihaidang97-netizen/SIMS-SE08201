@@ -13,5 +13,6 @@ public class PendingOtp
     public string? FullName { get; set; }
     public string? Phone { get; set; }
     public string? StudentCode { get; set; }
+    public int? MajorId { get; set; }
     public string? PasswordHash { get; set; }
 }

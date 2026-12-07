@@ -8,14 +8,23 @@
         _ => "bg-emerald-50 text-emerald-600 border-emerald-200"
     };
     string inputCls = "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
+    string lockedCls = "w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-500 cursor-not-allowed";
     bool mustComplete = ViewBag.MustCompleteProfile == true;
+    bool isLockedStudent = ViewBag.IsLockedStudent == true;
 }
 
 @if (mustComplete)
 {
     <div class="mb-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
         <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-        <span>Bạn vừa đăng nhập bằng Google. Vui lòng cập nhật đầy đủ thông tin cá nhân và chờ Quản trị viên kích hoạt tài khoản.</span>
+        <span>Bạn vừa đăng nhập bằng Google. Vui lòng cập nhật đầy đủ thông tin cá nhân, chọn chuyên ngành và chờ Quản trị viên phê duyệt tài khoản.</span>
+    </div>
+}
+@if (isLockedStudent)
+{
+    <div class="mb-4 flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-800">
+        <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
+        <span>Bạn chỉ có thể thay đổi <strong>Email (Gmail)</strong>, <strong>Số điện thoại</strong> và <strong>Mật khẩu</strong>. Họ tên, Mã sinh viên và Chuyên ngành chỉ Quản trị viên mới có quyền chỉnh sửa.</span>
     </div>
 }
 @if (TempData["Ok"] is string ok)
@@ -32,11 +41,26 @@
         <form asp-action="Index" method="post" class="space-y-4">
             <div asp-validation-summary="ModelOnly" class="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 empty:hidden"></div>
 
-            <div>
-                <label asp-for="FullName" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
-                <input asp-for="FullName" class="@inputCls" />
-                <span asp-validation-for="FullName" class="text-rose-600 text-xs"></span>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label asp-for="FullName" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
+                    @if (isLockedStudent)
+                    {
+                        <input value="@Model.FullName" class="@lockedCls" disabled />
+                    }
+                    else
+                    {
+                        <input asp-for="FullName" class="@inputCls" />
+                    }
+                    <span asp-validation-for="FullName" class="text-rose-600 text-xs"></span>
+                </div>
+                <div>
+                    <label asp-for="Email" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
+                    <input asp-for="Email" class="@inputCls" />
+                    <span asp-validation-for="Email" class="text-rose-600 text-xs"></span>
+                </div>
             </div>
+
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label asp-for="Phone" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
@@ -49,7 +73,44 @@
                     <span asp-validation-for="DateOfBirth" class="text-rose-600 text-xs"></span>
                 </div>
             </div>
-            <div class="grid gap-4 @(Model.Role == Roles.Student ? "sm:grid-cols-2" : "")">
+
+            @if (Model.Role == Roles.Student)
+            {
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label asp-for="StudentCode" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
+                        @if (isLockedStudent)
+                        {
+                            <input value="@(string.IsNullOrEmpty(Model.StudentCode) ? "Chưa cập nhật" : Model.StudentCode)" class="@lockedCls font-mono uppercase" disabled />
+                        }
+                        else
+                        {
+                            <input asp-for="StudentCode" class="@inputCls font-mono uppercase" placeholder="BH0xxxx" />
+                        }
+                        <span asp-validation-for="StudentCode" class="text-rose-600 text-xs"></span>
+                    </div>
+                    <div>
+                        <label asp-for="MajorId" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
+                        @if (isLockedStudent)
+                        {
+                            <input value="@(string.IsNullOrEmpty(Model.MajorName) ? "Chưa cập nhật" : Model.MajorName)" class="@lockedCls" disabled />
+                        }
+                        else
+                        {
+                            <select asp-for="MajorId" class="@inputCls">
+                                <option value="">-- Chọn chuyên ngành --</option>
+                                @foreach (var m in Model.Majors)
+                                {
+                                    <option value="@m.MajorId">@m.Name</option>
+                                }
+                            </select>
+                        }
+                        <span asp-validation-for="MajorId" class="text-rose-600 text-xs"></span>
+                    </div>
+                </div>
+            }
+
+            <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label asp-for="Gender" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
                     <select asp-for="Gender" class="@inputCls">
@@ -59,24 +120,16 @@
                     </select>
                     <span asp-validation-for="Gender" class="text-rose-600 text-xs"></span>
                 </div>
-                @if (Model.Role == Roles.Student)
-                {
-                    <div>
-                        <label asp-for="StudentCode" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
-                        <input asp-for="StudentCode" class="@inputCls font-mono uppercase" placeholder="BH0xxxx" />
-                        <span asp-validation-for="StudentCode" class="text-rose-600 text-xs"></span>
-                    </div>
-                }
-            </div>
-            <div>
-                <label asp-for="Address" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
-                <input asp-for="Address" class="@inputCls" />
-                <span asp-validation-for="Address" class="text-rose-600 text-xs"></span>
+                <div>
+                    <label asp-for="Address" class="block text-xs font-medium text-slate-600 mb-1.5"></label>
+                    <input asp-for="Address" class="@inputCls" />
+                    <span asp-validation-for="Address" class="text-rose-600 text-xs"></span>
+                </div>
             </div>
 
             <div class="flex items-center gap-2 pt-2">
                 <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors">
-                    <i data-lucide="save" class="w-4 h-4"></i> @(mustComplete ? "Hoàn tất & vào hệ thống" : "Lưu thay đổi")
+                    <i data-lucide="save" class="w-4 h-4"></i> @(mustComplete ? "Hoàn tất & chờ duyệt" : "Lưu thay đổi")
                 </button>
                 @if (!mustComplete)
                 {
@@ -105,6 +158,12 @@
                     <dt class="text-xs text-slate-400">Mã sinh viên</dt>
                     <dd class="font-mono @(string.IsNullOrEmpty(Model.StudentCode) ? "text-slate-400 italic font-sans" : "text-slate-700")">
                         @(string.IsNullOrEmpty(Model.StudentCode) ? "Chưa cập nhật" : Model.StudentCode)
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-slate-400">Chuyên ngành</dt>
+                    <dd class="@(string.IsNullOrEmpty(Model.MajorName) ? "text-slate-400 italic" : "text-slate-700")">
+                        @(string.IsNullOrEmpty(Model.MajorName) ? "Chưa cập nhật" : Model.MajorName)
                     </dd>
                 </div>
             }

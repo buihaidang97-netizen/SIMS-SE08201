@@ -362,6 +362,20 @@
                         <span asp-validation-for="Register.StudentCode" class="text-rose-600 text-xs"></span>
                     </div>
                 </div>
+                <div>
+                    <label asp-for="Register.MajorId" class="block text-xs font-medium text-slate-600 mb-1.5">Chuyên ngành</label>
+                    <div class="field">
+                        <i data-lucide="graduation-cap"></i>
+                        <select asp-for="Register.MajorId" class="inp">
+                            <option value="">-- Chọn chuyên ngành --</option>
+                            @foreach (var m in Model.Majors)
+                            {
+                                <option value="@m.MajorId">@m.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <span asp-validation-for="Register.MajorId" class="text-rose-600 text-xs"></span>
+                </div>
                 <div class="field-pair">
                     <div>
                         <label asp-for="Register.Password" class="block text-xs font-medium text-slate-600 mb-1.5">Mật khẩu</label>

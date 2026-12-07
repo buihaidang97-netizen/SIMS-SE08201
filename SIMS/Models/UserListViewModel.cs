@@ -10,6 +10,7 @@ public class UserListViewModel
     public string? Role { get; set; }
     public string? Status { get; set; }
     public int? MajorId { get; set; }
+    public int PendingCount { get; set; }
     public bool HasFilter =>
         !string.IsNullOrWhiteSpace(Query)
         || !string.IsNullOrWhiteSpace(Role)

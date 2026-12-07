@@ -11,11 +11,13 @@ namespace SIMS.Controllers;
 public class ProfileController : Controller
 {
     private readonly IProfileService _profiles;
+    private readonly IMajorService _majors;
     private readonly IAuthCookieService _cookie;
 
-    public ProfileController(IProfileService profiles, IAuthCookieService cookie)
+    public ProfileController(IProfileService profiles, IMajorService majors, IAuthCookieService cookie)
     {
         _profiles = profiles;
+        _majors = majors;
         _cookie = cookie;
     }
 
@@ -28,17 +30,24 @@ public class ProfileController : Controller
         var user = await _profiles.GetByIdAsync(CurrentUserId);
         if (user == null) return NotFound();
 
-        ViewBag.MustCompleteProfile = IsOnboarding;
+        var majors = await _majors.GetAllAsync();
+        var mustComplete = IsOnboarding;
+        ViewBag.MustCompleteProfile = mustComplete;
+        ViewBag.IsLockedStudent = user.Role == Roles.Student && !mustComplete;
+
         return View(new ProfileViewModel
         {
             FullName = user.FullName,
+            Email = user.Email,
             Phone = user.Phone,
             Address = user.Address,
             DateOfBirth = user.DateOfBirth,
             Gender = user.Gender,
-            Email = user.Email,
             Role = user.Role,
             StudentCode = user.StudentCode,
+            MajorId = user.MajorId,
+            MajorName = majors.FirstOrDefault(m => m.MajorId == user.MajorId)?.Name,
+            Majors = majors,
             CreatedAt = user.CreatedAt
         });
     }
@@ -50,8 +59,14 @@ public class ProfileController : Controller
         var user = await _profiles.GetByIdAsync(CurrentUserId);
         if (user == null) return NotFound();
 
+        var majors = await _majors.GetAllAsync();
         var mustComplete = IsOnboarding;
+        var isLockedStudent = user.Role == Roles.Student && !mustComplete;
         ViewBag.MustCompleteProfile = mustComplete;
+        ViewBag.IsLockedStudent = isLockedStudent;
+
+        if (!isLockedStudent && string.IsNullOrWhiteSpace(form.FullName))
+            ModelState.AddModelError(nameof(form.FullName), "Nhập họ tên");
 
         if (mustComplete)
         {
@@ -63,25 +78,44 @@ public class ProfileController : Controller
                 ModelState.AddModelError(nameof(form.Gender), "Chọn giới tính");
             if (user.Role == Roles.Student && string.IsNullOrWhiteSpace(form.StudentCode))
                 ModelState.AddModelError(nameof(form.StudentCode), "Nhập mã sinh viên");
+            if (user.Role == Roles.Student && !form.MajorId.HasValue)
+                ModelState.AddModelError(nameof(form.MajorId), "Chọn chuyên ngành");
             if (string.IsNullOrWhiteSpace(form.Address))
                 ModelState.AddModelError(nameof(form.Address), "Nhập địa chỉ");
         }
 
         if (!ModelState.IsValid)
         {
-            form.Email = user.Email;
-            form.Role = user.Role;
-            form.CreatedAt = user.CreatedAt;
+            PopulateDisplayFields(form, user, majors, isLockedStudent);
             return View(form);
         }
 
-        user.FullName = form.FullName.Trim();
-        user.Phone = string.IsNullOrWhiteSpace(form.Phone) ? null : form.Phone.Trim();
-        user.Address = string.IsNullOrWhiteSpace(form.Address) ? null : form.Address.Trim();
-        user.DateOfBirth = form.DateOfBirth;
-        user.Gender = form.Gender;
-        if (user.Role == Roles.Student)
-            user.StudentCode = string.IsNullOrWhiteSpace(form.StudentCode) ? null : form.StudentCode.Trim().ToUpperInvariant();
+        var emailChanged = !string.Equals(user.Email, form.Email.Trim(), StringComparison.OrdinalIgnoreCase);
+
+        if (isLockedStudent)
+        {
+            // Sinh viên sau khi đăng ký chỉ được đổi email, số điện thoại và thông tin cá nhân phụ;
+            // Họ tên, mã sinh viên và chuyên ngành cố định — chỉ Admin mới có quyền sửa.
+            user.Email = form.Email.Trim();
+            user.Phone = string.IsNullOrWhiteSpace(form.Phone) ? null : form.Phone.Trim();
+            user.Address = string.IsNullOrWhiteSpace(form.Address) ? null : form.Address.Trim();
+            user.DateOfBirth = form.DateOfBirth;
+            user.Gender = form.Gender;
+        }
+        else
+        {
+            user.FullName = form.FullName!.Trim();
+            user.Email = form.Email.Trim();
+            user.Phone = string.IsNullOrWhiteSpace(form.Phone) ? null : form.Phone.Trim();
+            user.Address = string.IsNullOrWhiteSpace(form.Address) ? null : form.Address.Trim();
+            user.DateOfBirth = form.DateOfBirth;
+            user.Gender = form.Gender;
+            if (user.Role == Roles.Student)
+            {
+                user.StudentCode = string.IsNullOrWhiteSpace(form.StudentCode) ? null : form.StudentCode.Trim().ToUpperInvariant();
+                user.MajorId = form.MajorId;
+            }
+        }
 
         try
         {
@@ -89,10 +123,11 @@ public class ProfileController : Controller
         }
         catch (InvalidOperationException ex)
         {
-            ModelState.AddModelError(nameof(form.StudentCode), ex.Message);
-            form.Email = user.Email;
-            form.Role = user.Role;
-            form.CreatedAt = user.CreatedAt;
+            var field = ex.Message.Contains("Email", StringComparison.OrdinalIgnoreCase)
+                ? nameof(form.Email)
+                : nameof(form.StudentCode);
+            ModelState.AddModelError(field, ex.Message);
+            PopulateDisplayFields(form, user, majors, isLockedStudent);
             return View(form);
         }
 
@@ -108,8 +143,29 @@ public class ProfileController : Controller
             return RedirectToAction("Index", "Dashboard");
         }
 
+        if (emailChanged)
+            await _cookie.SignInAsync(user, profileIncomplete: mustComplete, accountStatus: user.Status);
+
         TempData["Ok"] = "Đã lưu thông tin cá nhân.";
         return RedirectToAction(nameof(Index));
+    }
+
+    private static void PopulateDisplayFields(
+        ProfileViewModel form,
+        User user,
+        List<MajorListItemDto> majors,
+        bool isLockedStudent)
+    {
+        form.Role = user.Role;
+        form.CreatedAt = user.CreatedAt;
+        form.Majors = majors;
+        form.MajorName = majors.FirstOrDefault(m => m.MajorId == user.MajorId)?.Name;
+        if (isLockedStudent)
+        {
+            form.FullName = user.FullName;
+            form.StudentCode = user.StudentCode;
+            form.MajorId = user.MajorId;
+        }
     }
 
     [HttpGet]
