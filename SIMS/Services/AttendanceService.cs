@@ -8,11 +8,22 @@ namespace SIMS.Services;
 public class AttendanceService : IAttendanceService
 {
     private readonly IAttendanceRepository _repository;
+    private readonly TimeProvider _clock;
+    private readonly IAttendanceEditRepository? _edits;
 
-    public AttendanceService(IAttendanceRepository repository)
+    // clock / edits tùy chọn để các nơi tạo service thủ công (test cũ) vẫn chạy; DI truyền bản đã đăng ký.
+    public AttendanceService(IAttendanceRepository repository, TimeProvider? clock = null, IAttendanceEditRepository? edits = null)
     {
         _repository = repository;
+        _clock = clock ?? TimeProvider.System;
+        _edits = edits;
     }
+
+    /// <summary>Giờ Việt Nam hiện tại (giống nhãn trạng thái buổi học).</summary>
+    private DateTime VietnamNow => _clock.GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime;
+
+    /// <summary>Buổi đã tới giờ bắt đầu ca thì mới được điểm danh; buổi đã qua vẫn sửa được.</summary>
+    private bool IsOpen(AttendanceSessionDto session) => VietnamNow >= session.OpensAt;
 
     /// <summary>Chỉ trả lớp phụ trách sau khi xác nhận vai trò hiện tại của người dùng.</summary>
     public Task<AttendanceResult<IReadOnlyList<AttendanceClassDto>>> GetClassesAsync(int actorUserId, CancellationToken cancellationToken = default)
@@ -37,7 +48,8 @@ public class AttendanceService : IAttendanceService
             var sessions = await _repository.GetSessionsAsync(classRoomId, cancellationToken);
             return AttendanceResult<IReadOnlyList<AttendanceSessionDto>>.Success(sessions
                 .Where(item => item.ClassRoomId == classRoomId).DistinctBy(item => item.ClassSessionId)
-                .OrderBy(item => item.SessionDate).ThenBy(item => item.ClassSessionId).ToArray());
+                .OrderBy(item => item.SessionDate).ThenBy(item => item.ClassSessionId)
+                .Select(item => item with { IsOpen = IsOpen(item) }).ToArray());
         }, cancellationToken);
 
     /// <summary>Tải phiếu đúng lớp/buổi, chỉ gồm sinh viên ghi danh hợp lệ; chưa có bản ghi thì giữ null.</summary>
@@ -56,6 +68,9 @@ public class AttendanceService : IAttendanceService
             await using var transaction = await _repository.BeginTransactionAsync(cancellationToken);
             var sheet = await LoadSheetAsync(actorUserId, request.ClassRoomId, request.ClassSessionId, cancellationToken);
             if (!sheet.Succeeded) return CopyFailure<AttendanceSheetDto, int>(sheet);
+            if (!sheet.Data!.Session.IsOpen)
+                return AttendanceResult<int>.Failure(AttendanceResultCode.SessionNotStarted, new AttendanceError(
+                    $"Buổi học chưa bắt đầu, chưa thể điểm danh. Mở điểm danh từ {sheet.Data.Session.OpensAt:HH:mm dd/MM/yyyy}."));
 
             var rows = request.Students?.ToArray();
             if (rows == null || rows.Length == 0)
@@ -90,6 +105,7 @@ public class AttendanceService : IAttendanceService
             var marks = rows.Select(row => new AttendanceMarkDto(row.StudentId, row.Status!,
                 string.IsNullOrWhiteSpace(row.Note) ? null : row.Note.Trim())).ToArray();
             await _repository.UpsertAsync(request.ClassSessionId, marks, cancellationToken);
+            await LogEditAsync(actorUserId, request, sheet.Data!, marks, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return AttendanceResult<int>.Success(marks.Length);
         }
@@ -99,6 +115,25 @@ public class AttendanceService : IAttendanceService
                 exception.IsConflict ? AttendanceResultCode.DataConflict : AttendanceResultCode.SaveFailed,
                 new AttendanceError("Không thể lưu điểm danh. Hãy tải lại dữ liệu và thử lại."));
         }
+    }
+
+    /// <summary>
+    /// Phiếu đã có điểm danh trước đó mà lần này đổi trạng thái/ghi chú → ghi nhật ký sửa (cùng giao dịch) để Admin xem.
+    /// Lần điểm danh đầu tiên hoặc lưu lại y nguyên thì không ghi.
+    /// </summary>
+    private async Task LogEditAsync(int actorUserId, SaveAttendanceRequest request, AttendanceSheetDto before,
+        IReadOnlyList<AttendanceMarkDto> marks, CancellationToken cancellationToken)
+    {
+        if (_edits == null || before.Students.All(student => student.Status == null)) return;
+        var previous = before.Students.ToDictionary(student => student.StudentId);
+        var changes = marks.Select(mark => (Mark: mark, Old: previous[mark.StudentId]))
+            .Where(item => item.Old.Status != item.Mark.Status || item.Old.Note != item.Mark.Note)
+            .Select(item => new AttendanceEditChange(item.Mark.StudentId, item.Old.StudentCode, item.Old.FullName,
+                item.Old.Status, item.Mark.Status, item.Old.Note, item.Mark.Note))
+            .ToArray();
+        if (changes.Length == 0) return;
+        await _edits.AddAsync(new AttendanceEditRecord(request.ClassSessionId, request.ClassRoomId, actorUserId, _clock.GetUtcNow(), changes),
+            cancellationToken);
     }
 
     private async Task<bool> IsTeacherAsync(int actorUserId, CancellationToken cancellationToken)
@@ -146,7 +181,7 @@ public class AttendanceService : IAttendanceService
                 savedMarks.GetValueOrDefault(student.StudentId)?.Status,
                 savedMarks.GetValueOrDefault(student.StudentId)?.Note)).ToArray();
 
-        return AttendanceResult<AttendanceSheetDto>.Success(new(access.Data!, session, students));
+        return AttendanceResult<AttendanceSheetDto>.Success(new(access.Data!, session with { IsOpen = IsOpen(session) }, students));
     }
 
     private static bool IsValidStatus(string? status) => status is "P" or "A" or "L";

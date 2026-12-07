@@ -7,11 +7,29 @@
         .OrderBy(item => item.SessionDate).ThenBy(item => item.ClassSessionId).ToList()
         .FindIndex(item => item.ClassSessionId == Model.ClassSessionId) + 1;
     ViewData["Title"] = Model.ClassSessionId == null ? "Quản lý Điểm danh" : $"Buổi #{number} — {classroom?.ClassCode}";
+    // Mở từ trang chi tiết Lớp phụ trách: "Quay lại" trở về lớp đó (chỉ URL nội bộ).
+    var returnUrl = Context.Request.Query["returnUrl"].ToString();
+    if (string.IsNullOrEmpty(returnUrl) && Context.Request.HasFormContentType) returnUrl = Context.Request.Form["ReturnUrl"].ToString();
+    ViewData["AttendanceReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
 }
 @section PageActions {
     @if (Model.ClassSessionId != null)
     {
-        <a asp-action="Index" asp-route-classRoomId="@(Model.AllClasses ? null : Model.ClassRoomId)" asp-route-search="@Model.Search" asp-route-status="@Model.Status" class="prototype-button" data-attendance-navigation><i data-lucide="arrow-left" aria-hidden="true"></i>Quay lại</a>
+        @if (ViewData["AttendanceReturnUrl"] is string backToClass)
+        {
+            <a href="@backToClass" class="prototype-button" data-attendance-navigation><i data-lucide="arrow-left" aria-hidden="true"></i>Quay lại lớp</a>
+        }
+        else
+        {
+            <a asp-action="Index" asp-route-classRoomId="@(Model.AllClasses ? null : Model.ClassRoomId)" asp-route-search="@Model.Search" asp-route-status="@Model.Status" class="prototype-button" data-attendance-navigation><i data-lucide="arrow-left" aria-hidden="true"></i>Quay lại</a>
+        }
+        @if (Model.Students.Count > 0 && Model.Sessions.FirstOrDefault(s => s.ClassSessionId == Model.ClassSessionId)?.IsOpen != false)
+        {
+            @* Nút Lưu ở góc phải màn hình, gắn với form phiếu bằng thuộc tính form (attendance.js gửi bằng fetch).
+               Buổi chưa tới giờ bắt đầu ca: không render nút (server cũng chặn lưu). *@
+            var submitIdle = Model.IsPreview ? "Kiểm tra điểm danh" : "Lưu điểm danh";
+            <button type="submit" form="attendance-form" class="prototype-button prototype-button-primary" data-attendance-submit data-idle-label="@submitIdle" data-busy-label="@(Model.IsPreview ? "Đang kiểm tra…" : "Đang lưu…")"><i data-lucide="save" aria-hidden="true"></i><span data-submit-label>@submitIdle</span></button>
+        }
     }
     else
     {

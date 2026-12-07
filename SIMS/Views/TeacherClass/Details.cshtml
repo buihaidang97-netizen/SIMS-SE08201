@@ -1,0 +1,136 @@
+@model TeacherClassDetailViewModel
+@using SIMS.Services
+@{
+    ViewData["Title"] = Model.Code + " — " + Model.SubjectName;
+    var returnUrl = Url.Action("Details", new { id = Model.ClassId });
+    string SessionLabel(TeacherClassSessionDto s) =>
+        $"{s.Date:dd/MM} ({ScheduleSummary.DayName(s.Date.DayOfWeek)})"
+        + (s.SlotNumber == null ? "" : $" · Ca {s.SlotNumber} ({s.StartTime:HH\\:mm}–{s.EndTime:HH\\:mm})")
+        + (string.IsNullOrEmpty(s.Room) ? "" : " · " + s.Room);
+    string AbsentCss(int a) => a >= 2 ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-slate-100 text-slate-600 border-slate-200";
+    const string Pill = "inline-flex min-w-[32px] justify-center rounded-full border px-2.5 py-0.5 text-xs font-semibold";
+}
+@* Prototype teacher-class-show: chỉ hiển thị thông tin. Vừa 1 màn hình, chỉ 2 bảng bên trong cuộn.
+   Bấm nút của một buổi → trang Điểm danh của Ngọc (/Attendance) cho đúng buổi đó. *@
+<div class="flex h-[calc(100dvh-104px)] flex-col md:h-[calc(100dvh-144px)]">
+    <div class="mb-4 flex shrink-0 flex-wrap items-end justify-between gap-3">
+        <div class="min-w-0">
+            <p class="text-xs font-medium text-slate-400">Giảng viên / Lớp</p>
+            <h2 class="truncate text-lg font-bold text-slate-900"><span class="font-mono">@Model.Code</span> — @Model.SubjectName</h2>
+            <p class="truncate text-xs text-slate-500">
+                <span class="font-mono">@Model.SubjectCode</span>
+                @if (Model.MajorCode != null) { <text>· Ngành @Model.MajorCode - @Model.MajorName</text> }
+                @if (Model.Schedule.Length > 0) { <text>· @Model.Schedule</text> }
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="/Assignment/Create?classId=@Model.ClassId" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-600">
+                <i data-lucide="plus" class="w-4 h-4"></i> Giao bài tập
+            </a>
+            <a asp-action="Index" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Quay lại
+            </a>
+        </div>
+    </div>
+
+    @* Thống kê *@
+    <div class="mb-4 grid shrink-0 grid-cols-3 gap-3">
+        <div class="card-v flex items-center gap-3 px-4 py-3">
+            <span class="rounded-xl bg-emerald-50 p-2 text-emerald-600"><i data-lucide="users" class="h-5 w-5"></i></span>
+            <div><p class="text-xs text-slate-500">Sĩ số lớp</p><p class="text-lg font-bold text-slate-900" data-stat-students>@Model.Students.Count</p></div>
+        </div>
+        <div class="card-v flex items-center gap-3 px-4 py-3">
+            <span class="rounded-xl bg-sky-50 p-2 text-sky-600"><i data-lucide="calendar-check" class="h-5 w-5"></i></span>
+            <div><p class="text-xs text-slate-500">Buổi đã học</p><p class="text-lg font-bold text-slate-900" data-stat-sessions>@Model.PastSessions / @Model.TotalSessions</p></div>
+        </div>
+        <div class="card-v flex items-center gap-3 px-4 py-3">
+            <span class="rounded-xl bg-amber-50 p-2 text-amber-600"><i data-lucide="activity" class="h-5 w-5"></i></span>
+            <div><p class="text-xs text-slate-500">Chuyên cần TB</p><p class="text-lg font-bold text-slate-900" data-stat-rate>@(Model.AttendanceRate == null ? "—" : $"{Math.Round(Model.AttendanceRate.Value * 100)}%")</p></div>
+        </div>
+    </div>
+
+    <div class="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-3">
+        @* Danh sách sinh viên & Chuyên cần *@
+        <div class="card-v flex min-h-0 flex-col overflow-hidden lg:col-span-2" id="studentPanel">
+            <div class="shrink-0 border-b border-slate-100 px-4 py-3">
+                <h3 class="text-base font-semibold text-slate-900">Danh sách sinh viên &amp; Chuyên cần</h3>
+            </div>
+            <div class="min-h-0 flex-1 overflow-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400">
+                            <th class="sticky top-0 z-10 bg-white px-4 py-2.5 shadow-[inset_0_-1px_0_#e2e8f0]">Sinh viên</th>
+                            <th class="sticky top-0 z-10 bg-white px-2 py-2.5 text-center shadow-[inset_0_-1px_0_#e2e8f0]">Có mặt</th>
+                            <th class="sticky top-0 z-10 bg-white px-2 py-2.5 text-center shadow-[inset_0_-1px_0_#e2e8f0]">Muộn</th>
+                            <th class="sticky top-0 z-10 bg-white px-2 py-2.5 text-center shadow-[inset_0_-1px_0_#e2e8f0]">Vắng</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-50">
+                        @if (Model.Students.Count == 0)
+                        {
+                            <tr><td colspan="4" class="px-4 py-8 text-center text-sm text-slate-400">Lớp chưa có sinh viên.</td></tr>
+                        }
+                        @foreach (var st in Model.Students)
+                        {
+                            <tr data-student="@st.UserId">
+                                <td class="px-4 py-2.5"><div class="font-semibold text-slate-900">@st.FullName</div><div class="text-xs text-slate-500">@(st.StudentCode ?? "—") · @st.Email</div></td>
+                                <td class="px-2 py-2.5 text-center"><span class="@Pill bg-emerald-50 text-emerald-700 border-emerald-200" data-present>@st.Present</span></td>
+                                <td class="px-2 py-2.5 text-center"><span class="@Pill bg-amber-50 text-amber-700 border-amber-200" data-late>@st.Late</span></td>
+                                <td class="px-2 py-2.5 text-center"><span class="@Pill @AbsentCss(st.Absent)" data-absent>@st.Absent</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @* Buổi học & Điểm danh *@
+        <div class="card-v flex min-h-0 flex-col overflow-hidden" id="sessionPanel">
+            <div class="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3">
+                <h3 class="text-base font-semibold text-slate-900">Buổi học &amp; Điểm danh</h3>
+                <span class="text-xs text-slate-400">@Model.TotalSessions buổi</span>
+            </div>
+            <div class="relative min-h-0 flex-1 overflow-y-auto" data-session-list data-focus-id="@Model.FocusSessionId">
+                @if (Model.Sessions.Count == 0)
+                {
+                    <p class="px-4 py-8 text-center text-sm text-slate-400">Lớp chưa có buổi học.</p>
+                }
+                @foreach (var s in Model.Sessions)
+                {
+                    var today = s.State == TeacherSessionState.Today;
+                    // Buổi sắp tới: chỉ xem. Đã điểm danh: "Chỉnh sửa" (lưu lại sẽ hỏi xác nhận + báo Admin). Còn lại: "Điểm danh".
+                    var (label, btn) = s.State == TeacherSessionState.Upcoming
+                        ? ("Chi tiết", "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50")
+                        : s.HasAttendance
+                            ? ("Chỉnh sửa", "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100")
+                            : ("Điểm danh", "bg-emerald-500 text-white hover:bg-emerald-600");
+                    <div class="flex items-center justify-between gap-2 border-t border-slate-50 px-4 py-2.5 first:border-t-0 @(today ? "border-l-[3px] border-l-emerald-500 bg-emerald-50/70" : "")"
+                         data-session-row="@s.SessionId">
+                        <div class="min-w-0">
+                            <div class="text-sm font-semibold text-slate-900">Buổi @s.Number@(today ? " — Hôm nay" : "")</div>
+                            <div class="truncate text-xs text-slate-500">@SessionLabel(s)</div>
+                            @if (s.HasAttendance)
+                            {
+                                <div class="mt-0.5 text-[11px] text-slate-400">Có mặt @s.Present · Muộn @s.Late · Vắng @s.Absent</div>
+                            }
+                        </div>
+                        <a asp-controller="Attendance" asp-action="Index" asp-route-classRoomId="@Model.ClassId" asp-route-classSessionId="@s.SessionId" asp-route-returnUrl="@returnUrl"
+                           data-open-session="@s.SessionId" class="shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold @btn">@label</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        if (window.lucide) lucide.createIcons();
+        // Cuộn danh sách buổi tới buổi hôm nay (không có thì buổi sắp tới đầu tiên).
+        (function () {
+            const list = document.querySelector('[data-session-list]');
+            const row = list && list.dataset.focusId && list.querySelector('[data-session-row="' + list.dataset.focusId + '"]');
+            if (row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+        })();
+    </script>
+}

@@ -51,7 +51,8 @@ public class AttendanceController : Controller
         {
             TempData["AttendanceSaved"] = true;
             return RedirectToAction(nameof(Index), new { classRoomId = form.ClassRoomId, classSessionId = form.ClassSessionId,
-                search = form.Search, status = form.Status, allClasses = form.AllClasses });
+                search = form.Search, status = form.Status, allClasses = form.AllClasses,
+                returnUrl = Url.IsLocalUrl(form.ReturnUrl) ? form.ReturnUrl : null });
         }
 
         if (result.Code is AttendanceResultCode.Forbidden or AttendanceResultCode.NotFound)
@@ -100,6 +101,7 @@ public class AttendanceController : Controller
                 StartTime = item.StartTime,
                 EndTime = item.EndTime,
                 Room = item.Room,
+                IsOpen = item.IsOpen,
                 PresentCount = item.PresentCount,
                 AbsentCount = item.AbsentCount,
                 LateCount = item.LateCount
@@ -180,7 +182,7 @@ public class AttendanceController : Controller
         AttendanceResultCode.Forbidden => 403,
         AttendanceResultCode.NotFound => 404,
         AttendanceResultCode.InvalidRequest => 400,
-        AttendanceResultCode.RosterChanged or AttendanceResultCode.DataConflict => 409,
+        AttendanceResultCode.RosterChanged or AttendanceResultCode.DataConflict or AttendanceResultCode.SessionNotStarted => 409,
         AttendanceResultCode.DataUnavailable or AttendanceResultCode.SaveFailed => 503,
         _ => 500
     };

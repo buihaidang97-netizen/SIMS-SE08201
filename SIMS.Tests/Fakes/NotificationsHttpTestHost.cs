@@ -56,6 +56,9 @@ internal sealed class NotificationsHttpTestHost : IAsyncDisposable
         builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
         builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
         builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+        // DashboardController (PR #14) cần IDashboardService; các test mở /Dashboard để lấy antiforgery token.
+        builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+        builder.Services.AddScoped<IDashboardService, DashboardService>();
         configure?.Invoke(builder.Services);
         var app = builder.Build();
         app.UseStaticFiles();

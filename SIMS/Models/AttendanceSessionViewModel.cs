@@ -10,6 +10,9 @@ public class AttendanceSessionViewModel
     public TimeOnly? StartTime { get; set; }
     public TimeOnly? EndTime { get; set; }
     public string? Room { get; set; }
+    /// <summary>Đã tới giờ bắt đầu ca (do AttendanceService tính); false thì phiếu chỉ xem, ẩn nút Lưu.</summary>
+    public bool IsOpen { get; set; } = true;
+    public DateTime OpensAt => SessionDate.ToDateTime(StartTime ?? TimeOnly.MinValue);
     public string ScheduleLabel => StartTime is { } start && EndTime is { } end
         ? $"Ca {SlotNumber} · {start:HH:mm} – {end:HH:mm}" : "Chưa có ca học";
     public string WindowLabel

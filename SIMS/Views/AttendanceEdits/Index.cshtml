@@ -1,0 +1,91 @@
+@model AttendanceEditLogViewModel
+@{
+    ViewData["Title"] = "Nhật ký sửa điểm danh";
+    var vn = TimeSpan.FromHours(7);
+    (string Label, string Css) StatusOf(string? s) => s switch
+    {
+        "P" => ("Có mặt", "bg-emerald-50 text-emerald-700 border-emerald-200"),
+        "L" => ("Muộn", "bg-amber-50 text-amber-700 border-amber-200"),
+        "A" => ("Vắng", "bg-rose-50 text-rose-700 border-rose-200"),
+        _ => ("Chưa có", "bg-slate-100 text-slate-500 border-slate-200")
+    };
+    const string Pill = "inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold";
+}
+@* Nhật ký do AttendanceService ghi khi GV sửa phiếu đã điểm danh (cùng giao dịch với lần lưu). Chỉ bảng cuộn. *@
+<div class="flex h-[calc(100dvh-104px)] flex-col md:h-[calc(100dvh-144px)]">
+    <div class="mb-4 shrink-0">
+        <p class="text-xs font-medium text-slate-400">Quản trị / Điểm danh</p>
+        <h2 class="text-lg font-bold text-slate-900">Nhật ký sửa điểm danh</h2>
+        <p class="text-sm text-slate-500">Các lần giảng viên sửa phiếu điểm danh đã lưu trước đó (mới nhất trước, tối đa @Model.Limit dòng).</p>
+    </div>
+
+    <form asp-action="Index" method="get" class="card-v mb-4 flex shrink-0 flex-wrap items-center gap-2.5 px-4 py-3" role="search">
+        <div class="relative min-w-[220px] flex-1">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+            <label for="editSearch" class="sr-only">Tìm</label>
+            <input type="search" id="editSearch" name="q" value="@Model.Search" maxlength="100" placeholder="Tìm mã lớp, môn học, giảng viên..."
+                   class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none" />
+        </div>
+        <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-600">
+            <i data-lucide="search" class="w-4 h-4"></i> Lọc
+        </button>
+        <a asp-action="Index" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Đặt lại
+        </a>
+    </form>
+
+    <div class="card-v min-h-0 flex-1 overflow-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    <th class="sticky top-0 z-10 bg-white px-4 py-2.5 shadow-[inset_0_-1px_0_#e2e8f0]">Thời gian</th>
+                    <th class="sticky top-0 z-10 bg-white px-4 py-2.5 shadow-[inset_0_-1px_0_#e2e8f0]">Giảng viên</th>
+                    <th class="sticky top-0 z-10 bg-white px-4 py-2.5 shadow-[inset_0_-1px_0_#e2e8f0]">Lớp / Buổi</th>
+                    <th class="sticky top-0 z-10 bg-white px-4 py-2.5 shadow-[inset_0_-1px_0_#e2e8f0]">Thay đổi (cũ → mới)</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="4" class="px-4 py-10 text-center text-sm text-slate-400" data-edit-empty>
+                        @(Model.Search == null ? "Chưa có lần sửa điểm danh nào." : "Không có kết quả phù hợp.")
+                    </td></tr>
+                }
+                @foreach (var r in Model.Rows)
+                {
+                    <tr class="align-top" data-edit-row="@r.EditId">
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-700">@r.EditedAt.ToOffset(vn).ToString("HH:mm dd/MM/yyyy")</td>
+                        <td class="px-4 py-3"><div class="font-semibold text-slate-900">@r.EditorName</div><div class="text-xs text-slate-500">@r.EditorEmail</div></td>
+                        <td class="px-4 py-3">
+                            <div class="font-mono font-semibold text-slate-900">@r.ClassCode</div>
+                            <div class="text-xs text-slate-500">@r.SubjectName</div>
+                            <div class="text-xs text-slate-500">Buổi @r.SessionDate.ToString("dd/MM/yyyy")@(r.SlotNumber == null ? "" : $" · Ca {r.SlotNumber} ({r.StartTime:HH\\:mm})")</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="mb-1 text-xs font-semibold text-slate-500">@r.ChangedCount sinh viên</div>
+                            <ul class="space-y-1">
+                                @foreach (var c in r.Changes)
+                                {
+                                    var (oldLabel, oldCss) = StatusOf(c.OldStatus);
+                                    var (newLabel, newCss) = StatusOf(c.NewStatus);
+                                    <li class="text-xs text-slate-700" data-edit-change>
+                                        <span class="font-semibold">@c.FullName</span> <span class="text-slate-400">@(c.StudentCode ?? "")</span>:
+                                        <span class="@Pill @oldCss">@oldLabel</span> → <span class="@Pill @newCss">@newLabel</span>
+                                        @if (c.OldNote != c.NewNote)
+                                        {
+                                            <div class="ml-2 text-slate-500">Ghi chú: “@(c.OldNote ?? "—")” → “@(c.NewNote ?? "—")”</div>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>if (window.lucide) lucide.createIcons();</script>
+}

@@ -6,19 +6,43 @@
         .OrderBy(item => item.SessionDate).ThenBy(item => item.ClassSessionId).ToList()
         .FindIndex(item => item.ClassSessionId == Model.ClassSessionId) + 1;
     var previewValidated = ViewData["PreviewValidated"] is true;
+    var returnUrl = ViewData["AttendanceReturnUrl"] as string;
+    // Buổi chưa tới giờ bắt đầu ca: phiếu chỉ xem (khóa lựa chọn, ẩn nút Lưu / Tất cả Có mặt).
+    var locked = !Model.IsPreview && selectedSession is { IsOpen: false };
+    // Buổi đã có điểm danh lưu trong DB → lần lưu này là chỉnh sửa: hỏi xác nhận, nhật ký gửi Admin.
+    var hasSaved = !Model.IsPreview && selectedSession is { HasAttendance: true };
 }
 <link rel="stylesheet" href="~/css/attendance.css" asp-append-version="true" />
 
-<div class="attendance-page">
+@* Phiếu vừa 1 màn hình: nút Lưu ở góc phải thanh tiêu đề (PageActions trong Index.cshtml), chỉ bảng cuộn. Chọn trạng thái không tải lại trang; bấm Lưu gửi cả phiếu
+   1 lần rồi attendance.js thay phiếu bằng bản mới từ server (không tải lại cả trang). *@
+<div class="attendance-page attendance-sheet-page" data-attendance-sheet>
     <div class="attendance-heading">
         <div>
             <p class="attendance-breadcrumb">Giảng viên / Điểm danh / Buổi học</p>
             <h2>Buổi @sessionNumber — @selectedClass?.ClassCode</h2>
             <p>@selectedClass?.SubjectName</p>
         </div>
-        <a asp-action="Index" asp-route-classRoomId="@(Model.AllClasses ? null : Model.ClassRoomId)" asp-route-search="@Model.Search" asp-route-status="@Model.Status" class="attendance-button attendance-button-secondary" data-attendance-navigation>
-            <i data-lucide="arrow-left" aria-hidden="true"></i>Danh sách buổi học
-        </a>
+        <div class="attendance-heading-actions">
+            @if (returnUrl != null)
+            {
+                <a href="@returnUrl" class="attendance-button attendance-button-secondary" data-attendance-navigation>
+                    <i data-lucide="arrow-left" aria-hidden="true"></i>Quay lại lớp
+                </a>
+            }
+            else
+            {
+                <a asp-action="Index" asp-route-classRoomId="@(Model.AllClasses ? null : Model.ClassRoomId)" asp-route-search="@Model.Search" asp-route-status="@Model.Status" class="attendance-button attendance-button-secondary" data-attendance-navigation>
+                    <i data-lucide="arrow-left" aria-hidden="true"></i>Danh sách buổi học
+                </a>
+            }
+            @if (ViewData["PrototypeUi"] is not true && Model.Students.Count > 0 && !locked)
+            {
+                @* Trang không dùng giao diện prototype (bản xem thử): tiêu đề hiện nên nút Lưu nằm ở góc phải tiêu đề. *@
+                var submitIdle = Model.IsPreview ? "Kiểm tra điểm danh" : "Lưu điểm danh";
+                <button type="submit" form="attendance-form" class="attendance-button attendance-button-primary" data-attendance-submit data-idle-label="@submitIdle" data-busy-label="@(Model.IsPreview ? "Đang kiểm tra…" : "Đang lưu…")"><i data-lucide="save" aria-hidden="true"></i><span data-submit-label>@submitIdle</span></button>
+            }
+        </div>
     </div>
 
     @if (Model.IsPreview)
@@ -37,12 +61,13 @@
     }
     else
     {
-        <form id="attendance-form" asp-action="@(Model.IsPreview ? "Check" : "Save")" method="post" data-validated="@previewValidated.ToString().ToLowerInvariant()">
+        <form id="attendance-form" asp-action="@(Model.IsPreview ? "Check" : "Save")" method="post" data-validated="@previewValidated.ToString().ToLowerInvariant()" data-locked="@locked.ToString().ToLowerInvariant()" data-has-saved="@hasSaved.ToString().ToLowerInvariant()">
             <input asp-for="ClassRoomId" type="hidden" id="attendance-save-class" />
             <input asp-for="ClassSessionId" type="hidden" id="attendance-save-session" />
             <input asp-for="Search" type="hidden" />
             <input asp-for="Status" type="hidden" />
             <input asp-for="AllClasses" type="hidden" />
+            <input type="hidden" name="ReturnUrl" value="@returnUrl" />
 
             <div class="attendance-sheet-toolbar card-v">
                 <div class="attendance-sheet-context">
@@ -55,9 +80,22 @@
                     }
                     <span class="attendance-student-count">@Model.Students.Count sinh viên</span>
                 </div>
-                <button type="button" class="attendance-button attendance-button-soft" data-mark-all hidden><i data-lucide="check-check" aria-hidden="true"></i>Tất cả Có mặt</button>
+                <div class="attendance-toolbar-right">
+                    <div class="attendance-progress-area">
+                        <p id="attendance-progress" role="status">Chọn trạng thái cho tất cả sinh viên trước khi lưu.</p>
+                        <span class="attendance-unsaved" hidden>Có thay đổi chưa lưu</span>
+                    </div>
+                    <button type="button" class="attendance-button attendance-button-soft" data-mark-all hidden><i data-lucide="check-check" aria-hidden="true"></i>Tất cả Có mặt</button>
+                </div>
             </div>
 
+            @if (locked)
+            {
+                <aside class="attendance-locked" role="status" data-attendance-locked>
+                    <i data-lucide="lock" aria-hidden="true"></i>
+                    <span><strong>Buổi học chưa bắt đầu — chỉ xem.</strong> Mở điểm danh từ @selectedSession!.OpensAt.ToString("HH:mm 'ngày' dd/MM/yyyy").</span>
+                </aside>
+            }
             <div asp-validation-summary="All" class="attendance-errors" role="alert"></div>
             @if (Model.IsPreview && previewValidated)
             {
@@ -97,7 +135,7 @@
                                             var label = status == "P" ? "Có mặt" : status == "L" ? "Muộn" : "Vắng";
                                             var icon = status == "P" ? "check" : status == "L" ? "clock" : "x";
                                             <label class="attendance-choice">
-                                                <input asp-for="Students[i].Status" type="radio" value="@status" id="attendance-status-@i-@status" class="attendance-status" required aria-describedby="attendance-error-@i" />
+                                                <input asp-for="Students[i].Status" type="radio" value="@status" id="attendance-status-@i-@status" class="attendance-status" required disabled="@locked" aria-describedby="attendance-error-@i" />
                                                 <span class="attendance-pill attendance-pill-@tone"><i data-lucide="@icon" aria-hidden="true"></i>@label</span>
                                             </label>
                                         }
@@ -106,7 +144,7 @@
                                 </td>
                                 <td class="attendance-note-cell">
                                     <label asp-for="Students[i].Note" class="attendance-note-label">Ghi chú của @Model.Students[i].FullName (không bắt buộc, tối đa 500 ký tự)</label>
-                                    <textarea asp-for="Students[i].Note" rows="1" maxlength="500" class="attendance-note" placeholder="Ghi chú lý do…" aria-describedby="attendance-note-error-@i"></textarea>
+                                    <textarea asp-for="Students[i].Note" rows="1" maxlength="500" class="attendance-note" placeholder="Ghi chú lý do…" disabled="@locked" aria-describedby="attendance-note-error-@i"></textarea>
                                     <span asp-validation-for="Students[i].Note" id="attendance-note-error-@i" class="attendance-field-error"></span>
                                 </td>
                             </tr>
@@ -115,16 +153,18 @@
                 </table>
             </section>
 
-            <div class="attendance-actions">
-                <div class="attendance-progress-area">
-                    <p id="attendance-progress" role="status">Chọn trạng thái cho tất cả sinh viên trước khi lưu.</p>
-                    <span class="attendance-unsaved" hidden>Có thay đổi chưa lưu</span>
-                </div>
-                <div class="attendance-action-buttons">
-                    <a asp-action="Index" asp-route-classRoomId="@Model.ClassRoomId" asp-route-classSessionId="@Model.ClassSessionId" asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-allClasses="@Model.AllClasses" class="attendance-button attendance-button-secondary" data-attendance-navigation>@(Model.IsPreview ? "Nạp lại mẫu" : "Tải lại dữ liệu")</a>
-                    <button type="submit" class="attendance-button attendance-button-primary" data-idle-label="@(Model.IsPreview ? "Kiểm tra điểm danh" : "Lưu điểm danh")" data-busy-label="@(Model.IsPreview ? "Đang kiểm tra…" : "Đang lưu…")"><i data-lucide="save" aria-hidden="true"></i><span data-submit-label>@(Model.IsPreview ? "Kiểm tra điểm danh" : "Lưu điểm danh")</span></button>
-                </div>
-            </div>
+            @if (hasSaved && !locked)
+            {
+                <dialog class="attendance-confirm" data-edit-confirm aria-labelledby="attendance-confirm-title">
+                    <div class="attendance-confirm-icon"><i data-lucide="alert-triangle" aria-hidden="true"></i></div>
+                    <h3 id="attendance-confirm-title">Buổi này đã được điểm danh trước đó</h3>
+                    <p>Lần chỉnh sửa này sẽ được ghi lại và <strong>báo cáo lên Admin</strong> (người sửa, thời gian, trạng thái cũ → mới). Bạn có đồng ý lưu thay đổi?</p>
+                    <div class="attendance-confirm-actions">
+                        <button type="button" class="attendance-button attendance-button-secondary" data-edit-cancel>Hủy</button>
+                        <button type="button" class="attendance-button attendance-button-primary" data-edit-accept><i data-lucide="save" aria-hidden="true"></i>Đồng ý lưu</button>
+                    </div>
+                </dialog>
+            }
             @if (Model.IsPreview)
             {
                 <p class="attendance-save-note">Bản xem thử chỉ kiểm tra form, không lưu dữ liệu.</p>
