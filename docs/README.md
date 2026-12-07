@@ -35,6 +35,7 @@ Bộ tài liệu kế hoạch cho đồ án **Unit 20 – Applied Programming an
 | [`17_HUONG_DAN_KIEM_THU_CHUNG.md`](17_HUONG_DAN_KIEM_THU_CHUNG.md) | Lệnh chạy/lọc test, helper InMemory, SQL GUID riêng, cách thêm test và lưu TRX/coverage | **Cả nhóm** |
 | [`18_CHUAN_BI_COMMIT.md`](18_CHUAN_BI_COMMIT.md) | Phạm vi staging, thay đổi file chung/schema, kết quả rà soát và nội dung commit chuẩn bị | **Ngọc**, người review |
 | [`19_SEED_DU_LIEU_THANH_VIEN.md`](19_SEED_DU_LIEU_THANH_VIEN.md) | Mỗi người 1 file `ISeeder` để thêm dữ liệu demo, tự chạy khi khởi động app, không cần xóa DB | **Cả nhóm** |
+| [`20_BAI_TAP_CHAM_DIEM_BAO_CAO.md`](20_BAI_TAP_CHAM_DIEM_BAO_CAO.md) | Bài tập tự luận/quiz, nộp bài, chấm điểm (Strategy), báo cáo CSV/PDF (Factory), học liệu: màn hình, quy tắc, schema, cách test | **Thắng**, cả nhóm, người review |
 | [`tools/AttendanceDemo/README.md`](../tools/AttendanceDemo/README.md) | Chạy demo local lưu trong bộ nhớ, dữ liệu mẫu và cách kiểm tra bằng .NET 10 | **Ngọc**, người review |
 
 ## Tóm tắt nhanh

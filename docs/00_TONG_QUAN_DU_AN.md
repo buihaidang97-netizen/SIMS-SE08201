@@ -16,7 +16,7 @@ Phạm vi bám theo LMS ở ASM1, **bỏ hoàn toàn phần AI/chatbot**. Chức
 |---|---|---|---|---|
 | **ĐĂNG** | Nền tảng, đăng nhập/đăng ký, quản lý người dùng, hồ sơ cá nhân | — | Adapter | ✅ Xong |
 | **HIẾU** | Ngành / Môn / Lớp / **Ghi danh (6 quy tắc)** + merge PR | **Khó nhất** | SRP, OCP | ⏳ Chưa code (đang là màn placeholder) |
-| **THẮNG** | Bài tập / Nộp bài / Chấm điểm / Báo cáo | Khó nhì | Strategy, Factory | ⏳ Chưa code (đang là màn placeholder) |
+| **THẮNG** | Bài tập / Nộp bài / Chấm điểm / Báo cáo / Học liệu | Khó nhì | Strategy, Factory | ✅ Xong trên nhánh `feat/thang-assignment` (chờ review) — xem [`20`](20_BAI_TAP_CHAM_DIEM_BAO_CAO.md) |
 | **NGỌC** | Điểm danh, Thông báo, Thời khóa biểu + khung Test | — | Observer | ✅ Xong |
 
 > Chi tiết việc từng người: [`02 – Phân công`](02_PHAN_CONG_4_NGUOI.md) và [`05 – Hướng dẫn chi tiết`](05A_HUONG_DAN_CHI_TIET.md). Tên class/file trong đó là **gợi ý**, tự đặt theo [quy ước](03_QUY_UOC_CODE.md#1-đặt-tên).
@@ -49,8 +49,8 @@ Controller  →  Service (+ Interface)  →  Repository (+ Interface)  →  DbCo
 | Pattern | Dùng ở | Chủ |
 |---|---|---|
 | **Adapter** | Repository bọc `DbContext` | ĐĂNG |
-| **Strategy** | Chấm bài theo loại (Essay/Quiz) | THẮNG (⏳) |
-| **Factory** | Xuất báo cáo theo định dạng (CSV/PDF) | THẮNG (⏳) |
+| **Strategy** | Chấm bài theo loại (Essay/Quiz) | THẮNG (✅ `Patterns/Strategy/`) |
+| **Factory** | Xuất báo cáo theo định dạng (CSV/PDF) | THẮNG (✅ `Patterns/Factory/`) |
 | **Observer** | Tạo bài tập → bắn thông báo/nhắc hạn | NGỌC ✅ ([`Patterns/Observer`](../SIMS/Patterns/Observer)) |
 
 Báo cáo SOLID đã có: [`SOLID_BAO_CAO.md`](../SOLID_BAO_CAO.md).
@@ -81,7 +81,7 @@ Báo cáo SOLID đã có: [`SOLID_BAO_CAO.md`](../SOLID_BAO_CAO.md).
 *Cần thống nhất khi code module:*
 - Dữ liệu ngành–môn có 2 nguồn song song (`Subject.MajorId` và bảng `majors_subjects`) — HIẾU chọn một khi làm Ghi danh.
 - `class_sessions` giữ cả `SlotNumber/Room` cũ lẫn `SlotId/RoomId` mới (module điểm danh của NGỌC đang dùng).
-- `Assignment.MaxScore` / `Submission.Score` đang là `int` (LMS dùng `double`) — THẮNG quyết định khi làm chấm điểm.
+- `Assignment.MaxScore` / `Submission.Score`: đã đổi sang số thực (`double`) bằng migration `ChangeScoresToDouble` để có điểm lẻ (THẮNG).
 
 ## 6. Cơ sở dữ liệu
 
