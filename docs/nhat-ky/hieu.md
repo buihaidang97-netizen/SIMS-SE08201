@@ -2,6 +2,12 @@
 
 <!-- Thêm mục mới lên trên cùng. Xem mẫu trong README.md cùng thư mục. -->
 
+## 2026-12-08 (lớp phụ trách – lọc nhanh, chặn buổi chưa bắt đầu, nhật ký sửa điểm danh)
+- Làm gì: trang danh sách đổi tiêu đề "Quản lý lớp học", hiện "Giảng viên <tên>" căn giữa; tìm kiếm tự chạy khi gõ + bộ lọc nhanh Tất cả / Đang dạy / Chưa mở / Có lịch hôm nay (giữ nút Lọc). Chặn điểm danh buổi chưa tới giờ bắt đầu ca. Buổi đã điểm danh hiện nút "Chỉnh sửa"; lưu lại phải xác nhận, lần sửa được ghi nhật ký và Admin xem ở trang "Nhật ký sửa điểm danh".
+- Làm thế nào: lọc vẫn ở `TeacherClassService` (`TeacherClassQuickFilter`, số đếm theo từ khóa + ngành), JS fetch thay lưới thẻ. Trong `AttendanceService` của Ngọc (đã báo Ngọc): giờ VN qua `TimeProvider`, buổi mở từ giờ bắt đầu ca (không có ca thì 00:00) → `SessionNotStarted` (409), phiếu chỉ xem, ẩn nút Lưu; lưu phiếu đã có điểm danh mà có thay đổi → ghi `attendance_edits` (migration `AddAttendanceEdits`, Details JSON cũ → mới) cùng giao dịch. `AttendanceEditsController` (Admin). Đụng file chung: `SimsDbContext`, `_Layout` (+1 menu Admin), `Program.cs` (+2 dòng DI).
+- Test: thêm Unit 21 (lọc nhanh, quy tắc giờ ca, nhật ký sửa), Integration 4, E2E 1 (lớp chưa bắt đầu) + mở rộng E2E luồng chính (Chỉnh sửa → xác nhận → Admin xem). Toàn bộ 722/722 xanh.
+- Vướng / còn lại: xác nhận chỉnh sửa nằm ở giao diện; gửi thẳng request vẫn lưu được nhưng luôn bị ghi nhật ký. Chưa chạy migration trên DB thật (tự chạy khi khởi động lại app).
+
 ## 2026-12-08 (lớp phụ trách – chuyển điểm danh sang trang của Ngọc)
 - Làm gì: trang chi tiết Lớp phụ trách chỉ hiển thị thông tin như prototype; bấm buổi học (Điểm danh / Xem-Sửa / Chi tiết) sang trang Điểm danh của Ngọc. Sửa trang của Ngọc (đã báo Ngọc): vừa 1 màn hình, nút "Lưu điểm danh" góc phải thanh tiêu đề, chỉ bảng cuộn, chọn trạng thái không tải lại, tô dòng đã đổi + đếm thay đổi, bấm Lưu gửi 1 lần rồi chỉ làm mới phiếu; "Quay lại lớp" về đúng lớp (`returnUrl`, chỉ URL nội bộ). Sửa test host của Ngọc: thêm 2 dòng DI Dashboard (3 test lỗi sẵn trên `main` sau PR #14).
 - Làm thế nào: bỏ điểm danh trong trang lớp (Board/SaveAttendance, `_Board`, `teacher-class.js`). Trang của Ngọc không đổi service/dữ liệu (vẫn `IAttendanceService.SaveAsync`); `attendance.js` gửi form bằng fetch, server trả trang (thành công sau redirect hoặc lỗi kiểm tra) → thay riêng phiếu. Giữ markup mà test của Ngọc dựa vào.
