@@ -112,4 +112,54 @@ public sealed class TeacherClassE2ETests
         await Expect(page.Locator($"[data-session-row='{seed.TodaySessionId}']")).ToContainTextAsync("Có mặt 1 · Muộn 1 · Vắng 0");
         await Expect(page.Locator("[data-stat-rate]")).ToHaveTextAsync("100%");
     }
+
+    [Fact]
+    public async Task Teacher_ClassNotStarted_SessionDetailOpensReadOnlySheet_NoSaveButton()
+    {
+        HieuTeacherClassSeed seed;
+        await using (var db = _fixture.Factory.CreateDbContext())
+            seed = await HieuTeacherClassSeed.CreateAsync(db, startInDays: 7); // lớp chưa bắt đầu
+        var page = await _fixture.NewPageAsync();
+
+        // ---- Đăng nhập ----
+        await page.GotoAsync("/TeacherClass");
+        await Expect(page).ToHaveURLAsync(new Regex("/Login"));
+        await page.FillAsync("#Login_Email", HieuTeacherClassSeed.TeacherEmail);
+        await page.FillAsync("#Login_Password", HieuAdminClient.SeedPassword);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Đăng nhập", Exact = true }).ClickAsync();
+
+        // ---- Lọc nhanh "Chưa mở" + nút Lọc → chi tiết lớp ----
+        await page.ClickAsync("a.nav-link[href='/TeacherClass']");
+        await page.FillAsync("#tcSearch", seed.ClassCode);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Lọc", Exact = true }).ClickAsync();
+        await page.Locator("[data-tc-chip='NotStarted']").ClickAsync();
+        var card = page.Locator(".teacher-class-card", new() { HasText = seed.ClassCode });
+        await Expect(card).ToContainTextAsync("Chưa mở");
+        await card.ClickAsync();
+
+        // Buổi đầu tiên còn ở tương lai → nút "Chi tiết".
+        var open = page.Locator($"[data-open-session='{seed.PastSessionId}']");
+        await Expect(open).ToHaveTextAsync("Chi tiết");
+        await open.ClickAsync();
+
+        // ---- Trang Điểm danh chỉ xem: có thông báo, không có nút Lưu, không chọn được trạng thái ----
+        await Expect(page).ToHaveURLAsync(new Regex($"classSessionId={seed.PastSessionId}"));
+        await Expect(page.Locator("[data-attendance-locked]")).ToContainTextAsync("Buổi học chưa bắt đầu — chỉ xem.");
+        await Expect(page.Locator("[data-attendance-submit]")).ToHaveCountAsync(0);
+        await Expect(page.Locator("[data-mark-all]")).ToBeHiddenAsync();
+        await Expect(page.Locator(".attendance-status").First).ToBeDisabledAsync();
+        await Expect(page.Locator("textarea.attendance-note").First).ToBeDisabledAsync();
+        await page.Locator(".attendance-table tbody tr").First.Locator("label.attendance-choice", new() { HasText = "Có mặt" }).ClickAsync(new() { Force = true });
+        await Expect(page.Locator(".attendance-status:checked")).ToHaveCountAsync(0);
+
+        // Enter trong form cũng không gửi được; DB không có dòng nào.
+        await page.Locator("#attendance-form").EvaluateAsync("f => f.requestSubmit ? f.requestSubmit() : f.submit()");
+        await Expect(page.Locator("[data-attendance-locked]")).ToBeVisibleAsync();
+        await using var check = _fixture.Factory.CreateDbContext();
+        Assert.False(await check.Attendances.AnyAsync(a => a.ClassSessionId == seed.PastSessionId));
+
+        // ---- Quay lại lớp ----
+        await page.Locator(".prototype-header-actions a[data-attendance-navigation]", new() { HasText = "Quay lại lớp" }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($"/TeacherClass/Details/{seed.ClassId}$"));
+    }
 }

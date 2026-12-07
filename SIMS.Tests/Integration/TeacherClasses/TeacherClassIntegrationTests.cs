@@ -22,11 +22,11 @@ public sealed partial class TeacherClassIntegrationTests : IClassFixture<HieuWeb
         _factory = factory;
     }
 
-    private async Task<HieuTeacherClassSeed> SeedAsync()
+    private async Task<HieuTeacherClassSeed> SeedAsync(int startInDays = 0)
     {
         _ = _factory.Services; // khởi động host → Program.cs Migrate + DbSeeder tạo DB trước khi seed
         await using var db = _factory.CreateDbContext();
-        return await HieuTeacherClassSeed.CreateAsync(db);
+        return await HieuTeacherClassSeed.CreateAsync(db, startInDays);
     }
 
     /// <summary>Href nút buổi học trong trang chi tiết lớp (đã giải mã HTML).</summary>
@@ -176,6 +176,34 @@ public sealed partial class TeacherClassIntegrationTests : IClassFixture<HieuWeb
         var noToken = await teacher.Http.PostAsync("/Attendance/Save",
             new FormUrlEncodedContent(SaveForm(seed, seed.PastSessionId, null, (seed.StudentAId, "A", ""), (seed.StudentBId, "A", ""))));
         Assert.Equal(HttpStatusCode.BadRequest, noToken.StatusCode);
+        await using var db = _factory.CreateDbContext();
+        Assert.False(await db.Attendances.AnyAsync(a => a.ClassSessionId == seed.PastSessionId));
+    }
+
+    [Fact]
+    public async Task ClassNotStarted_NgocSheetIsReadOnlyWithoutSaveButton_AndPostIsRejected409_NoRows()
+    {
+        var seed = await SeedAsync(startInDays: 7); // mọi buổi đều sau hôm nay
+        var teacher = await HieuAdminClient.LoginAsync(_factory, HieuTeacherClassSeed.TeacherEmail);
+
+        var list = await teacher.GetHtmlAsync($"/TeacherClass?q={seed.ClassCode}&filter=NotStarted");
+        Assert.Contains(seed.ClassCode, list);
+        var details = await teacher.GetHtmlAsync($"/TeacherClass/Details/{seed.ClassId}");
+        var sheetUrl = SessionLink(details, seed.PastSessionId);
+        Assert.Contains(">Chi tiết<", Regex.Match(details, $"<a[^>]*data-open-session=\"{seed.PastSessionId}\"[^>]*>[^<]*<").Value);
+
+        var sheet = await teacher.GetHtmlAsync(sheetUrl);
+        Assert.Contains("data-attendance-locked", sheet);
+        Assert.Contains("Buổi học chưa bắt đầu — chỉ xem.", sheet);
+        Assert.DoesNotContain("data-attendance-submit", sheet);
+        Assert.Contains("data-locked=\"true\"", sheet);
+        Assert.Matches("<input[^>]*class=\"attendance-status\"[^>]*disabled", sheet);
+
+        // Gửi thẳng request (bỏ qua giao diện) vẫn bị service chặn.
+        var response = await teacher.PostFormAsync(sheetUrl, "/Attendance/Save",
+            SaveForm(seed, seed.PastSessionId, null, (seed.StudentAId, "P", ""), (seed.StudentBId, "P", "")));
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("Buổi học chưa bắt đầu, chưa thể điểm danh.", WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
         await using var db = _factory.CreateDbContext();
         Assert.False(await db.Attendances.AnyAsync(a => a.ClassSessionId == seed.PastSessionId));
     }
