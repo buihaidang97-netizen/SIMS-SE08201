@@ -173,3 +173,42 @@ Remove-Item Env:SIMS_PROTOTYPE_UI_SNAPSHOT
 ## 8. Phạm vi nghiệm thu
 
 Hướng dẫn/helper dùng chung có thể bàn giao độc lập. Các ca SQL/HTTP hiện có kiểm tra các thành phần đang nằm trong repo. Theo yêu cầu người dùng, không ghép module của Hiếu/Thắng và không thực hiện nghiệm thu tích hợp toàn nhóm trong lượt này; phần đó cần làm sau khi chia sẻ code. Báo cáo P6/M4/D2 là công việc riêng tiếp theo.
+
+## 9. Kiểm tra bộ lọc prototype mới (2026-12-07)
+
+`PrototypeListFiltersIntegrationTests.cs` bổ sung sáu ca SQL/HTTP trong lớp `PrototypeScreensIntegrationTests`: kết hợp tìm kiếm/phạm vi/trạng thái, tiếng Việt và ký tự `%_[]` như văn bản thường, riêng tư dữ liệu, phân trang hai nguồn, trang vượt giới hạn, giữ ngữ cảnh khi lưu/gửi/thu hồi/đánh dấu đã đọc, kiểm tra đầu vào và số thứ tự buổi ổn định.
+
+`PrototypeListFiltersBrowserTests.cs` có một ca Chrome headless đi từ đăng nhập, thực hiện tìm/lọc/đặt lại, chuyển trang, tải lại và Back qua ba vai trò. Kiểm tra bốn màn ở 1440/320/375/414/768px: không tràn ngang, điều khiển cao tối thiểu 44px và sidebar ẩn trên mobile. Ảnh desktop/mobile có thể xuất bằng biến môi trường:
+
+```powershell
+$env:SIMS_FILTER_UI_ARTIFACTS = Join-Path $env:TEMP 'sims-filter-ui'
+dotnet test SIMS.Tests/SIMS.Tests.csproj -c Release --no-restore --filter 'FullyQualifiedName~PrototypeFiltersBrowser'
+Remove-Item Env:SIMS_FILTER_UI_ARTIFACTS
+```
+
+Ca trình duyệt dùng Chrome đã cài và host Kestrel riêng trên database `SIMS_AttendanceTests_<GUID>`; không cần chạy ứng dụng SIMS hoặc migration trên database người dùng. Tất cả ca mới thuộc `Category=SqlServer`, riêng ca trình duyệt có thêm `Category=Browser`. Khi MSBuild server không khởi động được trên máy hiện tại, thêm `--disable-build-servers -m:1` vào lệnh build/test.
+
+## 10. Kiểm chứng giao diện mới bảy màn (2026-12-07)
+
+Sau chỉnh bố cục theo prototype, toàn solution đạt **550/550**, demo dùng chung Razor đạt **68/68**, không fail/skip/cảnh báo compile. Kết quả mới thay mốc 549 của bản chỉ bổ sung bộ lọc; các mốc cũ giữ theo lịch sử.
+
+- Ca `ScheduleHttp_SelectsRequestedYear_AndDisplaysOnlyOwnStoredAttendanceTime` kiểm tra chọn năm ISO, giá trị năm sai và giờ điểm danh của chính sinh viên, không lộ giờ của người khác.
+- Ca Chrome bộ lọc bổ sung mở/đóng nội dung, đọc một thông báo từ thẻ mở, topbar không lặp tiêu đề, và tự đổi lịch khi chọn năm/tuần. Các ca HTTP đã có vẫn kiểm tra lưu/gửi/thu hồi/đọc tất cả, phân quyền và anti-forgery.
+- Chụp lại bảy màn thật và prototype ở desktop/mobile; đo không tràn trang tại 320/375/414/768/1440px. Dữ liệu test độc lập với SIMS; không có kiểm tra điện thoại vật lý.
+
+```powershell
+dotnet test SIMS.slnx -c Release --no-restore --disable-build-servers -m:1
+dotnet test tools/AttendanceDemo.Tests/AttendanceDemo.Tests.csproj --no-restore --disable-build-servers -m:1
+```
+
+Bằng chứng cục bộ (không đưa vào Git): `.local-review/prototype-redesign-results/redesign.trx`, `.local-review/prototype-redesign-ui/` và `.local-review/role-ui-audit/artifacts-after/` (ảnh, `audit.json`, `comparison.html` có chọn màn/kích thước và chế độ trước/sau).
+
+## 11. Hồi quy giờ ca Student (2026-12-07)
+
+`StudentScheduleSlotLabelsIntegrationTests.cs` thêm bốn ca SQL/HTTP: sáu hàng ca theo cấu hình mới kể cả tuần trống; giờ buổi cũ khác cấu hình hiện tại; nhiều giờ trong cùng một ca; thiếu cấu hình nhưng vẫn dùng giờ buổi hoặc hiện chưa có giờ. Tất cả đã thất bại trên bản cũ và đạt sau sửa. Toàn solution Release đạt **554/554**, 0 fail/skip/cảnh báo compile.
+
+```powershell
+dotnet test SIMS.Tests/SIMS.Tests.csproj -c Release --no-restore --disable-build-servers -m:1 --filter 'FullyQualifiedName~ScheduleSlotLabels'
+```
+
+TRX trước/sau và toàn solution ở `.local-review/slot-time-fix-20261207/results/`. Kiểm tra Chrome riêng trên ứng dụng đang chạy chỉ đăng nhập/GET, xác nhận ca 1 **07:30–09:30**, đủ sáu ca, thời gian trên thẻ và tuần trống, cùng năm kích thước không tràn trang và 0 lỗi JS; ảnh/JSON tại thư mục `ui/` bên cạnh. Không sửa dữ liệu SIMS trong lượt sửa giờ ca.

@@ -13,7 +13,7 @@ using SIMS.Tests.Fakes.Observer;
 namespace SIMS.Tests.Integration;
 
 [Trait("Category", "SqlServer")]
-public sealed class PrototypeScreensIntegrationTests : IAsyncLifetime
+public sealed partial class PrototypeScreensIntegrationTests : IAsyncLifetime
 {
     private readonly AttendanceSqlServerFixture _fixture = new();
     private static readonly DateTimeOffset Now = new(2026, 12, 5, 2, 30, 0, TimeSpan.Zero);
@@ -223,7 +223,11 @@ public sealed class PrototypeScreensIntegrationTests : IAsyncLifetime
         var history = await student.GetStringAsync("/Student/Attendance"); Snapshot("student-attendance.html", history);
         Assert.Contains("Ghi chú riêng", WebUtility.HtmlDecode(history)); Assert.DoesNotContain("<script>secret</script>", history);
         var schedule = await student.GetStringAsync("/Student/Schedule?week=2026-12-05"); Snapshot("student-schedule.html", schedule); Assert.Contains("P201", schedule);
-        Assert.Contains("Sắp diễn ra", WebUtility.HtmlDecode(schedule)); Assert.Contains("Hôm nay · Chờ điểm danh", WebUtility.HtmlDecode(schedule));
+        Assert.Contains("Sắp diễn ra", WebUtility.HtmlDecode(schedule));
+        var todayCard = Regex.Match(WebUtility.HtmlDecode(schedule), "<a[^>]*card-status-T[^>]*>.*?</a>", RegexOptions.Singleline).Value;
+        Assert.NotEmpty(todayCard);
+        Assert.Contains("Hôm nay", todayCard);
+        Assert.Contains("Chờ ĐD", todayCard);
         var inbox = await student.GetStringAsync("/Notifications"); Snapshot("student-notifications.html", inbox);
         Assert.Contains("Nội dung", WebUtility.HtmlDecode(inbox)); Assert.DoesNotContain("<img src=x onerror=alert(1)>", inbox);
         var read = await student.PostAsync("/Notifications/MarkAnnouncementRead", new FormUrlEncodedContent(new Dictionary<string, string> { ["announcementId"] = id, ["__RequestVerificationToken"] = TokenValue(inbox, "__RequestVerificationToken") }));

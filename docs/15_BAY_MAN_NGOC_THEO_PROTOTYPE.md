@@ -1,5 +1,60 @@
 # Bảy màn của Ngọc theo prototype
 
+## Cập nhật 2026-12-07 — Sửa giờ ca trên lịch Student
+
+Đã bỏ bộ giờ cố định trong `StudentScheduleViewModel`. Repository đọc cấu hình từ bảng `slots`, Service đưa vào ViewModel và lịch vẫn giữ sáu hàng ca. Hàng có buổi học lấy giờ đã lưu của chính các buổi trong tuần; hàng trống lấy giờ cấu hình SQL. Vì vậy ca 1 của dữ liệu mới hiển thị **07:30–09:30**, không còn 07:15–09:15. Mỗi thẻ cũng hiện giờ bắt đầu/kết thúc thực tế.
+
+Khi các buổi cùng ca có nhiều khung giờ, tiêu đề hàng ghi “Giờ theo từng buổi” và từng thẻ hiển thị đúng giờ riêng. Cấu hình thay đổi không ghi đè giờ của buổi học cũ; thiếu cả cấu hình lẫn giờ buổi thì ghi “Chưa có giờ học”, không tạo giờ mẫu.
+
+Kiểm chứng **554/554 test solution đạt**, 0 fail/skip/cảnh báo compile, gồm bốn ca hồi quy SQL/HTTP đã tái hiện lỗi trước sửa. Chrome trên SIMS thật xác nhận đủ sáu giờ ca, giờ trên thẻ và tuần trống; không tràn trang tại 320/375/414/768/1440px, 0 lỗi JavaScript. Đã xem ảnh desktop/mobile. Bằng chứng `.local-review/slot-time-fix-20261207/`; ứng dụng đã chạy lại với bản sửa. Không đổi schema, dữ liệu hoặc seed; chưa commit/push.
+
+## Cập nhật 2026-12-07 — Đã ghép dữ liệu cũ vào bộ dữ liệu mới
+
+Database **SIMS mặc định hiện chứa cả dữ liệu mới lẫn dữ liệu cũ**. Đã ghép 5 thông báo và 16 người nhận từ `SIMS_Legacy_20261207_141908`, giữ ID, nội dung, người gửi, ngày gửi/đọc và trạng thái thu hồi. Khôi phục metadata tài khoản gốc cùng một kết quả điểm danh đã sửa trong database cũ. Các trường lịch cũ chưa có giá trị không ghi đè phòng/ca/giờ mới; kết quả điểm danh được khôi phục không bị gán giờ điểm danh minh họa.
+
+Vẫn giữ 16 lớp, 30 buổi, 15 phòng, 6 ca, các học liệu/câu hỏi và đủ ba migration. Đối chiếu toàn bộ khóa và giá trị không-null của dữ liệu cũ; kiểm tra SHA256 xác nhận các bảng ngoài phạm vi ghép không bị đổi. Thử trên bản sao trước khi ghi SIMS: chạy lại không sinh trùng và từ chối chỉnh sửa điểm danh xung đột. CHECKDB/CHECKCONSTRAINTS đạt, không có FK/check bị vô hiệu hoặc mất trusted.
+
+Đã kiểm tra đăng nhập ba role và bảy màn HTTP 200; An thấy 3 thông báo đúng sở hữu, Nga thấy lại kết quả Đi muộn cũ. Backup trước/sau ghép và bằng chứng ở `.local-review/data-merge-20261207/`; database lưu trữ cũ vẫn giữ nguyên. Chỉ dọn hai database thử do phiên này tạo. Các mô tả “chưa ghép” ở mốc chuyển dữ liệu bên dưới là trạng thái lịch sử, đã được xử lý ở mục này.
+
+## Cập nhật 2026-12-07 — Dùng bộ dữ liệu mới của main
+
+Theo yêu cầu lấy dữ liệu mới, đã fetch và xác nhận `origin/main` vẫn ở `8db8eae`. Nguồn dữ liệu là `DbSeeder` + `HieuSeeder` trong repo, không phải bản dump SQL từ máy thành viên khác. Database đã tạo đúng ba migration và seed mới được chuyển thành **SIMS mặc định**: 15 tài khoản, 16 lớp, 30 buổi, 15 phòng, 6 ca, 15 học liệu và 15 câu hỏi. Có lớp demo H-CLS01 của Hiếu; bộ seed không có thông báo mẫu.
+
+Database SIMS cũ được giữ dưới tên **SIMS_Legacy_20261207_141908**, vẫn có 15 bản ghi điểm danh, 5 thông báo và 16 người nhận; không ghép các bản ghi cũ vào bộ seed mới. Trước chuyển đã sao lưu COPY_ONLY/CHECKSUM cả hai database và RESTORE VERIFYONLY đạt. Bằng chứng và file sao lưu tại `.local-review/data-main-20261207/`; database cũ không bị xóa.
+
+Đã khởi động lại ứng dụng bằng cấu hình mặc định tại http://localhost:5053, không cần tham số đổi connection string, không còn lỗi tạo lại bảng. Kiểm tra đăng nhập và GET bảy màn qua ba role: **7/7 HTTP 200**, đều tải CSS prototype mới. Đây là kiểm tra chạy với dữ liệu mới; mốc 550 test ở lượt sửa UI phía dưới vẫn là kết quả của lượt đó. Các ghi chú dùng preview/chưa chạy SIMS chính ở phía dưới thuộc các mốc trước lần chuyển này.
+
+## Cập nhật 2026-12-07 — Chỉnh giao diện theo prototype mới
+
+Đã chỉnh cả bảy màn thuộc phần Ngọc qua ba vai trò; các mục phía dưới lưu các mốc triển khai trước đó.
+
+- Khung trang: breadcrumb và tiêu đề gộp trên topbar, action của từng màn nằm cạnh ngày/role; bỏ phần tiêu đề lớn lặp lại trong nội dung. CSS/JS mới chỉ bật khi View đặt `PrototypeUi=true`, không đổi bố cục các module khác.
+- Teacher: thẻ buổi học và bảng điểm danh gọn hơn, ghi chú một dòng vẫn nhập nhiều dòng được, giữ Tất cả Có mặt/tải lại/lưu/cảnh báo chưa lưu. Dải ca hiện tại lấy ngày/giờ thật; LIVE là đồng hồ Việt Nam, không gán nhãn trực tiếp giả cho buổi cũ hoặc thêm khóa giờ lưu.
+- Admin/Teacher thông báo: Admin sắp form Tiêu đề → Phạm vi → Đối tượng nếu cần → Nội dung; Teacher giữ Chọn lớp → Tiêu đề → Nội dung. Danh sách gọn theo mẫu, mở thẻ để đọc nội dung/số người nhận/đã đọc; Admin thu hồi bằng nút biểu tượng có tên truy cập.
+- Student hộp thư: một thanh lọc, nhãn Mới, người gửi/phạm vi/thời gian tương đối; mở thẻ để xem đầy đủ và đánh dấu đã đọc, nút đọc tất cả lên topbar. Tổng số/chưa đọc và phân trang giữ nguyên ý nghĩa.
+- Student lịch sử: icon thống kê, các pill P/L/A theo tuần; giữ tìm/lọc và các ghi chú. Lịch tuần thêm chọn năm ISO/tuần tự gửi GET; vẫn có nút dự phòng khi không chạy JS và phần Đến ngày bất kỳ có thể mở ra. Thẻ lịch hiện giờ `AttendanceTime` đã lưu của chính sinh viên khi P/L; null không tạo giờ giả. Không đổi schema hoặc nghiệp vụ ghi giờ.
+
+Kiểm chứng: **550/550 test solution đạt**, **68/68 test demo đạt**, 0 fail/skip và không cảnh báo compile. Thêm ca SQL/HTTP kiểm tra chọn năm, đầu vào sai và riêng tư giờ điểm danh; Chrome kiểm tra mở nội dung/đọc một thông báo và đổi năm/tuần tự động. TRX: `.local-review/prototype-redesign-results/redesign.trx`. Ảnh đối chiếu bảy màn và báo cáo trước/sau: `.local-review/role-ui-audit/artifacts-after/comparison.html`; kiểm tra năm kích thước 320/375/414/768/1440px bằng Chrome trên host/database GUID riêng. Nút giữ tối thiểu 44px; bảng lịch/lịch sử cuộn trong thẻ trên mobile. Không khởi động SIMS chính hoặc chạy migration lên SIMS trong lượt này; chưa commit/push.
+
+## Cập nhật 2026-12-07 — Tìm kiếm và bộ lọc theo prototype mới
+
+Đã bổ sung vào bốn màn hiện có, dùng GET để giữ từ khóa/bộ lọc trên URL:
+
+| Màn | Bộ lọc |
+|---|---|
+| Teacher `/Attendance` | Tìm số buổi, ngày, mã lớp, môn, chủ đề, ca hoặc phòng; kết hợp lớp và trạng thái Chưa điểm danh/Đã có điểm danh; Đặt lại |
+| Teacher `/Teacher/Notifications` | Tìm tiêu đề hoặc mã lớp trong thông báo do mình gửi; Đặt lại |
+| Admin `/Admin/Notifications` | Tìm thông báo đã gửi và kết hợp phạm vi School/Major/Class; Đặt lại |
+| Student `/Notifications` | Tìm tiêu đề trên cả thông báo tự động và thủ công; Tất cả/Chưa đọc/Đã đọc; Đặt lại |
+
+Từ khóa tối đa 100 ký tự, bỏ khoảng trắng hai đầu và tìm không phân biệt hoa/thường. Lọc thông báo trước khi phân trang; số kết quả và trang cuối theo đúng bộ lọc, không trả thông báo đã thu hồi hoặc của người khác. Tổng số/chưa đọc của hộp thư vẫn phản ánh toàn hộp thư, bên cạnh số kết quả phù hợp. Đánh dấu tất cả đã đọc tiếp tục áp dụng cho toàn hộp thư của sinh viên.
+
+Mở phiếu/quay về danh sách, lưu điểm danh, gửi/thu hồi hoặc đánh dấu đã đọc giữ bộ lọc. Đổi bộ lọc bắt đầu từ trang 1; Đặt lại xóa từ khóa và bộ lọc. Số thứ tự buổi không thay đổi khi tìm kiếm. `status=open` nghĩa là chưa có kết quả điểm danh, hiển thị đúng nhãn hiện tại; quyền lưu/sửa vẫn theo Service điểm danh. URL cũ `unreadOnly=true` tiếp tục hoạt động.
+
+Ca/giờ/phòng đã có đường nhập từ module lớp của Hiếu trên main mới; phần ghi “chờ nhập lịch” phía dưới là lịch sử. `ClassService` đã gọi dịch vụ thông báo khi đổi lịch. Chưa tự sửa dữ liệu lịch cũ hoặc khởi động ứng dụng để chạy migration trong lượt bổ sung bộ lọc.
+
+Kiểm chứng bản bổ sung: **549/549 test toàn solution đạt**, không fail/skip; compile 0 lỗi/cảnh báo. Trong tổng này có sáu ca SQL/HTTP mới và một ca Chrome mới kiểm tra bốn màn, tìm/lọc/đặt lại, Back/reload/phân trang và năm kích thước màn hình. TRX tại `.local-review/prototype-filters-results/all-tests.trx`; tám ảnh desktop/mobile tại `.local-review/prototype-filters-ui/`. Dữ liệu ghi thử nằm trong database GUID riêng; không khởi động SIMS chính hoặc chạy migration trên SIMS. Chưa commit/push.
+
 Cập nhật 2026-12-05. Người dùng đã yêu cầu triển khai đủ bảy màn trong danh sách đối chiếu với `prototype/index.html`, gồm cả lịch sử/thời khóa biểu Student và thông báo thủ công Teacher/Admin. Đây là phạm vi đã được người dùng chấp nhận, mở rộng phân công phiên bản đầu; không cần hỏi lại về việc có làm bốn màn mới này không.
 
 **Cập nhật mới nhất 2026-12-06 — đổi ngày và chạy lại:** người dùng yêu cầu đưa dữ liệu năm 2025 vào tháng 12/2026. Đã dừng đúng process SIMS, tạo backup COPY_ONLY/CHECKSUM và RESTORE VERIFYONLY thành công, áp dụng `tools/sql/MoveSeedDatesToDecember2026.sql` rồi khởi động lại project với mã mới tại http://localhost:5053. Script chỉ cập nhật ngày và năm học kỳ của 15 bộ mẫu CLS01..CLS15, có guard nhận diện mẫu/ngày cũ hoặc mới, từ chối dữ liệu mơ hồ/đã sửa hoặc đã có lịch sử thông báo bài tập. Không chạy script này tự động ở startup. Seeder của database mới dùng cùng bộ ngày; database đã có user không được seed lại.

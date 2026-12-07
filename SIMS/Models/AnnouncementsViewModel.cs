@@ -9,4 +9,7 @@ public sealed class AnnouncementsViewModel
     public IReadOnlyList<AnnouncementSentDto> Sent { get; init; } = [];
     public int Page { get; init; } = 1;
     public bool HasNext { get; init; }
+    public string Search { get; init; } = "";
+    public string Audience { get; init; } = "";
+    public int TotalCount { get; init; }
 }

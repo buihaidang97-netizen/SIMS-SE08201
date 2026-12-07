@@ -27,6 +27,9 @@ internal sealed class FakeAnnouncementService : IAnnouncementService
     public Task<NotificationResult<AnnouncementsViewModel>> GetAsync(int actor, bool admin, int page = 1, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
 
+    public Task<NotificationResult<AnnouncementsViewModel>> GetAsync(int actor, bool admin, int page, string? search, string? audience, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
     public Task<NotificationResult<bool>> DeleteAsync(int actor, Guid id, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
 }

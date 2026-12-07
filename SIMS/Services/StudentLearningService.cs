@@ -25,7 +25,7 @@ public sealed class StudentLearningService(IStudentLearningRepository repository
             { ClassId = classId, Search = query, Rows = rows, Classes = sessions.DistinctBy(item => item.ClassId).OrderBy(item => item.ClassCode).ToArray() });
         }, cancellationToken);
 
-    /// <summary>Lịch tuần lấy từ lớp đang ghi danh; ghi chú/điểm danh luôn thuộc người đăng nhập.</summary>
+    /// <summary>Lịch tuần lấy từ lớp đang ghi danh và cấu hình ca trong SQL; giữ giờ đã lưu của từng buổi học.</summary>
     public Task<AttendanceResult<StudentScheduleViewModel>> ScheduleAsync(int actor, DateOnly? week, CancellationToken cancellationToken = default)
         => ExecuteAsync(actor, async () =>
         {
@@ -37,6 +37,7 @@ public sealed class StudentLearningService(IStudentLearningRepository repository
             {
                 Today = today,
                 Week = start,
+                ConfiguredSlots = await repository.GetSlotsAsync(cancellationToken),
                 Rows = sessions.Where(item => item.Day >= start && item.Day <= start.AddDays(6)).ToArray(),
                 AvailableWeeks = sessions.Select(item => StudentAttendanceViewModel.WeekStart(item.Day)).Append(start)
                     .Append(StudentAttendanceViewModel.WeekStart(today)).Distinct().OrderByDescending(item => item).ToArray()

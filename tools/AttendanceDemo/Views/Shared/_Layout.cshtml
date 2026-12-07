@@ -19,5 +19,6 @@
         @RenderBody()
     </main>
     @await RenderSectionAsync("Scripts", required: false)
+    @{ IgnoreSection("PageActions"); }
 </body>
 </html>

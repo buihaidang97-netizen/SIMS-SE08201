@@ -73,24 +73,40 @@ public sealed class StudentNotificationRepository : IStudentNotificationReposito
         => ExecuteAsync(() => _dbContext.Users.AsNoTracking().Where(user => user.UserId == userId)
             .Select(user => user.Role).SingleOrDefaultAsync(cancellationToken));
 
-    public Task<NotificationInboxDto> GetInboxAsync(int studentId, bool unreadOnly, int page, int pageSize, CancellationToken cancellationToken = default)
+    public Task<NotificationInboxDto> GetInboxAsync(int studentId, string search, string status, int page, int pageSize, CancellationToken cancellationToken = default)
         => ExecuteAsync(async () =>
         {
             var own = _dbContext.StudentNotifications.AsNoTracking().Where(item => item.StudentId == studentId);
             var manual = VisibleAnnouncements(studentId);
             var total = await own.CountAsync(cancellationToken) + await manual.CountAsync(cancellationToken);
             var unread = await own.CountAsync(item => item.ReadAt == null, cancellationToken) + await manual.CountAsync(item => item.ReadAt == null, cancellationToken);
-            var filteredCount = unreadOnly ? unread : total;
+            var filtered = own;
+            var filteredManual = manual;
+            if (status == "unread")
+            {
+                filtered = filtered.Where(item => item.ReadAt == null);
+                filteredManual = filteredManual.Where(item => item.ReadAt == null);
+            }
+            else if (status == "read")
+            {
+                filtered = filtered.Where(item => item.ReadAt != null);
+                filteredManual = filteredManual.Where(item => item.ReadAt != null);
+            }
+            if (search.Length > 0)
+            {
+                filtered = filtered.Where(item => EF.Functions.Collate(item.Title, "Vietnamese_100_CI_AS").Contains(search));
+                filteredManual = filteredManual.Where(item => _dbContext.Announcements.Any(message => message.AnnouncementId == item.AnnouncementId
+                    && EF.Functions.Collate(message.Title, "Vietnamese_100_CI_AS").Contains(search)));
+            }
+            var filteredCount = await filtered.CountAsync(cancellationToken) + await filteredManual.CountAsync(cancellationToken);
             var lastPage = Math.Max(1, (int)Math.Ceiling((double)filteredCount / pageSize));
             var currentPage = Math.Clamp(page, 1, lastPage);
-            var filtered = unreadOnly ? own.Where(item => item.ReadAt == null) : own;
             var items = await (from item in filtered
                                join room in _dbContext.ClassRooms.AsNoTracking() on item.ClassRoomId equals room.ClassId
                                orderby item.CreatedAt descending, item.NotificationId descending
                                select new StudentNotificationDto(item.NotificationId, item.Title, room.Code,
                                    item.Kind, item.DueAt, item.CreatedAt, item.ReadAt))
                 .Take(currentPage * pageSize).ToListAsync(cancellationToken);
-            var filteredManual = unreadOnly ? manual.Where(item => item.ReadAt == null) : manual;
             var announcements = await (from recipient in filteredManual
                                        join message in _dbContext.Announcements.AsNoTracking() on recipient.AnnouncementId equals message.AnnouncementId
                                        orderby message.CreatedAt descending, message.AnnouncementId descending
@@ -101,7 +117,11 @@ public sealed class StudentNotificationRepository : IStudentNotificationReposito
             var combined = items.Concat(announcements).OrderByDescending(item => item.CreatedAt)
                 .ThenByDescending(item => item.NotificationId).ThenByDescending(item => item.AnnouncementId)
                 .Skip((currentPage - 1) * pageSize).Take(pageSize).ToArray();
-            return new NotificationInboxDto(combined, total, unread, filteredCount, unreadOnly, currentPage, pageSize);
+            return new NotificationInboxDto(combined, total, unread, filteredCount, status == "unread", currentPage, pageSize)
+            {
+                Search = search,
+                Status = status
+            };
         });
 
     private IQueryable<StudentNotification> OwnNotifications(int studentId)

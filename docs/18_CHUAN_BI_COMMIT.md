@@ -1,4 +1,24 @@
-# Bàn giao đợt 2–7 trên nhánh Ngọc
+# Đóng gói thay đổi trên nhánh Ngọc
+
+## Cập nhật 2026-12-07 — Prototype mới, bộ lọc và giờ ca
+
+Người dùng yêu cầu commit/push lên **feat/ngoc-attendance**, tạo PR vào **main** và **không merge**. Nhánh đã đối chiếu với origin/main `8db8eae`; PR #2/#3 của đợt cũ đã merge nên không dùng lại các PR đó. Gói hiện tại chỉ chứa thay đổi mới so với main.
+
+Chia commit theo nội dung:
+
+1. `fix:` sửa giờ ca Student: đọc cấu hình `slots`, giữ giờ buổi cũ, hiện giờ riêng trên thẻ và thêm bốn ca hồi quy SQL/HTTP.
+2. `feat:` đồng bộ bảy màn theo prototype mới, tìm/lọc/đặt lại và giữ ngữ cảnh khi POST/Back/phân trang; kiểm tra quyền và dữ liệu sở hữu vẫn ở Service/Repository.
+3. `docs:` cập nhật hướng dẫn kiểm thử, bàn giao và nhật ký; phân biệt kết quả hiện tại với các mốc cũ.
+
+Phần dùng chung cần Hiếu review: `_Layout.cshtml` chỉ bật bố cục mới cho bảy màn Ngọc bằng `PrototypeUi`; interface thông báo thêm overload và fake test của module lớp được bổ sung để giữ tương thích. Repository lịch Student bổ sung đọc ca và giờ điểm danh riêng của người đăng nhập. Không đổi Program, Auth, DbContext, entity hoặc migration.
+
+Kiểm chứng bản cuối: **554/554 test solution Release đạt**, 0 fail/skip/cảnh báo compile. Bản origin/main tách riêng đạt **542/542** trước khi thêm sửa giờ ca. Demo RAM **68/68** thuộc lượt kiểm tra layout dùng chung; Chrome thực tế kiểm tra sáu giờ ca, giờ trên thẻ, tuần trống và 320/375/414/768/1440px, không tràn trang và 0 lỗi JS. Bốn ca hồi quy giờ ca đã thất bại trên bản cũ và đạt sau sửa.
+
+Không đưa `PROJECT_CONTEXT.md`, thay đổi trắng cũ của DashboardController, database/backup, kết quả test, thư mục `.local-review` hoặc profile trình duyệt vào Git. Việc ghép dữ liệu cũ/mới trên LocalDB là thao tác trên máy người dùng, không phải dữ liệu sẽ tự chuyển theo PR.
+
+PR điền đủ Làm gì / Làm như thế nào / Đã test gì / Còn thiếu hoặc cần review kỹ. Hiếu review, Đăng nghiệm thu, người có trách nhiệm thực hiện merge sau; lần bàn giao này chỉ push nhánh và mở PR, không approve/merge hoặc bật auto-merge.
+
+## Mốc bàn giao đợt 2–7 trước đây (đã merge)
 
 Nhánh: `feat/ngoc-attendance-notifications`, tiếp nối `feat/ngoc-test-foundation` (PR#2). Người dùng yêu cầu đưa toàn bộ đợt2–7 lên nhánh riêng và không tự merge. PR mới đặt base là nhánh đợt1 để phần helper đã gửi không xuất hiện lặp trong diff; sau khi nhóm merge đợt1, cần cập nhật base/lịch sử của PR tiếp nối cho phù hợp với main.
 

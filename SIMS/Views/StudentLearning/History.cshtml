@@ -1,17 +1,18 @@
 @model StudentAttendanceViewModel
-@{ ViewData["Title"] = "Lịch sử điểm danh cá nhân"; }
+@{ ViewData["Title"] = "Lịch sử điểm danh cá nhân"; ViewData["PrototypeUi"] = true; ViewData["Breadcrumb"] = "Sinh viên / Học tập"; }
+@section PageActions { <a asp-action="Schedule" class="prototype-button soft"><i data-lucide="calendar-days" aria-hidden="true"></i>Xem thời khóa biểu</a> }
 <link rel="stylesheet" href="~/css/learning.css" asp-append-version="true" />
 <div class="learning-page">
     <div class="learning-heading"><div><p class="learning-breadcrumb">Sinh viên / Học tập</p><h2>Lịch sử điểm danh cá nhân</h2><p>Theo dõi chuyên cần của bạn theo lớp và tuần học.</p></div><a asp-action="Schedule" class="learning-button secondary"><i data-lucide="calendar-days" aria-hidden="true"></i>Xem thời khóa biểu</a></div>
     <div class="learning-stats">
-        <div class="card-v"><span>Tổng số buổi đã điểm danh</span><strong data-history-total>@Model.Rows.Count</strong><small>@(Model.ClassId == null ? "Toàn bộ các lớp" : "Đang lọc theo lớp")</small></div>
-        <div class="card-v"><span>Có mặt đúng giờ</span><strong class="text-present" data-history-present="@Model.Present">@Model.Present <small>(@Model.PresentRate%)</small></strong><small>Tỷ lệ trên các buổi đã điểm danh</small></div>
-        <div class="card-v"><span>Đi muộn</span><strong class="text-late" data-history-late>@Model.Late</strong><small>Buổi học</small></div>
-        <div class="card-v"><span>Vắng mặt</span><strong class="text-absent" data-history-absent>@Model.Absent</strong><small>Buổi học</small></div>
+        <div class="card-v"><span class="prototype-stat-icon"><i data-lucide="calendar-days" aria-hidden="true"></i></span><span>Tổng số buổi học</span><div class="prototype-stat-value"><strong data-history-total>@Model.Rows.Count</strong><span>buổi</span></div><small>@(Model.ClassId == null ? "Toàn bộ các lớp" : "Đang lọc theo lớp")</small></div>
+        <div class="card-v"><span class="prototype-stat-icon"><i data-lucide="check-circle-2" aria-hidden="true"></i></span><span>Có mặt đúng giờ</span><strong class="text-present" data-history-present="@Model.Present">@Model.Present <small>(@Model.PresentRate%)</small></strong><small>Trên các buổi đã điểm danh</small></div>
+        <div class="card-v"><span class="prototype-stat-icon"><i data-lucide="clock" aria-hidden="true"></i></span><span>Đi muộn</span><div class="prototype-stat-value"><strong data-history-late>@Model.Late</strong><span>buổi</span></div></div>
+        <div class="card-v"><span class="prototype-stat-icon"><i data-lucide="x-circle" aria-hidden="true"></i></span><span>Vắng mặt</span><div class="prototype-stat-value"><strong data-history-absent>@Model.Absent</strong><span>buổi</span></div></div>
     </div>
     <form id="student-attendance-filter" asp-action="History" method="get" class="learning-filter card-v">
-        <div><label for="history-class">Lớp học</label><select name="classId" id="history-class"><option value="">Tất cả các lớp</option>@foreach(var item in Model.Classes) { <option value="@item.ClassId" selected="@(Model.ClassId == item.ClassId)">@item.ClassCode — @item.Subject</option> }</select></div>
-        <div><label for="history-search">Tìm kiếm</label><input id="history-search" name="search" value="@Model.Search" maxlength="100" placeholder="Ngày, tên lớp, môn học, ghi chú…" /></div>
+        <div><label for="history-class" class="prototype-sr-only">Lớp học</label><select name="classId" id="history-class"><option value="">Tất cả các lớp (Tổng hợp)</option>@foreach(var item in Model.Classes) { <option value="@item.ClassId" selected="@(Model.ClassId == item.ClassId)">@item.ClassCode — @item.Subject</option> }</select></div>
+        <div><label for="history-search" class="prototype-sr-only">Tìm kiếm</label><input id="history-search" name="search" value="@Model.Search" maxlength="100" placeholder="Tìm theo ngày, tên lớp, ghi chú…" /></div>
         <button class="learning-button" type="submit"><i data-lucide="search" aria-hidden="true"></i>Tìm kiếm</button><a asp-action="History" class="learning-button secondary">Đặt lại</a>
     </form>
     <p class="learning-scroll-hint">Vuốt ngang bảng để xem đủ trạng thái và ghi chú.</p>
@@ -23,7 +24,7 @@
         {
             var item = rows[index];
             <tr data-history-class-id="@item.ClassId">
-                @if(index == 0) { <th scope="rowgroup" rowspan="@rows.Length" class="learning-week"><strong>@group.Key.ToString("dd/MM") – @group.Key.AddDays(6).ToString("dd/MM/yyyy")</strong><span>@group.Count(item => item.Status == "P") có mặt · @group.Count(item => item.Status == "L") muộn · @group.Count(item => item.Status == "A") vắng</span></th> }
+                @if(index == 0) { <th scope="rowgroup" rowspan="@rows.Length" class="learning-week"><strong>@group.Key.ToString("dd/MM") → @group.Key.AddDays(6).ToString("dd/MM")</strong><div class="prototype-week-counts"><span class="learning-status status-P">@group.Count(item => item.Status == "P") có mặt</span>@if(group.Any(item => item.Status == "L")) { <span class="learning-status status-L">@group.Count(item => item.Status == "L") muộn</span> }@if(group.Any(item => item.Status == "A")) { <span class="learning-status status-A">@group.Count(item => item.Status == "A") vắng</span> }</div></th> }
                 <td class="learning-date">@item.Day.ToString("dd/MM/yyyy")</td><td><strong>@item.ClassCode — @item.Subject</strong><small>@item.ScheduleLabel · @(string.IsNullOrWhiteSpace(item.Room) ? "Chưa có phòng" : $"Phòng {item.Room}")</small></td>
                 <td><span class="learning-status status-@item.Status">@item.StatusLabel</span></td><td class="learning-note">@(string.IsNullOrEmpty(item.Note) ? "—" : item.Note)</td>
             </tr>

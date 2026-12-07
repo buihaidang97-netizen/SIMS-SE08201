@@ -19,13 +19,17 @@ public class AttendanceController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(int? classRoomId, int? classSessionId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(int? classRoomId, int? classSessionId, string? search, string? status, bool allClasses, CancellationToken cancellationToken)
     {
         if (!TryGetActor(out var actorUserId)) return Forbid();
-        if (!ModelState.IsValid || (classSessionId != null && classRoomId == null)) return BadRequest();
+        if (!ModelState.IsValid || (classSessionId != null && classRoomId == null)
+            || (search?.Trim().Length ?? 0) > 100 || status is not (null or "" or "open" or "done")) return BadRequest();
 
         var result = await LoadModelAsync(actorUserId, classRoomId, classSessionId, cancellationToken);
         if (!result.Succeeded) return FailureResponse(result);
+        result.Data!.Search = (search ?? "").Trim();
+        result.Data.Status = status ?? "";
+        result.Data.AllClasses = allClasses;
 
         ViewData["AttendanceSaved"] = TempData["AttendanceSaved"] is true;
         return View(result.Data!);
@@ -46,7 +50,8 @@ public class AttendanceController : Controller
         if (result.Succeeded)
         {
             TempData["AttendanceSaved"] = true;
-            return RedirectToAction(nameof(Index), new { classRoomId = form.ClassRoomId, classSessionId = form.ClassSessionId });
+            return RedirectToAction(nameof(Index), new { classRoomId = form.ClassRoomId, classSessionId = form.ClassSessionId,
+                search = form.Search, status = form.Status, allClasses = form.AllClasses });
         }
 
         if (result.Code is AttendanceResultCode.Forbidden or AttendanceResultCode.NotFound)
@@ -122,6 +127,9 @@ public class AttendanceController : Controller
         var loaded = await LoadModelAsync(actorUserId, form.ClassRoomId, form.ClassSessionId, cancellationToken);
         if (!loaded.Succeeded) return FailureResponse(loaded);
         var model = loaded.Data!;
+        model.Search = (form.Search ?? "").Trim();
+        model.Status = form.Status ?? "";
+        model.AllClasses = form.AllClasses;
         var restored = preserveSelections && RestoreSubmittedRows(model, form);
         if (!restored)
         {
