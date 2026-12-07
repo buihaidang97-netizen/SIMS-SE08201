@@ -208,6 +208,63 @@ public sealed partial class TeacherClassIntegrationTests : IClassFixture<HieuWeb
         Assert.False(await db.Attendances.AnyAsync(a => a.ClassSessionId == seed.PastSessionId));
     }
 
+    [Fact]
+    public async Task EditAfterFirstSave_ButtonBecomesChinhSua_EditIsLoggedInSql_AdminSeesIt_TeacherCannot()
+    {
+        var seed = await SeedAsync();
+        var teacher = await HieuAdminClient.LoginAsync(_factory, HieuTeacherClassSeed.TeacherEmail);
+        var returnUrl = $"/TeacherClass/Details/{seed.ClassId}";
+        var sheetUrl = SessionLink(await teacher.GetHtmlAsync(returnUrl), seed.TodaySessionId);
+
+        // Lần đầu: không ghi nhật ký; trang lớp đổi nút thành "Chỉnh sửa".
+        Assert.Equal(HttpStatusCode.Redirect, (await teacher.PostFormAsync(sheetUrl, "/Attendance/Save",
+            SaveForm(seed, seed.TodaySessionId, returnUrl, (seed.StudentAId, "P", ""), (seed.StudentBId, "P", "")))).StatusCode);
+        await using (var db = _factory.CreateDbContext())
+            Assert.False(await db.AttendanceEdits.AnyAsync(e => e.ClassSessionId == seed.TodaySessionId));
+        var details = await teacher.GetHtmlAsync(returnUrl);
+        Assert.Contains(">Chỉnh sửa<", Regex.Match(details, $"<a[^>]*data-open-session=\"{seed.TodaySessionId}\"[^>]*>[^<]*<").Value);
+
+        // Phiếu đã lưu → có hộp xác nhận chỉnh sửa.
+        var sheet = await teacher.GetHtmlAsync(sheetUrl);
+        Assert.Contains("data-has-saved=\"true\"", sheet);
+        Assert.Contains("Buổi này đã được điểm danh trước đó", sheet);
+
+        // Lần sửa: ghi 1 dòng attendance_edits chỉ gồm SV bị đổi.
+        Assert.Equal(HttpStatusCode.Redirect, (await teacher.PostFormAsync(sheetUrl, "/Attendance/Save",
+            SaveForm(seed, seed.TodaySessionId, returnUrl, (seed.StudentAId, "A", "Về sớm"), (seed.StudentBId, "P", "")))).StatusCode);
+        await using (var db = _factory.CreateDbContext())
+        {
+            var edit = await db.AttendanceEdits.AsNoTracking().SingleAsync(e => e.ClassSessionId == seed.TodaySessionId);
+            Assert.Equal((seed.ClassId, seed.TeacherId, 1), (edit.ClassId, edit.EditorId, edit.ChangedCount));
+            Assert.Contains("\"oldStatus\":\"P\"", edit.Details);
+            Assert.Contains("\"newStatus\":\"A\"", edit.Details);
+        }
+
+        var admin = await HieuAdminClient.LoginAsync(_factory);
+        var log = await admin.GetHtmlAsync($"/AttendanceEdits?q={seed.ClassCode}");
+        var row = Regex.Match(log, "<tr class=\"align-top\" data-edit-row.*?</tr>", RegexOptions.Singleline).Value;
+        Assert.Contains(seed.ClassCode, row);
+        Assert.Contains("Tran Thi Teacher", row);
+        Assert.Contains("Nguyễn Văn Điểm", row);
+        Assert.Matches("Có mặt</span> → <span[^>]*>Vắng", row);
+        Assert.Contains("“—” → “Về sớm”", row);
+
+        var denied = await teacher.Http.GetAsync("/AttendanceEdits");
+        Assert.Contains("/Login/Denied", denied.Headers.Location!.OriginalString);
+    }
+
+    [Fact]
+    public async Task ListPage_TitleIsQuanLyLopHoc_AndCenteredTeacherName()
+    {
+        var teacher = await HieuAdminClient.LoginAsync(_factory, HieuTeacherClassSeed.TeacherEmail);
+
+        var html = await teacher.GetHtmlAsync("/TeacherClass");
+
+        Assert.Contains("<title>Quản lý lớp học", html);
+        Assert.Matches(@"<div class=""[^""]*text-center[^""]*"">\s*<h2[^>]*data-teacher-heading>Giảng viên <span[^>]*>Tran Thi Teacher</span>", html);
+        Assert.DoesNotContain("lớp được phân công", html);
+    }
+
     [GeneratedRegex("href=\"([^\"]+)\"")]
     private static partial Regex HrefRegex();
 }
