@@ -1,0 +1,52 @@
+@model StudentMaterialsViewModel
+@{
+    ViewData["Title"] = "Học liệu";
+}
+<partial name="~/Views/Class/_Messages.cshtml" />
+
+<div class="mb-4">
+    <h2 class="text-lg font-bold text-slate-900">Học liệu</h2>
+    <p class="text-sm text-slate-500">Tài liệu của các môn bạn đang học.</p>
+</div>
+
+<form method="get" class="mb-4 flex flex-wrap items-center gap-2">
+    <input name="search" value="@Model.Search" placeholder="Tìm tài liệu..." class="w-56 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" />
+    <select name="subjectId" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+        <option value="">Tất cả môn</option>
+        @foreach (var (id, label) in Model.Subjects) { <option value="@id" selected="@(Model.SubjectId == id)">@label</option> }
+    </select>
+    <button class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100">Lọc</button>
+</form>
+
+@if (Model.Groups.Count == 0)
+{
+    <div class="card-v p-8 text-center text-sm text-slate-400">@(Model.Subjects.Count == 0 ? "Bạn chưa ghi danh lớp nào." : "Không có học liệu phù hợp.")</div>
+}
+<div class="space-y-4">
+    @foreach (var g in Model.Groups)
+    {
+        <div class="card-v p-5">
+            <div class="mb-3 flex items-center justify-between">
+                <div><span class="font-mono font-bold text-emerald-700">@g.SubjectCode</span> <span class="font-semibold text-slate-900">@g.SubjectName</span></div>
+                <span class="text-xs text-slate-500">Lớp @g.ClassCodes · @g.Items.Count tài liệu</span>
+            </div>
+            @if (g.Items.Count == 0)
+            {
+                <p class="text-sm text-slate-400">Giảng viên chưa đăng học liệu cho môn này.</p>
+            }
+            <div class="grid gap-2 md:grid-cols-2">
+                @foreach (var m in g.Items)
+                {
+                    <a asp-action="Download" asp-route-id="@m.MaterialId" class="flex items-center gap-3 rounded-xl border border-slate-200 p-3 hover:border-emerald-300 hover:bg-emerald-50/40">
+                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[10px] font-bold text-emerald-700">@m.FileType</div>
+                        <div class="min-w-0 flex-1">
+                            <div class="truncate text-sm font-medium text-slate-900">@m.Title</div>
+                            <div class="truncate text-xs text-slate-500">@m.UploaderName · @m.FileName</div>
+                        </div>
+                        <i data-lucide="download" class="h-4 w-4 shrink-0 text-emerald-600"></i>
+                    </a>
+                }
+            </div>
+        </div>
+    }
+</div>

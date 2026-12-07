@@ -1,0 +1,122 @@
+@using System.Text.Json
+@model ReportPageViewModel
+@{
+    ViewData["Title"] = Model.IsAdmin ? "Thống kê & báo cáo" : "Thống kê lớp";
+    var f = Model.Filter;
+    const string select = "rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm";
+    Dictionary<string, string?> Route(string? tab = null, string? format = null) => new()
+    {
+        ["tab"] = tab ?? f.Tab,
+        ["from"] = f.From?.ToString("yyyy-MM-dd"),
+        ["to"] = f.To?.ToString("yyyy-MM-dd"),
+        ["majorId"] = f.MajorId?.ToString(),
+        ["subjectId"] = f.SubjectId?.ToString(),
+        ["classId"] = f.ClassId?.ToString(),
+        ["teacherId"] = f.TeacherId?.ToString(),
+        ["format"] = format
+    };
+    var csvRoute = Route(format: "csv");
+    var pdfRoute = Route(format: "pdf");
+    var usesClassFilters = f.Tab is ReportTabs.Grades or ReportTabs.Attendance;
+}
+<div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <div>
+        <h2 class="text-lg font-bold text-slate-900">@ViewData["Title"]</h2>
+        <p class="text-sm text-slate-500">@(Model.IsAdmin ? "Số liệu toàn trường" : "Số liệu các lớp bạn phụ trách") · @Model.Table.Subtitle</p>
+    </div>
+    <div class="flex gap-2">
+        <a asp-action="Export" asp-all-route-data="csvRoute" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất CSV</a>
+        <a asp-action="Export" asp-all-route-data="pdfRoute" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600"><i data-lucide="file-down" class="w-4 h-4"></i> Xuất PDF</a>
+    </div>
+</div>
+
+<div class="mb-4 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 w-fit">
+    @foreach (var tab in Model.Tabs)
+    {
+        <a asp-action="Index" asp-all-route-data="Route(tab)" class="rounded-lg px-4 py-1.5 text-sm font-medium @(f.Tab == tab ? "bg-emerald-500 text-white" : "text-slate-600 hover:bg-slate-100")">@ReportTabs.Label(tab)</a>
+    }
+</div>
+
+<form method="get" class="card-v mb-4 flex flex-wrap items-end gap-3 p-4">
+    <input type="hidden" name="tab" value="@f.Tab" />
+    @if (f.Tab != ReportTabs.Courses)
+    {
+        <label class="text-xs font-semibold text-slate-600">Từ ngày<input type="date" name="from" value="@f.From?.ToString("yyyy-MM-dd")" class="@select mt-1 block" /></label>
+        <label class="text-xs font-semibold text-slate-600">Đến ngày<input type="date" name="to" value="@f.To?.ToString("yyyy-MM-dd")" class="@select mt-1 block" /></label>
+    }
+    <label class="text-xs font-semibold text-slate-600">Ngành
+        <select name="majorId" class="@select mt-1 block"><option value="">Tất cả</option>
+            @foreach (var o in Model.Options.Majors) { <option value="@o.Id" selected="@(f.MajorId == o.Id)">@o.Label</option> }
+        </select>
+    </label>
+    @if (usesClassFilters)
+    {
+        <label class="text-xs font-semibold text-slate-600">Môn
+            <select name="subjectId" class="@select mt-1 block max-w-56"><option value="">Tất cả</option>
+                @foreach (var o in Model.Options.Subjects) { <option value="@o.Id" selected="@(f.SubjectId == o.Id)">@o.Label</option> }
+            </select>
+        </label>
+        <label class="text-xs font-semibold text-slate-600">Lớp
+            <select name="classId" class="@select mt-1 block"><option value="">Tất cả</option>
+                @foreach (var o in Model.Options.Classes) { <option value="@o.Id" selected="@(f.ClassId == o.Id)">@o.Label</option> }
+            </select>
+        </label>
+        @if (Model.IsAdmin)
+        {
+            <label class="text-xs font-semibold text-slate-600">Giảng viên
+                <select name="teacherId" class="@select mt-1 block"><option value="">Tất cả</option>
+                    @foreach (var o in Model.Options.Teachers) { <option value="@o.Id" selected="@(f.TeacherId == o.Id)">@o.Label</option> }
+                </select>
+            </label>
+        }
+    }
+    <button class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100">Áp dụng</button>
+    <a asp-action="Index" asp-route-tab="@f.Tab" class="py-2 text-sm text-slate-500 hover:underline">Xóa lọc</a>
+</form>
+
+<div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    @foreach (var s in Model.Stats)
+    {
+        <div class="card-v flex items-center gap-3 p-4">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><i data-lucide="@s.Icon" class="w-5 h-5"></i></div>
+            <div><div class="text-xs text-slate-500">@s.Label</div><div class="text-xl font-bold text-slate-900">@s.Value</div>@if (s.Note != null) { <div class="text-[11px] text-slate-400">@s.Note</div> }</div>
+        </div>
+    }
+</div>
+
+<div class="mb-4 grid gap-4 @(Model.Charts.Count > 1 ? "lg:grid-cols-2" : "")">
+    @for (var i = 0; i < Model.Charts.Count; i++)
+    {
+        <div class="card-v p-5">
+            <h3 class="mb-3 text-sm font-semibold text-slate-900">@Model.Charts[i].Title</h3>
+            <div class="relative h-64"><canvas data-report-chart="@i"></canvas></div>
+            @if (Model.Charts[i].Values.Count == 0) { <p class="mt-2 text-center text-xs text-slate-400">Chưa có dữ liệu.</p> }
+        </div>
+    }
+</div>
+
+<div class="card-v overflow-auto">
+    <div class="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">@Model.Table.Title <span class="font-normal text-slate-400">(@Model.Table.Rows.Count dòng@(Model.Table.Rows.Count > 500 ? ", hiển thị 500 dòng đầu — xuất file để xem đủ" : ""))</span></div>
+    <table class="w-full text-sm">
+        <thead><tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400">
+            @foreach (var c in Model.Table.Columns) { <th class="whitespace-nowrap px-4 py-2.5">@c</th> }
+        </tr></thead>
+        <tbody class="divide-y divide-slate-50">
+            @if (Model.Table.Rows.Count == 0)
+            {
+                <tr><td colspan="@Model.Table.Columns.Count" class="px-4 py-8 text-center text-sm text-slate-400">Không có dữ liệu phù hợp bộ lọc.</td></tr>
+            }
+            @foreach (var row in Model.Table.Rows.Take(500))
+            {
+                <tr class="hover:bg-slate-50/60">@foreach (var cell in row) { <td class="px-4 py-2 text-slate-700">@cell</td> }</tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<script type="application/json" id="report-charts">@Html.Raw(JsonSerializer.Serialize(Model.Charts, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="~/js/report-charts.js" asp-append-version="true"></script>
+}

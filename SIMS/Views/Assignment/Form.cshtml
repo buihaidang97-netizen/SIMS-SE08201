@@ -1,0 +1,121 @@
+@model AssignmentFormViewModel
+@{
+    ViewData["Title"] = Model.IsEdit ? "Sửa bài tập" : "Tạo bài tập";
+    const string input = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none";
+    const string label = "mb-1 block text-xs font-semibold text-slate-600";
+    var lockQuestions = Model.HasSubmissions;
+}
+<form asp-action="@(Model.IsEdit ? "Edit" : "Create")" asp-route-id="@Model.AssignmentId" method="post" enctype="multipart/form-data" id="assignment-form">
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <a asp-action="Index" class="mb-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-emerald-700"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Danh sách bài tập</a>
+        <h2 class="text-lg font-bold text-slate-900">@ViewData["Title"]</h2>
+    </div>
+    <div class="flex gap-2">
+        <a asp-action="@(Model.IsEdit ? "Details" : "Index")" asp-route-id="@Model.AssignmentId" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Hủy</a>
+        <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600"><i data-lucide="save" class="w-4 h-4"></i> @(Model.IsEdit ? "Lưu thay đổi" : "Giao bài")</button>
+    </div>
+</div>
+
+<div asp-validation-summary="All" class="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 [&.validation-summary-valid]:hidden [&_ul]:list-disc [&_ul]:pl-4"></div>
+@if (lockQuestions)
+{
+    <div class="mb-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+        <i data-lucide="lock" class="w-4 h-4"></i> Đã có sinh viên nộp bài: không đổi được lớp, loại bài và câu hỏi.
+    </div>
+}
+
+<div class="card-v mb-4 grid gap-4 p-5 md:grid-cols-2">
+    <div class="md:col-span-2">
+        <label asp-for="Title" class="@label">Tiêu đề</label>
+        <input asp-for="Title" class="@input" placeholder="VD: Bài tập tuần 3 — Lập trình hướng đối tượng" />
+    </div>
+    <div>
+        <label asp-for="ClassId" class="@label">Lớp áp dụng</label>
+        @if (lockQuestions)
+        {
+            <input type="hidden" asp-for="ClassId" />
+        }
+        <select asp-for="ClassId" class="@input" disabled="@lockQuestions">
+            <option value="0">-- Chọn lớp --</option>
+            @foreach (var c in Model.Classes)
+            {
+                <option value="@c.ClassId">@c.Label</option>
+            }
+        </select>
+    </div>
+    <div>
+        <span class="@label">Loại bài</span>
+        @if (lockQuestions)
+        {
+            <input type="hidden" asp-for="Type" />
+        }
+        <div class="flex gap-2">
+            @foreach (var t in AssignmentTypes.All)
+            {
+                <label class="flex flex-1 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm has-[:checked]:border-emerald-400 has-[:checked]:bg-emerald-50">
+                    <input type="radio" name="Type" value="@t" checked="@(Model.Type == t)" disabled="@lockQuestions" data-type-radio class="accent-emerald-500" /> @AssignmentTypes.Label(t)
+                </label>
+            }
+        </div>
+    </div>
+    <div>
+        <label asp-for="Deadline" class="@label">Hạn nộp</label>
+        <input asp-for="Deadline" type="datetime-local" class="@input" value="@Model.Deadline?.ToString("yyyy-MM-ddTHH:mm")" />
+    </div>
+    <div>
+        <label asp-for="MaxScore" class="@label">Thang điểm</label>
+        <input asp-for="MaxScore" type="number" step="0.25" min="1" max="1000" class="@input" value="@Model.MaxScore.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+    </div>
+    <div class="md:col-span-2">
+        <label asp-for="Description" class="@label">Mô tả / yêu cầu</label>
+        <textarea asp-for="Description" rows="4" class="@input"></textarea>
+    </div>
+    <div class="md:col-span-2" data-essay-only>
+        <label asp-for="Attachment" class="@label">File đề bài (PDF, DOC, DOCX, ZIP ≤ 10MB, không bắt buộc)</label>
+        <input asp-for="Attachment" type="file" accept=".pdf,.doc,.docx,.zip" class="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1.5 file:text-emerald-700" />
+        @if (Model.CurrentAttachmentName != null)
+        {
+            <label class="mt-2 flex items-center gap-2 text-xs text-slate-600">
+                <input asp-for="RemoveAttachment" class="accent-rose-500" /> Gỡ file hiện tại: <b>@Model.CurrentAttachmentName</b>
+            </label>
+        }
+    </div>
+    <label class="flex items-center gap-2 text-sm text-slate-600 md:col-span-2" data-quiz-only>
+        <input asp-for="ShowAnswers" class="accent-emerald-500" /> Cho sinh viên xem đáp án và giải thích sau khi nộp
+    </label>
+</div>
+
+<div class="card-v p-5" data-quiz-only>
+    <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-slate-900">Ngân hàng câu hỏi</h3>
+        @if (!lockQuestions)
+        {
+            <div class="flex gap-2">
+                @foreach (var qt in QuestionTypes.All)
+                {
+                    <button type="button" data-add-question="@qt" class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50"><i data-lucide="plus" class="w-3.5 h-3.5"></i> @QuestionTypes.Label(qt)</button>
+                }
+            </div>
+        }
+    </div>
+    <div id="question-list" class="space-y-3" data-locked="@(lockQuestions ? "true" : "false")">
+        @for (var i = 0; i < Model.Questions.Count; i++)
+        {
+            <partial name="_QuestionEditor" model="(i, Model.Questions[i], lockQuestions)" />
+        }
+    </div>
+    <p id="question-empty" class="text-sm text-slate-400 @(Model.Questions.Count > 0 ? "hidden" : "")">Chưa có câu hỏi. Bấm nút phía trên để thêm.</p>
+</div>
+</form>
+
+@if (!lockQuestions)
+{
+    <template id="question-template">
+        <partial name="_QuestionEditor" model="(-1, new QuestionFormViewModel(), false)" />
+    </template>
+}
+
+@section Scripts {
+    <script src="~/js/assignment-form.js" asp-append-version="true"></script>
+}

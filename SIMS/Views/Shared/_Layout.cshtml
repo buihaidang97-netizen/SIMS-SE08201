@@ -16,6 +16,9 @@
         var on = string.Equals(controller, ctrl, StringComparison.OrdinalIgnoreCase)
                  && (act == null || string.Equals(action, act, StringComparison.OrdinalIgnoreCase));
         if (ctrl == "Modules" && act == "Attendance" && controller is "AttendancePreview" or "Attendance") on = true;
+        // Trang chấm bài thuộc mục Bài tập; bảng điểm sinh viên là mục riêng dù cùng SubmissionController.
+        if (ctrl == "Assignment" && controller == "Grading") on = true;
+        if (ctrl == "Submission" && act == null && string.Equals(action, "Grades", StringComparison.OrdinalIgnoreCase)) on = false;
         return "nav-link" + (on ? " is-active" : "");
     }
 }
@@ -159,8 +162,8 @@
 
                 <p class="nav-group">Đào tạo</p>
                 <a class="@NavClass("Modules", "Enrollments")" asp-controller="Modules" asp-action="Enrollments"><i data-lucide="clipboard-list"></i><span>Ghi danh</span></a>
-                <a class="@NavClass("Modules", "Assignments")" asp-controller="Modules" asp-action="Assignments"><i data-lucide="file-pen-line"></i><span>Bài tập &amp; chấm điểm</span></a>
-                <a class="@NavClass("Modules", "Reports")" asp-controller="Modules" asp-action="Reports"><i data-lucide="bar-chart-3"></i><span>Thống kê &amp; báo cáo</span></a>
+                <a class="@NavClass("Assignment")" asp-controller="Assignment" asp-action="Index"><i data-lucide="file-pen-line"></i><span>Bài tập &amp; chấm điểm</span></a>
+                <a class="@NavClass("Report")" asp-controller="Report" asp-action="Index"><i data-lucide="bar-chart-3"></i><span>Thống kê &amp; báo cáo</span></a>
                 <a class="@NavClass("AdminAnnouncements")" asp-controller="AdminAnnouncements" asp-action="Index"><i data-lucide="bell"></i><span>Thông báo hệ thống</span></a>
             }
             else if (role == Roles.Teacher)
@@ -169,12 +172,12 @@
                 <a class="@NavClass("Dashboard")" asp-controller="Dashboard" asp-action="Index"><i data-lucide="layout-grid"></i><span>Tổng quan</span></a>
                 <a class="@NavClass("Modules", "Classes")" asp-controller="Modules" asp-action="Classes"><i data-lucide="graduation-cap"></i><span>Lớp phụ trách</span></a>
                 <a class="@NavClass("Modules", "Attendance")" asp-controller="Modules" asp-action="Attendance"><i data-lucide="check-circle-2"></i><span>Điểm danh</span></a>
-                <a class="@NavClass("Modules", "Materials")" asp-controller="Modules" asp-action="Materials"><i data-lucide="book-open"></i><span>Học liệu</span></a>
-                <a class="@NavClass("Modules", "Assignments")" asp-controller="Modules" asp-action="Assignments"><i data-lucide="file-pen-line"></i><span>Bài tập &amp; chấm bài</span></a>
+                <a class="@NavClass("Material")" asp-controller="Material" asp-action="Index"><i data-lucide="book-open"></i><span>Học liệu</span></a>
+                <a class="@NavClass("Assignment")" asp-controller="Assignment" asp-action="Index"><i data-lucide="file-pen-line"></i><span>Bài tập &amp; chấm bài</span></a>
 
                 <p class="nav-group">Theo dõi</p>
                 <a class="@NavClass("TeacherAnnouncements")" asp-controller="TeacherAnnouncements" asp-action="Index"><i data-lucide="bell"></i><span>Thông báo lớp</span></a>
-                <a class="@NavClass("Modules", "Reports")" asp-controller="Modules" asp-action="Reports"><i data-lucide="bar-chart-3"></i><span>Thống kê lớp</span></a>
+                <a class="@NavClass("Report")" asp-controller="Report" asp-action="Index"><i data-lucide="bar-chart-3"></i><span>Thống kê lớp</span></a>
             }
             else
             {
@@ -182,9 +185,9 @@
                 <a class="@NavClass("Dashboard")" asp-controller="Dashboard" asp-action="Index"><i data-lucide="layout-grid"></i><span>Tổng quan</span></a>
                 <a class="@NavClass("StudentLearning", "Schedule")" asp-controller="StudentLearning" asp-action="Schedule"><i data-lucide="calendar-days"></i><span>Thời khóa biểu</span></a>
                 <a class="@NavClass("StudentLearning", "History")" asp-controller="StudentLearning" asp-action="History"><i data-lucide="check-circle-2"></i><span>Điểm danh</span></a>
-                <a class="@NavClass("Modules", "Materials")" asp-controller="Modules" asp-action="Materials"><i data-lucide="book-open"></i><span>Học liệu</span></a>
-                <a class="@NavClass("Modules", "Assignments")" asp-controller="Modules" asp-action="Assignments"><i data-lucide="file-pen-line"></i><span>Bài tập &amp; Quiz</span></a>
-                <a class="@NavClass("Modules", "Grades")" asp-controller="Modules" asp-action="Grades"><i data-lucide="award"></i><span>Bảng điểm</span></a>
+                <a class="@NavClass("Material")" asp-controller="Material" asp-action="Index"><i data-lucide="book-open"></i><span>Học liệu</span></a>
+                <a class="@NavClass("Submission")" asp-controller="Submission" asp-action="Index"><i data-lucide="file-pen-line"></i><span>Bài tập &amp; Quiz</span></a>
+                <a class="@NavClass("Submission", "Grades")" asp-controller="Submission" asp-action="Grades"><i data-lucide="award"></i><span>Bảng điểm</span></a>
                 <p class="nav-group">Thông tin</p>
                 <a class="@NavClass("Notifications")" asp-controller="Notifications" asp-action="Index"><i data-lucide="bell"></i><span>Thông báo</span></a>
             }

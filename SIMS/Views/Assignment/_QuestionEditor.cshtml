@@ -1,0 +1,44 @@
+@model (int Index, QuestionFormViewModel Question, bool Locked)
+@{
+    // Index = -1 là khuôn mẫu cho JS: "__i__" được thay bằng chỉ số thật khi thêm câu.
+    var i = Model.Index < 0 ? "__i__" : Model.Index.ToString();
+    var q = Model.Question;
+    var name = $"Questions[{i}]";
+    const string input = "w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-emerald-400 focus:outline-none";
+}
+<div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4" data-question>
+    <div class="mb-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-sm font-semibold text-slate-700">
+            Câu <span data-question-number>@(Model.Index + 1)</span>
+            <select name="@(name).QuestionType" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs" data-question-type disabled="@Model.Locked">
+                @foreach (var t in QuestionTypes.All)
+                {
+                    <option value="@t" selected="@(q.QuestionType == t)">@QuestionTypes.Label(t)</option>
+                }
+            </select>
+        </div>
+        @if (!Model.Locked)
+        {
+            <button type="button" data-remove-question class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa</button>
+        }
+    </div>
+    <fieldset disabled="@Model.Locked" class="space-y-2">
+        <textarea name="@(name).Content" rows="2" class="@input font-mono" placeholder="Nội dung câu hỏi (với câu đọc code có thể dán đoạn code)">@q.Content</textarea>
+        <div class="grid gap-2 sm:grid-cols-2" data-choice-only>
+            @foreach (var key in QuestionTypes.OptionKeys)
+            {
+                var value = key switch { "A" => q.OptionA, "B" => q.OptionB, "C" => q.OptionC, _ => q.OptionD };
+                <label class="flex items-center gap-2">
+                    <input type="radio" name="@(name).CorrectAnswer" value="@key" checked="@(q.CorrectAnswer == key)" class="accent-emerald-500" title="Đáp án đúng" />
+                    <span class="w-4 text-xs font-bold text-slate-500">@key</span>
+                    <input name="@(name).Option@(key)" value="@value" class="@input" placeholder="Phương án @key" />
+                </label>
+            }
+        </div>
+        <p class="text-[11px] text-slate-400" data-choice-only>Chọn nút tròn ở phương án đúng.</p>
+        <div data-blank-only>
+            <input name="@(name).CorrectText" value="@q.CorrectText" class="@input" placeholder="Đáp án đúng; nhiều đáp án chấp nhận cách nhau bởi dấu |" />
+        </div>
+        <input name="@(name).Explanation" value="@q.Explanation" class="@input" placeholder="Giải thích (hiện khi cho xem đáp án)" />
+    </fieldset>
+</div>

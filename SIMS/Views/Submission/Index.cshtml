@@ -1,0 +1,56 @@
+@model StudentAssignmentsViewModel
+@{
+    ViewData["Title"] = "Bài tập & Quiz";
+}
+<partial name="~/Views/Class/_Messages.cshtml" />
+
+<div class="mb-4">
+    <h2 class="text-lg font-bold text-slate-900">Bài tập &amp; Quiz</h2>
+    <p class="text-sm text-slate-500">@Model.Items.Count(i => !i.HasSubmitted && i.IsOpen && i.Row.IsEnrolled) bài cần làm · @Model.Items.Count bài tổng cộng</p>
+</div>
+
+<form method="get" class="mb-4 flex flex-wrap items-center gap-2">
+    <div class="relative">
+        <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+        <input name="Search" value="@Model.Filter.Search" placeholder="Tìm tên bài hoặc môn..." class="w-64 rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm" />
+    </div>
+    <select name="ClassId" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+        <option value="">Tất cả lớp</option>
+        @foreach (var (id, code) in Model.Classes)
+        {
+            <option value="@id" selected="@(Model.Filter.ClassId == id)">@code</option>
+        }
+    </select>
+    <select name="Type" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+        <option value="">Tất cả loại</option>
+        @foreach (var t in AssignmentTypes.All)
+        {
+            <option value="@t" selected="@(Model.Filter.Type == t)">@AssignmentTypes.Label(t)</option>
+        }
+    </select>
+    <button class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100">Lọc</button>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="card-v p-8 text-center text-sm text-slate-400">Chưa có bài tập nào.</div>
+}
+<div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+    @foreach (var item in Model.Items)
+    {
+        var r = item.Row;
+        <a asp-action="Details" asp-route-id="@r.AssignmentId" class="card-v block p-4 transition hover:border-emerald-300 hover:shadow-md">
+            <div class="mb-2 flex items-start justify-between gap-2">
+                <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium @(AssignmentTypes.IsQuiz(r.Type) ? "bg-sky-50 text-sky-700" : "bg-violet-50 text-violet-700")">
+                    <i data-lucide="@(AssignmentTypes.IsQuiz(r.Type) ? "list-checks" : "file-text")" class="w-3 h-3"></i> @AssignmentTypes.Label(r.Type)
+                </span>
+                <partial name="_StatusBadge" model="item" />
+            </div>
+            <div class="font-semibold text-slate-900">@r.Title</div>
+            <div class="mt-1 text-xs text-slate-500"><span class="font-mono font-semibold text-emerald-700">@r.ClassCode</span> · @r.SubjectName</div>
+            <div class="mt-3 flex items-center gap-1 text-xs @(item.IsOpen ? "text-slate-600" : "text-slate-400")">
+                <i data-lucide="clock" class="w-3.5 h-3.5"></i> Hạn @r.Deadline.ToString("dd/MM/yyyy HH:mm")
+            </div>
+        </a>
+    }
+</div>

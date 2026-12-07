@@ -24,7 +24,8 @@ internal sealed class NotificationsHttpTestHost : IAsyncDisposable
         Timeout = TimeSpan.FromSeconds(20)
     };
 
-    public static async Task<NotificationsHttpTestHost> StartAsync(AttendanceSqlServerFixture fixture, TimeProvider? clock = null)
+    public static async Task<NotificationsHttpTestHost> StartAsync(AttendanceSqlServerFixture fixture, TimeProvider? clock = null,
+        Action<IServiceCollection>? configure = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -55,6 +56,7 @@ internal sealed class NotificationsHttpTestHost : IAsyncDisposable
         builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
         builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
         builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+        configure?.Invoke(builder.Services);
         var app = builder.Build();
         app.UseStaticFiles();
         app.UseRouting();

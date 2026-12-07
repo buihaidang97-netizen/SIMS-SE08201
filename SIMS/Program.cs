@@ -5,7 +5,9 @@ using SIMS.Interfaces;
 using SIMS.Models;
 using SIMS.Repositories;
 using SIMS.Services;
+using SIMS.Patterns.Factory;
 using SIMS.Patterns.Observer;
+using SIMS.Patterns.Strategy;
 using SIMS.SimsDB;
 using SIMS.SimsDB.Seed;
 
@@ -68,6 +70,22 @@ builder.Services.AddScoped<ISubjectService, SubjectService>();
 // HIẾU – Lớp học
 builder.Services.AddScoped<IClassRepository, ClassRepository>();
 builder.Services.AddScoped<IClassService, ClassService>();
+// THẮNG – Bài tập / Chấm điểm / Báo cáo / Học liệu
+builder.Services.AddSingleton<AssignmentClock>();
+builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
+builder.Services.AddSingleton<IAssignmentGrader, EssayGrader>();
+builder.Services.AddSingleton<IAssignmentGrader, QuizGrader>();
+builder.Services.AddSingleton<IReportExporterFactory, ReportExporterFactory>();
+builder.Services.AddSingleton<IAnnotatedPdfBuilder, AnnotatedPdfBuilder>();
+builder.Services.AddScoped<IAssignmentRepository, AssignmentRepository>();
+builder.Services.AddScoped<ISubmissionRepository, SubmissionRepository>();
+builder.Services.AddScoped<IMaterialRepository, MaterialRepository>();
+builder.Services.AddScoped<IReportRepository, ReportRepository>();
+builder.Services.AddScoped<IGradingService, GradingService>();
+builder.Services.AddScoped<IAssignmentService, AssignmentService>();
+builder.Services.AddScoped<ISubmissionService, SubmissionService>();
+builder.Services.AddScoped<IMaterialService, MaterialService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddHostedService<DeadlineReminderWorker>();
 builder.Services.AddOptions<DeadlineReminderOptions>()
     .Bind(builder.Configuration.GetSection("Notifications:DeadlineReminders"))

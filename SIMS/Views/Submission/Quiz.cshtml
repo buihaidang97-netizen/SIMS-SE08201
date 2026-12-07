@@ -1,0 +1,69 @@
+@model QuizTakeViewModel
+@{
+    var a = Model.Assignment;
+    ViewData["Title"] = "Làm bài — " + a.Title;
+}
+<form asp-action="SubmitQuiz" method="post" id="quiz-form" data-confirm="Nộp bài? Bạn chỉ được nộp một lần.">
+<input type="hidden" name="AssignmentId" value="@a.AssignmentId" />
+<div class="sticky top-0 z-20 -mx-1 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
+    <div>
+        <h2 class="font-bold text-slate-900">@a.Title</h2>
+        <p class="text-xs text-slate-500">Hạn @a.Deadline.ToString("dd/MM/yyyy HH:mm") · Thang @a.MaxScore.ToString("0.##")</p>
+    </div>
+    <div class="flex items-center gap-3">
+        <span class="text-sm text-slate-600">Đã trả lời <b id="answered-count">0</b>/@Model.Questions.Count</span>
+        <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-600"><i data-lucide="send" class="w-4 h-4"></i> NỘP BÀI &amp; XEM ĐIỂM NGAY</button>
+    </div>
+</div>
+
+<div class="space-y-3">
+    @foreach (var q in Model.Questions)
+    {
+        <div class="card-v p-5" data-quiz-question>
+            <div class="mb-3 text-sm font-semibold text-slate-900">Câu @q.Number. <span class="whitespace-pre-wrap font-normal @(q.QuestionType == QuestionTypes.CodeReading ? "font-mono" : "")">@q.Content</span></div>
+            @if (q.IsFillBlank)
+            {
+                <input name="Answers[@q.QuestionId]" maxlength="500" autocomplete="off" placeholder="Nhập câu trả lời..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none" />
+            }
+            else
+            {
+                <div class="grid gap-2 sm:grid-cols-2">
+                    @foreach (var (key, text) in q.Options)
+                    {
+                        <label class="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 has-[:checked]:border-emerald-400 has-[:checked]:bg-emerald-50">
+                            <input type="radio" name="Answers[@q.QuestionId]" value="@key" class="mt-0.5 accent-emerald-500" />
+                            <span class="font-bold text-slate-500">@key.</span><span class="whitespace-pre-wrap">@text</span>
+                        </label>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+</form>
+
+@section Scripts {
+<script>
+    (function () {
+        const form = document.getElementById('quiz-form');
+        const counter = document.getElementById('answered-count');
+        const questions = form.querySelectorAll('[data-quiz-question]');
+        function update() {
+            let answered = 0;
+            questions.forEach(q => {
+                const text = q.querySelector('input:not([type=radio])');
+                if (q.querySelector('input[type=radio]:checked') || (text && text.value.trim() !== '')) answered++;
+            });
+            counter.textContent = answered;
+            return answered;
+        }
+        form.addEventListener('input', update);
+        form.addEventListener('change', update);
+        form.addEventListener('submit', event => {
+            const missing = questions.length - update();
+            const message = missing > 0 ? `Còn ${missing} câu chưa trả lời. ` + form.dataset.confirm : form.dataset.confirm;
+            if (!confirm(message)) event.preventDefault();
+        });
+    })();
+</script>
+}
