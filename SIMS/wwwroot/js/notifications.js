@@ -9,5 +9,6 @@
     });
     window.addEventListener('pageshow', function (event) {
         if (event.persisted) window.location.reload();
+        else document.querySelector('.notification-search-form')?.reset();
     });
 }());

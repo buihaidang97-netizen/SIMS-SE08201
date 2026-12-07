@@ -9,18 +9,29 @@ public sealed class AnnouncementService(IAnnouncementRepository repository, Time
 {
     /// <summary>Đọc lại vai trò hiện tại, chỉ cho giảng viên chọn lớp phụ trách; mỗi người xem thông báo đã gửi của mình.</summary>
     public Task<NotificationResult<AnnouncementsViewModel>> GetAsync(int actor, bool admin, int page = 1, CancellationToken cancellationToken = default)
+        => GetAsync(actor, admin, page, null, null, cancellationToken);
+
+    /// <summary>Tìm thông báo do chính người dùng gửi, kết hợp phạm vi và phân trang sau khi lọc.</summary>
+    public Task<NotificationResult<AnnouncementsViewModel>> GetAsync(int actor, bool admin, int page, string? search, string? audience, CancellationToken cancellationToken = default)
         => ExecuteAsync<AnnouncementsViewModel>(async () =>
         {
             var user = await repository.GetActorAsync(actor, cancellationToken);
             if (user?.Role != (admin ? Roles.Admin : Roles.Teacher)) return new(NotificationResultCode.Forbidden);
             if (page < 1 || page > 100000) return new(NotificationResultCode.NotFound);
-            var sent = await repository.GetSentAsync(actor, page, cancellationToken);
+            search = (search ?? "").Trim();
+            audience ??= "";
+            if (search.Length > 100 || audience is not ("" or "School" or "Major" or "Class") || (!admin && audience is not ("" or "Class")))
+                return new(NotificationResultCode.NotFound);
+            var sent = await repository.GetSentAsync(actor, page, search, audience, cancellationToken);
             return new(NotificationResultCode.Success, new AnnouncementsViewModel
             {
                 IsAdmin = admin,
-                Page = page,
-                HasNext = sent.Count > 20,
-                Sent = sent.Take(20).ToArray(),
+                Page = sent.Page,
+                HasNext = sent.Page * 20 < sent.TotalCount,
+                Sent = sent.Items,
+                TotalCount = sent.TotalCount,
+                Search = search,
+                Audience = audience,
                 Form = new() { Audience = admin ? "School" : "Class" },
                 Classes = await repository.GetClassesAsync(admin ? null : actor, cancellationToken),
                 Majors = admin ? await repository.GetMajorsAsync(cancellationToken) : []

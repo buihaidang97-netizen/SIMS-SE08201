@@ -273,7 +273,11 @@ public class AttendanceControllerHttpTests
         Assert.Contains("1 Vắng", html);
         Assert.Contains("Đã có điểm danh", html);
         Assert.Contains("Bắt đầu điểm danh", html);
-        Assert.DoesNotContain("LIVE", html);
+        // LIVE belongs to the real clock; historical session cards must not claim to be live.
+        Assert.Contains("data-vietnam-clock", html);
+        var sessionCards = Regex.Matches(html, "<article[^>]*data-session-id=.*?</article>", RegexOptions.Singleline);
+        Assert.Equal(2, sessionCards.Count);
+        Assert.All(sessionCards.Cast<Match>(), card => Assert.DoesNotContain("LIVE", card.Value));
         Assert.Equal(0, host.Repository.RosterReads);
         Assert.DoesNotContain("attendance-form", html);
 

@@ -1,0 +1,186 @@
+.prototype-ui { --notification-accent:#087f56; --notification-muted:#425149; --notification-line:#e4ebe7; font-size:13px; }
+.prototype-ui [hidden] { display:none!important; }
+.prototype-topbar-wrap { position:sticky; top:0; z-index:20; padding:14px 24px 0; }
+.prototype-topbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; min-height:56px; padding:10px 18px; border:1px solid #e4ebe7; border-radius:16px; box-shadow:0 4px 16px -10px rgba(15,42,30,.14); }
+.prototype-crumb { color:#72857b; font-size:11px; line-height:1.4; margin:0; }
+.prototype-title { font-size:17px; font-weight:700; letter-spacing:-.01em; line-height:1.4; margin:0; }
+.prototype-header-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.prototype-date { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border:1px solid #dde6e1; border-radius:999px; background:#eef2f0; color:#425149; font-size:11px; font-weight:600; }
+.prototype-header-actions svg { width:14px; height:14px; }
+.prototype-main { flex:1; min-width:0; width:100%; max-width:1440px; padding:18px 24px 32px; margin:auto; }
+.prototype-ui .card-v { border-radius:18px; }
+.prototype-ui :is(.attendance-page,.learning-page,.notifications-page) { font-size:13px; }
+.prototype-ui :is(.attendance-heading,.learning-heading,.notifications-heading) { display:none; }
+.prototype-ui :is(.attendance-button,.learning-button,.notification-button,.prototype-button) { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:7px 12px; border-radius:10px; font-size:12px; line-height:1.4; font-weight:600; }
+.prototype-button { text-decoration:none; background:#fff; border:1px solid #e4ebe7; color:#425149; }
+.prototype-button.soft { background:#e7f6ef; border-color:#a7f3d0; color:#065f46; }
+.prototype-button:hover { background:#d1fae5; }
+.prototype-ui :is(input:not([type=radio]):not([type=checkbox]),select,textarea) { font-size:13px; border-radius:10px; }
+.prototype-sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
+.prototype-ui :is(button,a,input,select,textarea,summary):focus-visible { outline:3px solid #087f56; outline-offset:3px; }
+.prototype-ui summary { cursor:pointer; list-style:none; }
+.prototype-ui summary::-webkit-details-marker { display:none; }
+.prototype-ui details[open] > summary .prototype-chevron { transform:rotate(180deg); }
+.prototype-live { display:inline-flex; align-items:center; gap:5px; background:#d1fae5; color:#065f46; border:1px solid #a7f3d0; border-radius:999px; font-size:11px; font-weight:600; padding:4px 9px; }
+
+/* Teacher: thẻ buổi và phiếu điểm danh. */
+.prototype-ui .attendance-current { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 18px; margin-bottom:16px; }
+.prototype-ui .attendance-filter { gap:10px; padding:12px 18px; margin-bottom:16px; align-items:center; }
+.prototype-ui .attendance-filter .attendance-field { flex:1 1 160px; max-width:none; }
+.prototype-ui .attendance-filter .attendance-search-field { flex:2 1 220px; }
+.prototype-ui .attendance-filter .attendance-status-filter { flex:0 1 180px; }
+.prototype-ui .attendance-list-count { margin-left:0; padding:0; }
+.prototype-ui .attendance-session-card { padding:18px 20px; }
+.prototype-ui .attendance-session-top { margin-bottom:8px; }
+.prototype-ui .attendance-session-top h3 { font-size:14px; }
+.prototype-ui .attendance-session-description { color:#425149; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.prototype-ui .attendance-session-description > span + span::before { content:' · '; }
+.prototype-ui .attendance-session-subject { margin-top:3px!important; }
+.prototype-ui .attendance-session-results { padding-block:12px; }
+.prototype-ui .attendance-session-prompt { padding:8px 10px; line-height:1.4; font-size:12px; }
+.prototype-ui .attendance-pill { padding:3px 8px; font-size:11px; }
+.prototype-ui .attendance-sheet-toolbar { padding:12px 18px; margin-bottom:16px; }
+.prototype-ui .attendance-sheet-context { gap:8px; }
+.prototype-ui .attendance-table th { padding:10px 16px; font-size:11px; text-transform:uppercase; letter-spacing:.02em; }
+.prototype-ui .attendance-table td { padding:5px 16px; font-size:13px; }
+.prototype-ui .attendance-table th.attendance-status-cell { width:310px; }
+.prototype-ui .attendance-choice { min-height:44px; align-items:center; }
+.prototype-ui .attendance-choice .attendance-pill { min-height:24px; border-width:1px; padding:3px 8px; }
+.prototype-ui .attendance-choice .attendance-status:not(:checked) + .attendance-pill { opacity:.52; }
+.prototype-ui .attendance-choice .attendance-status:checked + .attendance-pill { opacity:1; border-width:2px; box-shadow:none; }
+.prototype-ui .attendance-note { min-height:36px; height:36px; padding:7px 10px; font-size:12px; line-height:1.5; }
+.prototype-ui .attendance-note-hint { display:none; }
+.prototype-ui .attendance-actions { padding-top:16px; gap:10px; }
+.prototype-ui .attendance-progress-area { font-size:11px; }
+.prototype-sheet-tools { margin-left:auto; }
+.prototype-sheet-tools > summary { color:#425149; font-size:12px; min-height:44px; display:flex; align-items:center; gap:6px; }
+
+/* Thông báo Teacher/Admin: danh sách gọn, nội dung mở theo nhu cầu. */
+.prototype-ui .announcements-grid { gap:18px; grid-template-columns:minmax(280px,1fr) minmax(0,2fr); }
+.prototype-ui .announcement-compose { padding:20px; }
+.prototype-ui .announcement-compose h3 { margin-bottom:14px; }
+.prototype-ui .announcement-compose label { margin-top:12px; }
+.prototype-ui .announcement-compose label:first-of-type { margin-top:0; }
+.prototype-ui .announcement-compose [data-target-container] + label { margin-top:12px; }
+.prototype-ui .announcement-compose :is(input,select,textarea) { padding:8px 10px; }
+.prototype-ui .announcement-compose .learning-button { width:auto; margin-top:16px; }
+.prototype-ui .announcement-help { font-size:11px; line-height:1.5; margin-top:8px!important; }
+.prototype-ui .announcement-filter { padding:12px 16px; gap:8px; margin-bottom:14px; align-items:center; }
+.prototype-ui .announcement-sent > h3 { margin:0 0 12px; }
+.prototype-ui .announcement-item { padding:14px 18px; margin-bottom:10px; display:flex; align-items:center; gap:12px; }
+.prototype-ui .announcement-details { min-width:0; flex:1; }
+.prototype-ui .announcement-item h4 { font-size:13px; line-height:1.5; }
+.prototype-ui .announcement-summary-title { display:flex; align-items:center; gap:8px; justify-content:space-between; }
+.prototype-ui .prototype-chevron { width:14px; height:14px; color:#72857b; flex-shrink:0; }
+.prototype-ui .announcement-meta { margin-top:4px; gap:7px; font-size:11px; }
+.prototype-ui .announcement-body { font-size:13px; margin-top:12px!important; }
+.prototype-ui .announcement-delete { min-width:44px; min-height:44px; padding:8px; border-radius:10px; }
+.prototype-ui .announcement-detail-meta { padding-top:10px; font-size:11px; color:#425149; }
+.prototype-ui .learning-status { font-size:11px; min-height:22px; padding:3px 8px; }
+
+/* Hộp thư Student: một thanh lọc, tiêu đề + thông tin gọn trong thẻ. */
+.prototype-ui .notifications-filter { padding:12px 16px; margin-bottom:14px; }
+.prototype-ui .notification-search-form { gap:8px; }
+.prototype-ui .notification-filter-field { flex-basis:200px; }
+.prototype-ui .notification-status-filter { flex:0 1 170px; }
+.prototype-ui .notification-result-count { padding:0; font-size:11px; }
+.prototype-ui .notification-card { padding:14px 18px; gap:12px; align-items:flex-start; }
+.prototype-ui .notification-list { gap:10px; }
+.prototype-ui .notification-icon { width:36px; height:36px; border-radius:10px; }
+.prototype-ui .notification-content h3 { font-size:13px; line-height:1.5; }
+.prototype-ui .notification-summary-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.prototype-ui .notification-summary-meta { display:flex; align-items:center; gap:7px; flex-wrap:wrap; color:#72857b; font-size:11px; margin-top:5px; }
+.prototype-ui .notification-summary-meta .notification-scope { background:#eef2f0; color:#425149; border:1px solid #dde6e1; padding:1px 7px; border-radius:999px; font-weight:600; }
+.prototype-ui .notification-state { white-space:nowrap; font-size:11px; padding:2px 8px; }
+.prototype-ui .notification-state.is-new { background:#fffbeb; color:#92400e; border-color:#fde68a; }
+.prototype-ui .notification-expanded { margin-top:12px; padding-top:12px; border-top:1px solid #e4ebe7; }
+.prototype-ui .notification-expanded .notification-read-form { margin-top:12px; }
+.prototype-ui .notification-pagination { padding-top:14px; }
+.prototype-ui .prototype-list-summary { color:#72857b; font-size:11px; margin:10px 0!important; }
+
+/* Student: lịch sử chuyên cần và lịch tuần. */
+.prototype-ui .learning-stats { gap:16px; margin-bottom:16px; }
+.prototype-ui .learning-stats > div { padding:16px 20px; gap:6px; position:relative; }
+.prototype-ui .learning-stats strong { font-size:28px; color:#10241c; }
+.prototype-ui .prototype-stat-value { display:flex; align-items:baseline; gap:6px; }
+.prototype-ui .prototype-stat-value > span { font-size:20px; font-weight:700; color:#10241c; }
+.prototype-ui .learning-stats .prototype-stat-icon { position:absolute; right:16px; top:16px; padding:7px; border-radius:10px; background:#e7f6ef; color:#0f9d6b; }
+.prototype-ui .prototype-stat-icon svg { width:16px; height:16px; }
+.prototype-ui .learning-filter { padding:12px 18px; align-items:center; gap:10px; }
+.prototype-ui .learning-table th,.prototype-ui .learning-table td { padding:12px 16px; }
+.prototype-ui .learning-table thead th { text-transform:uppercase; font-size:11px; letter-spacing:.02em; }
+.prototype-ui .learning-table { font-size:13px; }
+.prototype-ui .learning-table .learning-week { text-align:center; width:155px; }
+.prototype-ui .prototype-week-counts { display:flex; flex-direction:column; align-items:center; gap:4px; margin-top:8px; }
+.prototype-ui .prototype-week-counts .learning-status { margin:0; font-weight:600; }
+.prototype-ui .learning-week-bar { padding:16px 20px; margin-bottom:16px; gap:12px; }
+.prototype-ui .prototype-week-title { display:flex; align-items:center; gap:12px; }
+.prototype-ui .prototype-calendar-icon { padding:12px; background:#e7f6ef; border:1px solid #a7f3d0; border-radius:12px; color:#087f56; }
+.prototype-ui .learning-week-bar p { font-size:12px; line-height:1.5; margin-top:4px; }
+.prototype-ui .learning-week-form { gap:8px; }
+.prototype-ui .learning-week-form select { font-size:12px; }
+.prototype-ui .learning-legend { padding:12px 18px; background:#fff; border:1px solid #e4ebe7; border-radius:18px; gap:14px; margin-bottom:16px; align-items:center; font-size:12px; }
+.prototype-ui .prototype-legend-title { text-transform:uppercase; font-size:11px; font-weight:700; color:#72857b; }
+.prototype-ui .prototype-legend-item { display:inline-flex; align-items:center; gap:6px; font-weight:600; }
+.prototype-ui .prototype-legend-item svg { width:14px; height:14px; }
+.prototype-ui .prototype-legend-note { margin-left:auto; font-size:11px; color:#72857b; }
+.prototype-ui .timetable { min-width:900px; }
+.prototype-ui .timetable th:first-child { width:118px; }
+.prototype-ui .timetable th,.prototype-ui .timetable td { padding:8px; }
+.prototype-ui .timetable tbody th { vertical-align:middle; text-align:center; font-size:12px; }
+.prototype-ui .timetable th small { font-size:11px; color:#0f9d6b; font-weight:600; }
+.prototype-ui .timetable thead th { padding:16px 8px; }
+.prototype-ui .timetable-card { padding:10px; gap:5px; border-radius:12px; background:#f8faf9; margin-bottom:0; min-height:125px; border-left-width:1px; border-top-width:3px; }
+.prototype-ui .timetable-card + .timetable-card { margin-top:8px; }
+.prototype-ui .card-status-P { background:#ecfdf5; border-color:#a7f3d0; border-top-color:#10b981; }
+.prototype-ui .card-status-L { background:#fffbeb; border-color:#fde68a; border-top-color:#d97706; }
+.prototype-ui .card-status-A { background:#fff1f2; border-color:#fecdd3; border-top-color:#e11d48; }
+.prototype-ui .card-status-T { background:#eff6ff; border-color:#bfdbfe; border-top-color:#2563eb; }
+.prototype-ui .card-status-F { border-style:dashed; border-top-color:#94a3b8; }
+.prototype-ui .timetable-card strong { font-size:12px; line-height:1.3; }
+.prototype-ui .timetable-card .prototype-course-name { font-size:11px; line-height:1.3; font-weight:600; color:#425149; }
+.prototype-ui .timetable-card small { display:flex; align-items:center; flex-wrap:nowrap; gap:4px; font-size:10px; line-height:1.3; }
+.prototype-ui .prototype-teacher-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.prototype-ui .timetable-card .learning-status { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px; border:1px solid currentColor; border-radius:7px; padding:5px; font-size:10px; margin-top:auto; overflow-wrap:normal; }
+.prototype-ui .timetable-card .prototype-status-label { display:inline-flex; align-items:center; gap:4px; font-size:10px; text-align:left; overflow-wrap:normal; }
+.prototype-ui .prototype-status-label svg { width:12px; height:12px; }
+.prototype-ui .prototype-attendance-time { font-variant-numeric:tabular-nums; font-size:9px; white-space:nowrap; }
+.prototype-ui .timetable-empty { min-height:125px; border:1px dashed #dde6e1; border-radius:12px; display:flex; align-items:center; justify-content:center; }
+.prototype-ui .learning-week-nav { margin-top:16px; }
+.prototype-ui .learning-week-nav .learning-button { flex:0 1 auto; }
+.prototype-ui .prototype-week-jump { margin-bottom:12px; font-size:12px; color:#425149; }
+.prototype-ui .prototype-week-jump > summary { min-height:44px; display:inline-flex; align-items:center; gap:6px; }
+.prototype-ui .prototype-week-jump form { display:flex; align-items:end; gap:10px; padding:12px; margin-top:4px; max-width:480px; }
+.prototype-ui .prototype-week-jump label { display:block; font-size:12px; }
+@media(max-width:1000px) { .prototype-ui .announcements-grid { grid-template-columns:1fr; } }
+@media(max-width:768px) {
+    .prototype-topbar-wrap { padding:12px 16px 0; }
+    .prototype-topbar { padding:10px 12px; gap:8px; }
+    .prototype-header-actions { gap:6px; }
+    .prototype-title { font-size:16px; }
+    .prototype-main { padding:16px; }
+    .prototype-ui .attendance-filter .attendance-field,.prototype-ui .attendance-filter .attendance-status-filter { flex-basis:100%; max-width:none; }
+    .prototype-ui .attendance-filter > :is(button,a) { flex:1 1 auto; }
+    .prototype-ui .attendance-list-count { width:100%; }
+    .prototype-ui .attendance-table td { padding:0; }
+    .prototype-ui .attendance-table tr { padding:14px; }
+    .prototype-ui .attendance-choice { flex:1; }
+    .prototype-ui .attendance-choice .attendance-pill { min-height:36px; }
+    .prototype-ui .attendance-note { min-height:44px; }
+    .prototype-ui .attendance-note-label { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+    .prototype-ui .announcement-filter-field { flex-basis:100%; }
+    .prototype-ui .notification-filter-field,.prototype-ui .notification-status-filter { flex-basis:100%; }
+    .prototype-ui .notification-card { display:flex; padding:14px; }
+    .prototype-ui .notification-summary-top { align-items:flex-start; }
+    .prototype-ui .notification-state { flex-shrink:0; }
+    .prototype-ui .learning-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .prototype-ui .learning-stats > div { padding:14px; }
+    .prototype-ui .learning-stats strong { font-size:24px; }
+    .prototype-ui .learning-stats .prototype-stat-icon { position:static; align-self:flex-start; padding:5px; }
+    .prototype-ui .learning-week-form { width:100%; }
+    .prototype-ui .learning-week-form select { width:100%; }
+    .prototype-ui .learning-week-nav { gap:8px; }
+    .prototype-ui .learning-week-nav .learning-button { flex:1 1 95px; }
+    .prototype-ui .prototype-legend-note { width:100%; margin:0; }
+}
+@media(prefers-reduced-motion:reduce) { .prototype-ui * { scroll-behavior:auto!important; } }

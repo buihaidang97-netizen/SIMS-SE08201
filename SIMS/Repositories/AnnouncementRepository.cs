@@ -53,10 +53,20 @@ public sealed class AnnouncementRepository(SimsDbContext db) : IAnnouncementRepo
     public async Task DeleteAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken)
         => _ = await db.Announcements.Where(item => item.AnnouncementId == id && item.DeletedAt == null)
             .ExecuteUpdateAsync(set => set.SetProperty(item => item.DeletedAt, (DateTimeOffset?)now), cancellationToken);
-    public async Task<IReadOnlyList<AnnouncementSentDto>> GetSentAsync(int actor, int page, CancellationToken cancellationToken)
-        => await db.Announcements.AsNoTracking().Where(item => item.SenderId == actor && item.DeletedAt == null)
+    public async Task<AnnouncementSentPageDto> GetSentAsync(int actor, int page, string search, string audience, CancellationToken cancellationToken)
+    {
+        var query = db.Announcements.AsNoTracking().Where(item => item.SenderId == actor && item.DeletedAt == null);
+        if (search.Length > 0)
+            query = query.Where(item => EF.Functions.Collate(item.Title, "Vietnamese_100_CI_AS").Contains(search)
+                || EF.Functions.Collate(item.AudienceLabel, "Vietnamese_100_CI_AS").Contains(search));
+        if (audience.Length > 0) query = query.Where(item => item.Audience == audience);
+        var total = await query.CountAsync(cancellationToken);
+        var currentPage = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(total / 20d)));
+        var items = await query
             .OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.AnnouncementId)
-            .Skip((page - 1) * 20).Take(21).Select(item => new AnnouncementSentDto(item.AnnouncementId, item.Title, item.Body, item.AudienceLabel, item.CreatedAt,
+            .Skip((currentPage - 1) * 20).Take(20).Select(item => new AnnouncementSentDto(item.AnnouncementId, item.Title, item.Body, item.AudienceLabel, item.CreatedAt,
                 db.AnnouncementRecipients.Count(recipient => recipient.AnnouncementId == item.AnnouncementId),
                 db.AnnouncementRecipients.Count(recipient => recipient.AnnouncementId == item.AnnouncementId && recipient.ReadAt != null))).ToListAsync(cancellationToken);
+        return new(items, total, currentPage);
+    }
 }

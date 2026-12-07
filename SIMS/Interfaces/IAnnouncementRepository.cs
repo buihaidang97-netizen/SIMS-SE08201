@@ -12,5 +12,5 @@ public interface IAnnouncementRepository
     Task<Announcement?> FindAsync(Guid id, CancellationToken cancellationToken);
     Task AddAsync(Announcement announcement, IReadOnlyList<int> studentIds, CancellationToken cancellationToken);
     Task DeleteAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken);
-    Task<IReadOnlyList<AnnouncementSentDto>> GetSentAsync(int actor, int page, CancellationToken cancellationToken);
+    Task<AnnouncementSentPageDto> GetSentAsync(int actor, int page, string search, string audience, CancellationToken cancellationToken);
 }

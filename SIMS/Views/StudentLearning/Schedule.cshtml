@@ -1,24 +1,69 @@
+@using System.Globalization
 @model StudentScheduleViewModel
-@{ ViewData["Title"] = "Thời khóa biểu sinh viên"; ViewData["ScheduleToday"] = Model.Today; var dayLabels = new[] { "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy", "Chủ nhật" }; }
+@{
+    ViewData["Title"] = "Thời khóa biểu sinh viên";
+    ViewData["PrototypeUi"] = true;
+    ViewData["Breadcrumb"] = "Sinh viên / Học tập";
+    ViewData["ScheduleToday"] = Model.Today;
+    var dayLabels = new[] { "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật" };
+    var selectedYear = ISOWeek.GetYear(Model.Week.ToDateTime(TimeOnly.MinValue));
+    var years = Model.AvailableWeeks.Select(week => ISOWeek.GetYear(week.ToDateTime(TimeOnly.MinValue))).Distinct().OrderByDescending(year => year);
+}
+@section PageActions { <a asp-action="History" class="prototype-button soft"><i data-lucide="clipboard-check" aria-hidden="true"></i>Xem lịch sử chuyên cần →</a> }
 <link rel="stylesheet" href="~/css/learning.css" asp-append-version="true" />
 <div class="learning-page">
-    <div class="learning-heading"><div><p class="learning-breadcrumb">Sinh viên / Học tập</p><h2>Thời khóa biểu sinh viên</h2><p>Lịch học và kết quả điểm danh của các lớp đang ghi danh.</p></div><a asp-action="History" class="learning-button secondary"><i data-lucide="clipboard-check" aria-hidden="true"></i>Xem lịch sử chuyên cần</a></div>
-    <div class="card-v learning-week-bar"><div><h3>Lịch học theo tuần</h3><p>@Model.Week.ToString("dd/MM/yyyy") – @Model.End.ToString("dd/MM/yyyy") @if(Model.Today >= Model.Week && Model.Today <= Model.End) { <span class="learning-status status-P">Tuần hiện tại</span> }</p></div>
-        <form method="get" class="learning-week-form"><label class="sr-only" for="schedule-week">Tuần có lịch học</label><select name="week" id="schedule-week">@foreach(var week in Model.AvailableWeeks) { <option value="@week.ToString("yyyy-MM-dd")" selected="@(week == Model.Week)">@week.ToString("dd/MM/yyyy") – @week.AddDays(6).ToString("dd/MM/yyyy")</option> }</select><button class="learning-button secondary" type="submit">Xem tuần</button><a asp-action="Schedule" class="learning-button secondary">Tuần này</a></form>
+    <div class="card-v learning-week-bar">
+        <div class="prototype-week-title"><span class="prototype-calendar-icon"><i data-lucide="calendar-days" aria-hidden="true"></i></span><div><h3>Lịch học theo tuần</h3><p>Tuần: <strong>@Model.Week.ToString("dd/MM/yyyy") – @Model.End.ToString("dd/MM/yyyy")</strong> @if (Model.Today >= Model.Week && Model.Today <= Model.End) { <span class="learning-status status-P">Tuần hiện tại</span> }</p></div></div>
+        <form method="get" class="learning-week-form">
+            <label class="prototype-sr-only" for="schedule-year">Năm học</label>
+            <select name="year" id="schedule-year">@foreach (var year in years) { <option value="@year" selected="@(year == selectedYear)">Năm @year</option> }</select>
+            <label class="prototype-sr-only" for="schedule-week">Tuần có lịch học</label>
+            <select name="week" id="schedule-week">
+                @foreach (var week in Model.AvailableWeeks)
+                {
+                    var isoYear = ISOWeek.GetYear(week.ToDateTime(TimeOnly.MinValue));
+                    var number = ISOWeek.GetWeekOfYear(week.ToDateTime(TimeOnly.MinValue));
+                    <option value="@week.ToString("yyyy-MM-dd")" data-year="@isoYear" selected="@(week == Model.Week)">Tuần @number: @week.ToString("dd/MM") – @week.AddDays(6).ToString("dd/MM/yyyy")</option>
+                }
+            </select>
+            <button class="learning-button secondary" type="submit" data-week-submit>Xem tuần</button>
+            <a asp-action="Schedule" class="learning-button secondary"><i data-lucide="rotate-ccw" aria-hidden="true"></i>Tuần này</a>
+        </form>
     </div>
-    <form method="get" class="learning-filter card-v"><div><label for="schedule-day">Đến tuần chứa ngày</label><input id="schedule-day" name="week" type="date" min="0001-01-01" max="9999-12-25" value="@Model.Week.ToString("yyyy-MM-dd")" /></div><button type="submit" class="learning-button secondary">Xem lịch</button><span class="learning-hint">Bấm vào buổi học để xem lịch sử điểm danh theo lớp.</span></form>
-    <div class="learning-legend"><span class="learning-status status-P">Có mặt</span><span class="learning-status status-L">Đi muộn</span><span class="learning-status status-A">Vắng mặt</span><span class="learning-status status-T">Hôm nay</span><span class="learning-status status-F">Chưa điểm danh</span></div>
-    @if(Model.Rows.Count == 0) { <div class="card-v learning-empty"><i data-lucide="calendar-days" aria-hidden="true"></i><h3>Không có buổi học trong tuần này</h3><p>Chọn một tuần có lịch học ở phía trên hoặc quay về tuần hiện tại.</p></div> }
+    <div class="learning-legend">
+        <span class="prototype-legend-title">Trạng thái:</span>
+        <span class="prototype-legend-item text-present"><i data-lucide="check-circle-2" aria-hidden="true"></i>Có mặt</span>
+        <span class="prototype-legend-item text-late"><i data-lucide="clock" aria-hidden="true"></i>Đi muộn</span>
+        <span class="prototype-legend-item text-absent"><i data-lucide="x-circle" aria-hidden="true"></i>Vắng mặt</span>
+        <span class="prototype-legend-item"><span class="learning-status status-T">Hôm nay</span></span>
+        <span class="prototype-legend-item">Sắp diễn ra</span>
+        <span class="prototype-legend-note">Bấm vào buổi học để xem chi tiết chuyên cần.</span>
+    </div>
+    @if (Model.Rows.Count == 0) { <div class="card-v learning-empty"><i data-lucide="calendar-days" aria-hidden="true"></i><h3>Không có buổi học trong tuần này</h3><p>Chọn một tuần có lịch học hoặc quay về tuần hiện tại.</p></div> }
     <p class="learning-scroll-hint">Vuốt ngang lịch để xem đủ các ngày trong tuần.</p>
-    <div class="card-v learning-table-wrap"><table class="timetable"><caption class="sr-only">Lịch học từ @Model.Week.ToString("dd/MM/yyyy") đến @Model.End.ToString("dd/MM/yyyy")</caption><thead><tr><th>Ca học</th>@for(var day = 0; day < 7; day++) { var date = Model.Week.AddDays(day); <th class="@(date == Model.Today ? "is-today" : "")">@dayLabels[day]<small>@date.ToString("dd/MM")</small></th> }</tr></thead><tbody>
-    @foreach(var slot in Model.Slots)
+    <div class="card-v learning-table-wrap">
+        <table class="timetable">
+            <caption class="sr-only">Lịch học từ @Model.Week.ToString("dd/MM/yyyy") đến @Model.End.ToString("dd/MM/yyyy")</caption>
+            <thead><tr><th>Ca học</th>@for (var day = 0; day < 7; day++) { var date = Model.Week.AddDays(day); <th class="@(date == Model.Today ? "is-today" : "")">@dayLabels[day]<small>@date.ToString("dd/MM")</small>@if (date == Model.Today) { <span class="learning-status status-P">Hôm nay</span> }</th> }</tr></thead>
+            <tbody>
+            @foreach (var slot in Model.Slots)
+            {
+                <tr><th scope="row">Ca @slot.Number<small>@slot.Label</small></th>@for (var day = 0; day < 7; day++) { var date = Model.Week.AddDays(day); var sessions = Model.Rows.Where(item => item.Day == date && item.SlotNumber == slot.Number).OrderBy(item => item.Date).ToArray(); <td class="@(date == Model.Today ? "is-today" : "")">@foreach (var item in sessions) { <partial name="_ScheduleCard" model="item" /> }@if (sessions.Length == 0) { <span class="timetable-empty" aria-label="Không có buổi học">—</span> }</td> }</tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <nav class="learning-week-nav" aria-label="Chuyển tuần">
+        @if (Model.CanPrevious) { <a asp-action="Schedule" asp-route-week="@Model.Week.AddDays(-7).ToString("yyyy-MM-dd")" class="learning-button secondary">← Tuần trước</a> }
+        <a asp-action="Schedule" class="learning-button">Tuần hiện tại</a>
+        @if (Model.CanNext) { <a asp-action="Schedule" asp-route-week="@Model.Week.AddDays(7).ToString("yyyy-MM-dd")" class="learning-button secondary">Tuần sau →</a> }
+    </nav>
+    <details class="prototype-week-jump">
+        <summary><i data-lucide="calendar-search" aria-hidden="true"></i>Đến ngày bất kỳ</summary>
+        <form method="get" class="card-v"><div><label for="schedule-day">Đến tuần chứa ngày</label><input id="schedule-day" name="week" type="date" min="0001-01-01" max="9999-12-25" value="@Model.Week.ToString("yyyy-MM-dd")" /></div><button type="submit" class="learning-button secondary">Xem lịch</button></form>
+    </details>
+    @if (Model.Rows.Any(item => item.SlotNumber == null))
     {
-        <tr><th scope="row">Ca @slot.Number<small>@slot.Label</small></th>@for(var day = 0; day < 7; day++) { var date = Model.Week.AddDays(day); var sessions = Model.Rows.Where(item => item.Day == date && item.SlotNumber == slot.Number).OrderBy(item => item.Date).ToArray(); <td class="@(date == Model.Today ? "is-today" : "")">@foreach(var item in sessions) { <partial name="_ScheduleCard" model="item" /> } @if(sessions.Length == 0) { <span class="timetable-empty" aria-label="Không có buổi học">—</span> }</td> }</tr>
+        <section class="card-v learning-unscheduled"><h3>Buổi học chưa được phân ca</h3><p>Ngày học đã có trong lịch; ca và phòng sẽ hiển thị khi được cập nhật.</p><div class="learning-unscheduled-grid">@foreach (var item in Model.Rows.Where(item => item.SlotNumber == null)) { <partial name="_ScheduleCard" model="item" /> }</div></section>
     }
-    </tbody></table></div>
-    @if(Model.Rows.Any(item => item.SlotNumber == null))
-    {
-        <section class="card-v learning-unscheduled"><h3>Buổi học chưa được phân ca</h3><p>Ngày học đã có trong lịch; ca và phòng sẽ hiển thị khi được cập nhật.</p><div class="learning-unscheduled-grid">@foreach(var item in Model.Rows.Where(item => item.SlotNumber == null)) { <partial name="_ScheduleCard" model="item" /> }</div></section>
-    }
-    <nav class="learning-week-nav" aria-label="Chuyển tuần">@if(Model.CanPrevious) { <a asp-action="Schedule" asp-route-week="@Model.Week.AddDays(-7).ToString("yyyy-MM-dd")" class="learning-button secondary">← Tuần trước</a> }<a asp-action="Schedule" class="learning-button secondary">Tuần hiện tại</a>@if(Model.CanNext) { <a asp-action="Schedule" asp-route-week="@Model.Week.AddDays(7).ToString("yyyy-MM-dd")" class="learning-button secondary">Tuần sau →</a> }</nav>
 </div>

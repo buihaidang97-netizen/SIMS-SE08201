@@ -20,9 +20,11 @@ public sealed class StudentLearningController(IStudentLearningService service) :
     }
 
     [HttpGet("Schedule")]
-    public async Task<IActionResult> Schedule(DateOnly? week, CancellationToken cancellationToken)
+    public async Task<IActionResult> Schedule(DateOnly? week, int? year, CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return BadRequest();
+        if (!ModelState.IsValid || year is < 1 or > 9999) return BadRequest();
+        if (year is int selectedYear && (week == null || System.Globalization.ISOWeek.GetYear(week.Value.ToDateTime(TimeOnly.MinValue)) != selectedYear))
+            week = DateOnly.FromDateTime(System.Globalization.ISOWeek.ToDateTime(selectedYear, 1, DayOfWeek.Monday));
         var result = await service.ScheduleAsync(Actor(), week, cancellationToken);
         return result.Succeeded ? View(result.Data) : Failure(result.Code);
     }

@@ -32,7 +32,7 @@ public sealed class StudentLearningRepository(SimsDbContext db) : IStudentLearni
                           select new StudentSessionDto(session.SessionId, room.ClassId, room.Code, subject.Name,
                               teacher == null ? "Chưa phân công" : teacher.FullName, session.Date, session.SlotNumber,
                               session.StartTime, session.EndTime, session.Room, mark == null ? null : mark.Status,
-                              mark == null ? null : mark.Note, enrolled))
+                              mark == null ? null : mark.Note, enrolled) { AttendanceTime = mark == null ? null : mark.AttendanceTime })
             .ToListAsync(cancellationToken);
         return rows;
     }

@@ -27,5 +27,8 @@
             if (!confirm('Xóa thông báo khỏi danh sách và hộp thư của người nhận?')) event.preventDefault();
         });
     });
-    window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) location.reload();
+        else document.querySelector('.announcement-filter')?.reset();
+    });
 })();

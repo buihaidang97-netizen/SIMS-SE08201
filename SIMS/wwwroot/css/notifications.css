@@ -57,3 +57,15 @@
 @media (prefers-reduced-motion: reduce) {
     .notifications-page * { transition: none !important; animation: none !important; }
 }
+.notification-search-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; flex: 1 1 100%; min-width: 0; }
+.notification-filter-field { flex: 1 1 240px; min-width: 0; }
+.notification-status-filter { flex: 0 1 180px; }
+.notification-filter-field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+.notification-filter-field :is(input, select) { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--notification-line); border-radius: 12px; padding: 10px 12px; background: #fff; color: inherit; font: inherit; }
+.notifications-page :is(input, select):focus-visible { outline: 3px solid var(--notification-accent); outline-offset: 3px; }
+.notification-result-count { color: var(--notification-muted); font-size: 12px; padding-block: 12px; }
+@media (max-width: 768px) {
+    .notification-filter-field { flex-basis: 100%; }
+    .notification-search-form .notification-button { flex: 1 1 auto; }
+    .notification-result-count { width: 100%; padding-block: 0; }
+}
