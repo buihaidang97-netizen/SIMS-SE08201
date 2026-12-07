@@ -1,0 +1,79 @@
+@model ClassDetailPageViewModel
+@{
+    var d = Model.Detail;
+    var p = Model.Enroll;
+}
+@* Khối "Xếp sinh viên vào lớp" (prototype admin-class-show). Lọc = GET lại trang chi tiết; xếp lớp = POST Enrollment/Enroll. *@
+<div class="card-v flex flex-col overflow-hidden" id="enrollPanel">
+    <div class="flex items-center justify-between border-b border-slate-100 px-5 py-3">
+        <h3 class="text-base font-semibold text-slate-900">Xếp sinh viên vào lớp</h3>
+        @if (p.CanEnroll)
+        {
+            <span class="text-xs text-slate-400" data-enroll-total>@p.Total SV khả dụng</span>
+        }
+    </div>
+
+    @if (!p.CanEnroll)
+    {
+        <div class="flex flex-col items-center justify-center gap-2 px-5 py-10 text-center">
+            <i data-lucide="lock" class="h-8 w-8 text-slate-300"></i>
+            <p class="text-sm text-slate-500">Lớp đã kết thúc, không thể xếp thêm sinh viên.</p>
+        </div>
+    }
+    else
+    {
+        <div class="p-4">
+            <form asp-action="Details" asp-route-id="@d.ClassId" method="get" class="mb-3 flex gap-2" id="enrollFilter">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+                    <label for="enrollSearch" class="sr-only">Tìm sinh viên để xếp vào lớp</label>
+                    <input type="search" id="enrollSearch" name="q" value="@p.Search" maxlength="100" autocomplete="off" placeholder="Tìm mã, tên, email..."
+                           class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none" />
+                </div>
+                <label for="enrollMajor" class="sr-only">Lọc theo ngành</label>
+                <select id="enrollMajor" name="major" class="w-36 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-emerald-400 focus:outline-none">
+                    <option value="0" selected="@(p.MajorFilter == 0)">Tất cả ngành</option>
+                    @foreach (var m in p.Majors)
+                    {
+                        <option value="@m.Id" selected="@(p.MajorFilter == m.Id)">@m.Label</option>
+                    }
+                </select>
+            </form>
+
+            <form asp-controller="Enrollment" asp-action="Enroll" method="post" id="enrollForm">
+                <input type="hidden" name="classId" value="@d.ClassId" />
+                <input type="hidden" name="q" value="@p.Search" />
+                <input type="hidden" name="major" value="@p.MajorFilter" />
+
+                <div class="mb-3 max-h-[210px] overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/60 px-2 py-1">
+                    @if (p.Students.Count == 0)
+                    {
+                        <p class="py-4 text-center text-sm text-slate-400">Không có sinh viên phù hợp.</p>
+                    }
+                    @foreach (var sv in p.Students)
+                    {
+                        <label class="flex cursor-pointer items-center gap-2.5 border-b border-slate-100 px-1.5 py-2 text-sm last:border-b-0 hover:bg-white">
+                            <input type="checkbox" name="userIds" value="@sv.UserId" class="enroll-chk h-4 w-4 accent-emerald-600" />
+                            <span class="font-mono text-xs font-bold text-emerald-700">[@(sv.StudentCode ?? "—")]</span>
+                            <b class="truncate font-semibold text-slate-800">@sv.FullName</b>
+                            <span class="ml-auto shrink-0 text-xs text-slate-400">@(sv.MajorCode ?? "—")</span>
+                        </label>
+                    }
+                </div>
+                @if (p.Total > p.Students.Count)
+                {
+                    <p class="-mt-1 mb-3 text-xs text-slate-400">Đang hiện @p.Students.Count/@p.Total sinh viên – nhập từ khóa để thu hẹp.</p>
+                }
+
+                <div class="flex items-center justify-between gap-3">
+                    <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+                        <input type="checkbox" id="enrollSelectAll" class="h-4 w-4 accent-emerald-600" disabled="@(p.Students.Count == 0)" /> Chọn tất cả
+                    </label>
+                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-600">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i> Xếp vào lớp
+                    </button>
+                </div>
+            </form>
+        </div>
+    }
+</div>
