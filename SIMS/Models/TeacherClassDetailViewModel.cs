@@ -1,7 +1,7 @@
 namespace SIMS.Models;
 
 /// <summary>
-/// Trang chi tiết lớp phụ trách: thống kê, sinh viên + tổng chuyên cần, các buổi học và phiếu điểm danh buổi đang chọn.
+/// Trang chi tiết lớp phụ trách: thống kê, sinh viên + tổng chuyên cần, các buổi học (bấm buổi → trang điểm danh của Ngọc).
 /// AttendanceRate = (Có mặt + Muộn) / tổng lượt đã điểm danh; null khi chưa có lượt nào.
 /// </summary>
 public sealed record TeacherClassDetailViewModel(
@@ -16,8 +16,7 @@ public sealed record TeacherClassDetailViewModel(
     int PastSessions,
     double? AttendanceRate,
     IReadOnlyList<TeacherClassStudentDto> Students,
-    IReadOnlyList<TeacherClassSessionDto> Sessions,
-    TeacherAttendanceSheetDto? Sheet)
+    IReadOnlyList<TeacherClassSessionDto> Sessions)
 {
     public int TotalSessions => Sessions.Count;
 

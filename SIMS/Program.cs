@@ -80,7 +80,7 @@ builder.Services.AddSingleton<IEnrollmentRule, NotEnrolledRule>();
 builder.Services.AddSingleton<IEnrollmentRule, CapacityRule>();
 builder.Services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
 builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
-// HIẾU – Lớp phụ trách (Giảng viên); điểm danh dùng lại IAttendanceService của Ngọc.
+// HIẾU – Lớp phụ trách (Giảng viên); điểm danh từng buổi ở trang /Attendance của Ngọc.
 builder.Services.AddScoped<ITeacherClassRepository, TeacherClassRepository>();
 builder.Services.AddScoped<ITeacherClassService, TeacherClassService>();
 // THẮNG – Bài tập / Chấm điểm / Báo cáo / Học liệu

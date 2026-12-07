@@ -5,7 +5,5 @@ public enum TeacherClassResult
 {
     Success,
     NotFound,
-    Forbidden,
-    SessionLocked,
-    AttendanceFailed
+    Forbidden
 }

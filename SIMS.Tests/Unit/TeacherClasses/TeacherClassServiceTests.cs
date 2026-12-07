@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using SIMS.Models;
 using SIMS.Services;
 using SIMS.Tests.Unit.Classes;
@@ -12,13 +11,11 @@ public sealed class TeacherClassServiceTests
     private const int Teacher = 100, OtherTeacher = 200, ClassId = 7;
 
     private readonly FakeTeacherClassRepository _repo = new();
-    private readonly FakeAttendanceService _attendance = new();
     private readonly TeacherClassService _service;
 
     public TeacherClassServiceTests()
     {
-        _service = new TeacherClassService(_repo, _attendance, new FixedTimeProvider(new DateTimeOffset(Today.AddHours(9), TimeSpan.Zero)),
-            NullLogger<TeacherClassService>.Instance);
+        _service = new TeacherClassService(_repo, new FixedTimeProvider(new DateTimeOffset(Today.AddHours(9), TimeSpan.Zero)));
     }
 
     private void AddCard(int classId, string code, int teacherId = Teacher, int majorId = 1, string majorCode = "SE",
@@ -35,12 +32,6 @@ public sealed class TeacherClassServiceTests
             Today.AddDays(-14), Today.AddDays(14), 0);
         _repo.Sessions[ClassId] = sessionDates.Select((d, i) => new TeacherClassSessionDto(10 + i, i + 1, d, 2, new(9, 25), new(11, 25), "P101", 0, 0, 0)).ToList();
     }
-
-    private static TeacherAttendanceForm Form(int sessionId, params (int Id, string? Status, string? Note)[] rows) => new()
-    {
-        ClassId = ClassId, SessionId = sessionId,
-        Students = rows.Select(r => new TeacherAttendanceRowInput { StudentId = r.Id, Status = r.Status, Note = r.Note }).ToList()
-    };
 
     // ---------- GetListAsync ----------
 
@@ -96,23 +87,20 @@ public sealed class TeacherClassServiceTests
     // ---------- GetDetailAsync ----------
 
     [Fact]
-    public async Task GetDetail_OtherTeachersClass_IsForbiddenWithoutReadingAttendance()
+    public async Task GetDetail_OtherTeachersClass_IsForbiddenWithoutData()
     {
         AddDetail(teacherId: OtherTeacher, Today);
 
-        var outcome = await _service.GetDetailAsync(Teacher, ClassId, null);
+        var outcome = await _service.GetDetailAsync(Teacher, ClassId);
 
         Assert.Equal(TeacherClassResult.Forbidden, outcome.Result);
-        Assert.Null(_attendance.LastSheet);
+        Assert.Null(outcome.Data);
     }
 
     [Fact]
-    public async Task GetDetail_MissingClassOrSession_ReturnsNotFound()
+    public async Task GetDetail_MissingClass_ReturnsNotFound()
     {
-        Assert.Equal(TeacherClassResult.NotFound, (await _service.GetDetailAsync(Teacher, 404, null)).Result);
-
-        AddDetail(Teacher, Today);
-        Assert.Equal(TeacherClassResult.NotFound, (await _service.GetDetailAsync(Teacher, ClassId, 999)).Result);
+        Assert.Equal(TeacherClassResult.NotFound, (await _service.GetDetailAsync(Teacher, 404)).Result);
     }
 
     [Fact]
@@ -121,7 +109,7 @@ public sealed class TeacherClassServiceTests
         AddDetail(Teacher, Today.AddDays(-7), Today);
         _repo.Students[ClassId] = [new(1, "ST1", "An", "an@x", 2, 1, 1), new(2, "ST2", "Bình", "b@x", 1, 0, 3)];
 
-        var detail = (await _service.GetDetailAsync(Teacher, ClassId, null)).Data!;
+        var detail = (await _service.GetDetailAsync(Teacher, ClassId)).Data!;
 
         Assert.Equal(0.5, detail.AttendanceRate); // (2+1+1+0) / 8
         Assert.Equal((1, 2), (detail.PastSessions, detail.TotalSessions));
@@ -133,105 +121,29 @@ public sealed class TeacherClassServiceTests
         AddDetail(Teacher, Today);
         _repo.Students[ClassId] = [new(1, "ST1", "An", "an@x", 0, 0, 0)];
 
-        Assert.Null((await _service.GetDetailAsync(Teacher, ClassId, null)).Data!.AttendanceRate);
+        Assert.Null((await _service.GetDetailAsync(Teacher, ClassId)).Data!.AttendanceRate);
     }
 
     [Fact]
-    public async Task GetDetail_SessionStatesAndDefaultIsToday_FocusIsToday()
+    public async Task GetDetail_SessionStates_FocusIsToday()
     {
         AddDetail(Teacher, Today.AddDays(-7), Today, Today.AddDays(7));
 
-        var detail = (await _service.GetDetailAsync(Teacher, ClassId, null)).Data!;
+        var detail = (await _service.GetDetailAsync(Teacher, ClassId)).Data!;
 
         Assert.Equal([TeacherSessionState.Past, TeacherSessionState.Today, TeacherSessionState.Upcoming], detail.Sessions.Select(s => s.State));
-        Assert.Equal((11, true), (detail.Sheet!.Session.SessionId, detail.Sheet.CanEdit));
         Assert.Equal(11, detail.FocusSessionId);
-        Assert.Equal((Teacher, ClassId, 11), _attendance.LastSheet);
     }
 
     [Fact]
-    public async Task GetDetail_NoSessionToday_DefaultsToLatestPast_FocusOnNextUpcoming()
+    public async Task GetDetail_NoSessionToday_FocusOnNextUpcoming_AndScheduleSummarised()
     {
         AddDetail(Teacher, Today.AddDays(-14), Today.AddDays(-7), Today.AddDays(7));
 
-        var detail = (await _service.GetDetailAsync(Teacher, ClassId, null)).Data!;
+        var detail = (await _service.GetDetailAsync(Teacher, ClassId)).Data!;
 
-        Assert.Equal(11, detail.Sheet!.Session.SessionId);
         Assert.Equal(12, detail.FocusSessionId);
+        Assert.Equal((2, "Thứ 2 · Ca 2"), (detail.PastSessions, detail.Schedule));
     }
 
-    [Fact]
-    public async Task GetDetail_UpcomingSessionSelected_SheetIsReadOnly()
-    {
-        AddDetail(Teacher, Today.AddDays(7));
-
-        var detail = (await _service.GetDetailAsync(Teacher, ClassId, 10)).Data!;
-
-        Assert.False(detail.Sheet!.CanEdit);
-    }
-
-    [Fact]
-    public async Task GetDetail_SheetDataConflict_ShowsPageWithMessageAndNoSheet()
-    {
-        AddDetail(Teacher, Today);
-        _attendance.SheetFailure = AttendanceResult<AttendanceSheetDto>.Failure(AttendanceResultCode.DataConflict, new AttendanceError("Dữ liệu điểm danh hiện có không hợp lệ."));
-
-        var outcome = await _service.GetDetailAsync(Teacher, ClassId, null);
-
-        Assert.Equal(TeacherClassResult.Success, outcome.Result);
-        Assert.Null(outcome.Data!.Sheet);
-        Assert.Equal("Dữ liệu điểm danh hiện có không hợp lệ.", outcome.Message);
-    }
-
-    // ---------- SaveAttendanceAsync ----------
-
-    [Fact]
-    public async Task Save_TodaySession_SendsExactStatusesAndNotesToNgocServiceAndReturnsRefreshedPage()
-    {
-        AddDetail(Teacher, Today);
-
-        var outcome = await _service.SaveAttendanceAsync(Teacher, Form(10, (1, "P", null), (2, "L", " Kẹt xe ")));
-
-        Assert.Equal(TeacherClassResult.Success, outcome.Result);
-        Assert.Equal("Đã lưu điểm danh 2 sinh viên.", outcome.Message);
-        Assert.Equal((ClassId, 10), (_attendance.LastSave!.ClassRoomId, _attendance.LastSave.ClassSessionId));
-        Assert.Equal([new(1, "P", null), new(2, "L", " Kẹt xe ")], _attendance.LastSave.Students!);
-        Assert.Equal(10, outcome.Data!.Sheet!.Session.SessionId);
-    }
-
-    [Fact]
-    public async Task Save_UpcomingSession_IsLockedWithoutCallingNgocService()
-    {
-        AddDetail(Teacher, Today.AddDays(1));
-
-        var outcome = await _service.SaveAttendanceAsync(Teacher, Form(10, (1, "P", null)));
-
-        Assert.Equal(TeacherClassResult.SessionLocked, outcome.Result);
-        Assert.Equal(0, _attendance.SaveCalls);
-    }
-
-    [Fact]
-    public async Task Save_OtherTeacherOrUnknownSession_IsRejectedWithoutSaving()
-    {
-        AddDetail(OtherTeacher, Today);
-        Assert.Equal(TeacherClassResult.Forbidden, (await _service.SaveAttendanceAsync(Teacher, Form(10, (1, "P", null)))).Result);
-
-        AddDetail(Teacher, Today);
-        Assert.Equal(TeacherClassResult.NotFound, (await _service.SaveAttendanceAsync(Teacher, Form(999, (1, "P", null)))).Result);
-        Assert.Equal(0, _attendance.SaveCalls);
-    }
-
-    [Fact]
-    public async Task Save_NgocServiceRejects_PassesItsMessageThrough()
-    {
-        AddDetail(Teacher, Today);
-        _attendance.SaveFailure = AttendanceResult<int>.Failure(AttendanceResultCode.RosterChanged,
-            new AttendanceError("Danh sách sinh viên đã thay đổi hoặc có người không đủ điều kiện. Hãy tải lại phiếu điểm danh."));
-
-        var outcome = await _service.SaveAttendanceAsync(Teacher, Form(10, (1, "P", null)));
-
-        Assert.Equal(TeacherClassResult.AttendanceFailed, outcome.Result);
-        Assert.StartsWith("Danh sách sinh viên đã thay đổi", outcome.Message);
-        Assert.Null(outcome.Data);
-    }
 }
