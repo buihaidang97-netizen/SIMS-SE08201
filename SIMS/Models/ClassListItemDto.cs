@@ -16,4 +16,6 @@ public sealed record ClassListItemDto(
     int PastSessions,
     int TotalSessions,
     DateTime? StartDate = null,
-    DateTime? EndDate = null);
+    DateTime? EndDate = null,
+    int MajorId = 0,
+    int SubjectId = 0);

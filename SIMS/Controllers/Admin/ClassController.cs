@@ -19,7 +19,8 @@ public class ClassController : Controller
         _enrollments = enrollments;
     }
 
-    public async Task<IActionResult> Index() => View(await _classes.GetAllAsync());
+    public async Task<IActionResult> Index(string? q, int? major, int? subject, string? semester, ClassQuickFilter filter = ClassQuickFilter.All) =>
+        View(await _classes.GetListAsync(q, major, subject, semester, filter));
 
     [HttpGet]
     public async Task<IActionResult> Create() => View(await WithOptionsAsync(new ClassFormViewModel()));

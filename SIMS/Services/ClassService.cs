@@ -32,6 +32,45 @@ public class ClassService : IClassService
         return list.Select(c => c with { Status = ClassStatusRules.Compute(c.StartDate, c.EndDate, today, c.Status) }).ToList();
     }
 
+    /// <summary>
+    /// Lọc theo từ khóa + ngành + môn + học kỳ, đếm số lớp của từng chip trên tập đó, rồi mới áp chip.
+    /// Lựa chọn của các select lấy từ chính danh sách lớp; giá trị không có trong lựa chọn thì bỏ qua.
+    /// </summary>
+    public async Task<ClassListViewModel> GetListAsync(string? search, int? major = null, int? subject = null, string? semester = null,
+        ClassQuickFilter filter = ClassQuickFilter.All)
+    {
+        if (!Enum.IsDefined(filter)) filter = ClassQuickFilter.All;
+        search = ListSearch.Normalize(search);
+        semester = string.IsNullOrWhiteSpace(semester) ? null : semester.Trim();
+        var all = await GetAllAsync();
+        var majors = all.Where(c => c.MajorId > 0).GroupBy(c => c.MajorId)
+            .Select(g => new SubjectOptionDto(g.Key, g.First().MajorName)).OrderBy(o => o.Label).ToList();
+        var subjects = all.Where(c => c.SubjectId > 0).GroupBy(c => c.SubjectId)
+            .Select(g => new SubjectOptionDto(g.Key, $"{g.First().SubjectCode} — {g.First().SubjectName}")).OrderBy(o => o.Label).ToList();
+        var semesters = all.Select(c => c.Semester).OfType<string>().Distinct().OrderDescending().ToList();
+        if (major != null && majors.All(o => o.Id != major)) major = null;
+        if (subject != null && subjects.All(o => o.Id != subject)) subject = null;
+        if (semester != null && !semesters.Contains(semester)) semester = null;
+
+        var matched = all.Where(c => ListSearch.Matches(search, c.Code, c.Name, c.SubjectCode, c.SubjectName, c.TeacherName)
+                                     && (major == null || c.MajorId == major)
+                                     && (subject == null || c.SubjectId == subject)
+                                     && (semester == null || c.Semester == semester)).ToList();
+        var counts = Enum.GetValues<ClassQuickFilter>().ToDictionary(f => f, f => matched.Count(c => Is(c, f)));
+        var rows = matched.Where(c => Is(c, filter)).ToList();
+        return new ClassListViewModel(rows, search, major, subject, semester, filter, counts, majors, subjects, semesters, all.Count);
+    }
+
+    private static bool Is(ClassListItemDto c, ClassQuickFilter filter) => filter switch
+    {
+        ClassQuickFilter.Ongoing => c.Status == ClassStatusRules.Ongoing,
+        ClassQuickFilter.NotStarted => c.Status == ClassStatusRules.NotStarted,
+        ClassQuickFilter.Closed => c.Status == ClassStatusRules.Closed,
+        ClassQuickFilter.Full => c.ActiveStudents >= c.Capacity,
+        ClassQuickFilter.NoTeacher => c.TeacherName == null,
+        _ => true
+    };
+
     /// <summary>Chi tiết lớp; trạng thái tự tính từ ngày bắt đầu / kết thúc.</summary>
     public async Task<ClassDetailDto?> GetDetailAsync(int classId)
     {

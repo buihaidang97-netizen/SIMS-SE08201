@@ -60,11 +60,12 @@ public sealed class ClassControllerTests
     }
 
     [Fact]
-    public async Task Index_ReturnsViewWithListFromService()
+    public async Task Index_PassesFilters_ReturnsViewWithListPage()
     {
-        var view = Assert.IsType<ViewResult>(await _controller.Index());
+        var view = Assert.IsType<ViewResult>(await _controller.Index("se", 1, 10, "2026.1", ClassQuickFilter.Full));
 
-        Assert.Same(_service.List, view.Model);
+        Assert.Same(_service.ListPage, view.Model);
+        Assert.Equal(("se", (int?)1, (int?)10, "2026.1", ClassQuickFilter.Full), _service.LastListQuery);
     }
 
     [Fact]

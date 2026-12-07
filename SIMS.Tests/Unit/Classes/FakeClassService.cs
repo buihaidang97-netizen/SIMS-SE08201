@@ -23,6 +23,16 @@ internal sealed class FakeClassService : IClassService
     public int? LastActor { get; private set; }
 
     public Task<List<ClassListItemDto>> GetAllAsync() => Task.FromResult(List);
+
+    public ClassListViewModel ListPage { get; set; } = new([], null, null, null, null, ClassQuickFilter.All,
+        new Dictionary<ClassQuickFilter, int>(), [], [], [], 0);
+    public (string? Search, int? Major, int? Subject, string? Semester, ClassQuickFilter Filter)? LastListQuery { get; private set; }
+    public Task<ClassListViewModel> GetListAsync(string? search, int? major = null, int? subject = null, string? semester = null,
+        ClassQuickFilter filter = ClassQuickFilter.All)
+    {
+        LastListQuery = (search, major, subject, semester, filter);
+        return Task.FromResult(ListPage);
+    }
     public Task<ClassDetailDto?> GetDetailAsync(int classId) => Task.FromResult(Detail?.ClassId == classId ? Detail : null);
     public Task<ClassRoom?> GetByIdAsync(int classId) => Task.FromResult(ById?.ClassId == classId ? ById : null);
     public Task<ClassFormOptions> GetFormOptionsAsync() => Task.FromResult(Options);

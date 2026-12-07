@@ -19,7 +19,8 @@ public class ClassRepository : IClassRepository
     public Task<List<ClassListItemDto>> GetListAsync(DateTime today) =>
         (from c in _db.ClassRooms.AsNoTracking()
          join s in _db.Subjects.AsNoTracking() on c.SubjectId equals s.SubjectId
-         join m in _db.Majors.AsNoTracking() on c.MajorId equals (int?)m.MajorId into majors
+         // Lớp cũ chưa lưu MajorId thì lấy ngành của môn (giống trang chi tiết).
+         join m in _db.Majors.AsNoTracking() on c.MajorId ?? s.MajorId equals m.MajorId into majors
          from m in majors.DefaultIfEmpty()
          join t in _db.Users.AsNoTracking() on c.TeacherId equals (int?)t.UserId into teachers
          from t in teachers.DefaultIfEmpty()
@@ -33,7 +34,8 @@ public class ClassRepository : IClassRepository
              c.Capacity, c.Semester, c.Status,
              _db.ClassSessions.Count(cs => cs.ClassId == c.ClassId && cs.Date < today),
              _db.ClassSessions.Count(cs => cs.ClassId == c.ClassId),
-             c.StartDate, c.EndDate))
+             c.StartDate, c.EndDate,
+             m == null ? 0 : m.MajorId, s.SubjectId))
         .ToListAsync();
 
     public async Task<ClassDetailDto?> GetDetailAsync(int classId)
