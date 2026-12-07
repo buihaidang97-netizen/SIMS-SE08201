@@ -16,7 +16,8 @@ public class SubjectController : Controller
         _subjects = subjects;
     }
 
-    public async Task<IActionResult> Index() => View(await _subjects.GetAllAsync());
+    public async Task<IActionResult> Index(string? q, int? major, int? credits, SubjectQuickFilter filter = SubjectQuickFilter.All) =>
+        View(await _subjects.GetListAsync(q, major, credits, filter));
 
     [HttpGet]
     public async Task<IActionResult> Create() => View(await WithOptionsAsync(new SubjectFormViewModel()));

@@ -7,11 +7,45 @@ namespace SIMS.Services;
 public class SubjectService : ISubjectService
 {
     private readonly ISubjectRepository _repo;
+    private readonly TimeProvider _clock;
 
-    public SubjectService(ISubjectRepository repo)
+    // clock tùy chọn để chỗ tạo service thủ công (test cũ) vẫn chạy; DI truyền TimeProvider đã đăng ký.
+    public SubjectService(ISubjectRepository repo, TimeProvider? clock = null)
     {
         _repo = repo;
+        _clock = clock ?? TimeProvider.System;
     }
+
+    /// <summary>
+    /// Lọc theo từ khóa + ngành + tín chỉ, đếm số môn của từng chip trên tập đó, rồi mới áp chip.
+    /// Ngành / tín chỉ không có trong danh sách lựa chọn thì bỏ qua.
+    /// </summary>
+    public async Task<SubjectListViewModel> GetListAsync(string? search, int? major = null, int? credits = null,
+        SubjectQuickFilter filter = SubjectQuickFilter.All)
+    {
+        if (!Enum.IsDefined(filter)) filter = SubjectQuickFilter.All;
+        search = ListSearch.Normalize(search);
+        var all = await _repo.GetListWithClassCountsAsync(_clock.GetLocalNow().Date);
+        var majors = await _repo.GetMajorOptionsAsync();
+        var creditOptions = all.Select(s => s.Credits).Distinct().Order().ToList();
+        if (major != null && majors.All(m => m.Id != major)) major = null;
+        if (credits != null && !creditOptions.Contains(credits.Value)) credits = null;
+
+        var matched = all.Where(s => ListSearch.Matches(search, s.Code, s.Name, s.Description)
+                                     && (major == null || s.MajorId == major)
+                                     && (credits == null || s.Credits == credits)).ToList();
+        var counts = Enum.GetValues<SubjectQuickFilter>().ToDictionary(f => f, f => matched.Count(s => Is(s, f)));
+        var rows = matched.Where(s => Is(s, filter)).OrderBy(s => s.Code).ToList();
+        return new SubjectListViewModel(rows, search, major, credits, filter, counts, majors, creditOptions, all.Count);
+    }
+
+    private static bool Is(SubjectListItemDto s, SubjectQuickFilter filter) => filter switch
+    {
+        SubjectQuickFilter.HasPrerequisite => s.PrerequisiteCode != null,
+        SubjectQuickFilter.NoClasses => s.ClassCount == 0,
+        SubjectQuickFilter.Teaching => s.ActiveClassCount > 0,
+        _ => true
+    };
 
     /// <summary>Danh sách môn học sắp theo mã, kèm tên ngành.</summary>
     public Task<List<SubjectListItemDto>> GetAllAsync() => _repo.GetAllAsync();

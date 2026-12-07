@@ -8,4 +8,7 @@ public record SubjectListItemDto(
     string? Description,
     int Credits,
     string MajorName,
-    string? PrerequisiteCode);
+    string? PrerequisiteCode,
+    int MajorId = 0,
+    int ClassCount = 0,
+    int ActiveClassCount = 0);
