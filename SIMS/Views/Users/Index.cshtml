@@ -1,6 +1,7 @@
-@model List<User>
+@model UserListViewModel
 @{
     ViewData["Title"] = "Quản lý người dùng";
+    var majorNames = Model.Majors.ToDictionary(m => m.MajorId, m => m.Name);
     string RoleBadge(string r) => r switch
     {
         Roles.Admin => "bg-rose-50 text-rose-600 border-rose-200",
@@ -23,12 +24,59 @@
 <div class="flex items-center justify-between gap-3 mb-5">
     <div>
         <h2 class="text-lg font-bold text-slate-900">Người dùng</h2>
-        <p class="text-sm text-slate-500">@Model.Count tài khoản trong hệ thống</p>
+        <p class="text-sm text-slate-500">@Model.Users.Count tài khoản @(Model.HasFilter ? "phù hợp bộ lọc" : "trong hệ thống")</p>
     </div>
     <a asp-action="Create" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-600 transition-colors">
         <i data-lucide="plus" class="w-4 h-4"></i> Thêm người dùng
     </a>
 </div>
+
+<form method="get" asp-action="Index" class="card-v p-4 mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-6 items-end">
+    <div class="lg:col-span-2">
+        <label class="block text-xs font-medium text-slate-500 mb-1">Tìm kiếm</label>
+        <input type="text" name="q" value="@Model.Query" placeholder="Họ tên, email hoặc mã sinh viên..."
+               class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
+    </div>
+    <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">Vai trò</label>
+        <select name="role" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
+            <option value="">Tất cả vai trò</option>
+            <option value="@Roles.Admin" selected="@(Model.Role == Roles.Admin)">Admin</option>
+            <option value="@Roles.Teacher" selected="@(Model.Role == Roles.Teacher)">Giảng viên</option>
+            <option value="@Roles.Student" selected="@(Model.Role == Roles.Student)">Sinh viên</option>
+        </select>
+    </div>
+    <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">Trạng thái</label>
+        <select name="status" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
+            <option value="">Tất cả trạng thái</option>
+            <option value="@UserStatuses.Active" selected="@(Model.Status == UserStatuses.Active)">Hoạt động</option>
+            <option value="@UserStatuses.Inactive" selected="@(Model.Status == UserStatuses.Inactive)">Chờ xác nhận</option>
+            <option value="@UserStatuses.Rejected" selected="@(Model.Status == UserStatuses.Rejected)">Từ chối</option>
+        </select>
+    </div>
+    <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">Chuyên ngành</label>
+        <select name="majorId" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
+            <option value="">Tất cả ngành</option>
+            @foreach (var m in Model.Majors)
+            {
+                <option value="@m.MajorId" selected="@(Model.MajorId == m.MajorId)">@m.Name</option>
+            }
+        </select>
+    </div>
+    <div class="flex items-center gap-2">
+        <button type="submit" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors">
+            <i data-lucide="search" class="w-4 h-4"></i> Lọc
+        </button>
+        @if (Model.HasFilter)
+        {
+            <a asp-action="Index" class="inline-flex items-center justify-center rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors" title="Xóa bộ lọc">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </a>
+        }
+    </div>
+</form>
 
 <div class="card-v overflow-hidden">
     <table class="w-full text-sm">
@@ -38,19 +86,27 @@
                 <th class="px-5 py-3">Mã SV</th>
                 <th class="px-5 py-3">Họ tên</th>
                 <th class="px-5 py-3">Email</th>
+                <th class="px-5 py-3">Chuyên ngành</th>
                 <th class="px-5 py-3">Vai trò</th>
                 <th class="px-5 py-3">Trạng thái</th>
                 <th class="px-5 py-3"></th>
             </tr>
         </thead>
         <tbody class="divide-y divide-slate-50">
-            @foreach (var u in Model)
+            @if (Model.Users.Count == 0)
+            {
+                <tr>
+                    <td colspan="8" class="px-5 py-8 text-center text-sm text-slate-500">Không tìm thấy tài khoản nào phù hợp.</td>
+                </tr>
+            }
+            @foreach (var u in Model.Users)
             {
                 <tr class="hover:bg-slate-50/60 transition-colors">
                     <td class="px-5 py-3 text-slate-400">@u.UserId</td>
                     <td class="px-5 py-3 font-mono text-slate-600">@(string.IsNullOrEmpty(u.StudentCode) ? "—" : u.StudentCode)</td>
                     <td class="px-5 py-3 font-medium text-slate-900">@u.FullName</td>
                     <td class="px-5 py-3 text-slate-600">@u.Email</td>
+                    <td class="px-5 py-3 text-xs text-slate-500">@(u.MajorId.HasValue && majorNames.TryGetValue(u.MajorId.Value, out var mn) ? mn : "—")</td>
                     <td class="px-5 py-3">
                         <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium @RoleBadge(u.Role)">@u.Role</span>
                     </td>

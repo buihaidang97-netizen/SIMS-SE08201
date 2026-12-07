@@ -15,3 +15,12 @@
   - Tạo cửa sổ chờ `/Login/AccountStatus` (`Views/Login/AccountStatus.cshtml`) + middleware chặn truy cập trang khác khi `profile_incomplete` hoặc `account_status != Active`; thêm `OnValidatePrincipal` trong `Program.cs` để đồng bộ khóa/đổi quyền ngay lập tức.
   - Khóa `OtpPreview` chỉ chạy `IsDevelopment()`, băm BCrypt trước khi lưu `PendingOtp.PasswordHash`, thêm cooldown 45s cho `ResendOtp`, kiểm tra trùng Email/MSSV ở Register, Profile và Admin Create/Edit, bắt `DbUpdateException` khi xóa user có FK, thêm view `Denied.cshtml`.
 - Kết quả: `dotnet build` 0 lỗi, 23/23 unit test (`UserServiceTests`, `OtpServiceTests`, `AuthorizationTests`) xanh. Chờ review PR trước khi merge vào `main`.
+
+## 2026-12-07 (Dashboard 3 vai trò, bộ lọc `/Users`, `DangSeeder`)
+- Làm gì: hoàn thiện trang Tổng quan (`Dashboard`) cho 3 vai trò Admin / Giảng viên / Sinh viên nối dữ liệu SQL Server thật kèm biểu đồ Chart.js, thêm tìm kiếm & bộ lọc cho `/Users`, và bổ sung `DangSeeder` (>= 15 bản ghi cho mọi bảng kể cả 6 bảng thông báo).
+- Làm thế nào:
+  - Dựng lớp `IDashboardRepository` / `DashboardRepository` (truy vấn chỉ đọc `AsNoTracking`) và `IDashboardService` / `DashboardService`, `DashboardController`, cùng các model tách riêng 1 class/file (`DashboardViewModel`, `DashboardKpiItem`, `DashboardChartData`, `DashboardSessionItem`, `DashboardAssignmentItem`, `DashboardPendingUserItem`, `DashboardNotificationItem`).
+  - Thêm 2 biểu đồ Chart.js cho mỗi vai trò trong `Views/Dashboard/Index.cshtml`: Admin (sinh viên theo ngành + tỷ lệ điểm danh), Giảng viên (sĩ số theo lớp + tiến độ chấm bài), Sinh viên (tiến độ điểm + tỷ lệ điểm danh).
+  - Thêm `SearchAsync(query, role, status, majorId)` xuyên 3 lớp cho `/Users` (tìm theo tên/email/MSSV, lọc vai trò, trạng thái, ngành).
+  - Thêm `SIMS/SimsDB/Seed/Members/DangSeeder.cs` (`Order = 300`, idempotent) nạp dữ liệu demo cho 6 bảng thông báo đang trống và bổ sung user/enrollment/attendance/submission.
+- Kết quả: `dotnet build` 0 lỗi, toàn bộ unit test (`DashboardServiceTests`, `UserServiceTests`, `SeederRunnerTests`) xanh, mở PR chờ review trước khi merge vào `main`.

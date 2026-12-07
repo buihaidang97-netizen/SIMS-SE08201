@@ -23,6 +23,31 @@ public class UserRepository : IUserRepository
     public Task<List<User>> GetAllAsync() =>
         _db.Users.OrderBy(u => u.UserId).ToListAsync();
 
+    public Task<List<User>> SearchAsync(string? query, string? role, string? status, int? majorId)
+    {
+        var q = _db.Users.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            var term = query.Trim();
+            q = q.Where(u =>
+                u.FullName.Contains(term)
+                || u.Email.Contains(term)
+                || (u.StudentCode != null && u.StudentCode.Contains(term)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(role))
+            q = q.Where(u => u.Role == role);
+
+        if (!string.IsNullOrWhiteSpace(status))
+            q = q.Where(u => u.Status == status);
+
+        if (majorId.HasValue)
+            q = q.Where(u => u.MajorId == majorId.Value);
+
+        return q.OrderBy(u => u.UserId).ToListAsync();
+    }
+
     public Task<bool> EmailExistsAsync(string email, int? excludeUserId = null) =>
         _db.Users.AnyAsync(u => u.Email == email && (!excludeUserId.HasValue || u.UserId != excludeUserId.Value));
 

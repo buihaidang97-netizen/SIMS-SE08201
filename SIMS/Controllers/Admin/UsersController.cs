@@ -11,13 +11,27 @@ namespace SIMS.Controllers.Admin;
 public class UsersController : Controller
 {
     private readonly IUserService _users;
+    private readonly IMajorService _majors;
 
-    public UsersController(IUserService users)
+    public UsersController(IUserService users, IMajorService majors)
     {
         _users = users;
+        _majors = majors;
     }
 
-    public async Task<IActionResult> Index() => View(await _users.GetAllAsync());
+    public async Task<IActionResult> Index(string? q, string? role, string? status, int? majorId)
+    {
+        var vm = new UserListViewModel
+        {
+            Users = await _users.SearchAsync(q, role, status, majorId),
+            Majors = await _majors.GetAllAsync(),
+            Query = q,
+            Role = role,
+            Status = status,
+            MajorId = majorId
+        };
+        return View(vm);
+    }
 
     [HttpGet]
     public IActionResult Create() => View(new UserFormViewModel());

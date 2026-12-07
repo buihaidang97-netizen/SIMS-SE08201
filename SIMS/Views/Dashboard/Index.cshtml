@@ -1,53 +1,364 @@
-@using System.Security.Claims
+@model DashboardViewModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "Tổng quan";
-    var role = User.FindFirst(ClaimTypes.Role)?.Value;
+    string RoleTitle(string r) => r switch
+    {
+        Roles.Admin => "Quản trị viên",
+        Roles.Teacher => "Giảng viên",
+        _ => "Sinh viên"
+    };
+    string ToneBadge(string tone) => tone switch
+    {
+        "amber" => "bg-amber-50 text-amber-600",
+        "sky" => "bg-sky-50 text-sky-600",
+        "violet" => "bg-violet-50 text-violet-600",
+        "rose" => "bg-rose-50 text-rose-600",
+        _ => "bg-emerald-50 text-emerald-600"
+    };
 }
-<div class="hero-v p-6 md:p-8 text-white">
-    <p class="text-sm text-white/80">Xin chào,</p>
-    <h2 class="mt-1 text-2xl md:text-3xl font-bold">@User.Identity?.Name</h2>
-    <p class="mt-2 text-sm text-white/80">Chào mừng quay lại hệ thống quản lý thông tin sinh viên SIMS.</p>
+
+<div class="hero-v p-6 md:p-7 text-white flex flex-wrap items-center justify-between gap-4">
+    <div>
+        <span class="inline-flex items-center rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold tracking-wide">@RoleTitle(Model.Role)</span>
+        <h2 class="mt-2 text-2xl md:text-3xl font-bold">Xin chào, @Model.DisplayName</h2>
+        <p class="mt-1 text-sm text-white/80">Tổng quan hoạt động của bạn trong hệ thống SIMS.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        @if (Model.Role == Roles.Admin)
+        {
+            <a asp-controller="Users" asp-action="Index" class="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50 transition-colors">
+                <i data-lucide="users" class="w-4 h-4"></i> Quản lý người dùng
+            </a>
+            <a asp-controller="Major" asp-action="Index" class="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white hover:bg-white/25 transition-colors">
+                <i data-lucide="graduation-cap" class="w-4 h-4"></i> Chuyên ngành
+            </a>
+        }
+        else if (Model.Role == Roles.Teacher)
+        {
+            <a asp-controller="Attendance" asp-action="Index" class="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50 transition-colors">
+                <i data-lucide="clipboard-check" class="w-4 h-4"></i> Điểm danh ngay
+            </a>
+            <a asp-controller="TeacherAnnouncements" asp-action="Index" class="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white hover:bg-white/25 transition-colors">
+                <i data-lucide="megaphone" class="w-4 h-4"></i> Gửi thông báo
+            </a>
+        }
+        else
+        {
+            <a asp-controller="StudentLearning" asp-action="Schedule" class="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50 transition-colors">
+                <i data-lucide="calendar-days" class="w-4 h-4"></i> Thời khóa biểu
+            </a>
+            <a asp-controller="Notifications" asp-action="Index" class="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2 text-sm font-semibold text-white hover:bg-white/25 transition-colors">
+                <i data-lucide="bell" class="w-4 h-4"></i> Hộp thư
+            </a>
+        }
+    </div>
 </div>
 
-<div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    @if (role == Roles.Admin)
+<div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    @foreach (var kpi in Model.Kpis)
     {
-        <a asp-controller="Users" asp-action="Index" class="card-v card-lift p-5 block">
-            <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                <i data-lucide="users" class="w-5 h-5"></i>
-            </span>
-            <h3 class="mt-3 font-semibold text-slate-900">Người dùng</h3>
-            <p class="mt-1 text-sm text-slate-500">Quản lý tài khoản, phân vai trò Quản trị / Giảng viên / Sinh viên.</p>
-            <span class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-emerald-600">Mở <i data-lucide="arrow-right" class="w-4 h-4"></i></span>
+        <a href="@(kpi.Url ?? "#")" class="card-v card-lift p-5 block">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-medium text-slate-500">@kpi.Label</span>
+                <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl @ToneBadge(kpi.Tone)">
+                    <i data-lucide="@kpi.Icon" class="w-4 h-4"></i>
+                </span>
+            </div>
+            <div class="mt-2 text-2xl font-extrabold text-slate-900">@kpi.Value</div>
+            <p class="mt-1 text-xs text-slate-500">@kpi.Subtext</p>
         </a>
-
-        <div class="card-v p-5 opacity-70">
-            <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400"><i data-lucide="graduation-cap" class="w-5 h-5"></i></span>
-            <h3 class="mt-3 font-semibold text-slate-900">Lớp &amp; Môn học</h3>
-            <p class="mt-1 text-sm text-slate-500">Chuyên ngành, môn học, lớp học — nhóm HIẾU đang phát triển.</p>
-        </div>
-        <div class="card-v p-5 opacity-70">
-            <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400"><i data-lucide="file-pen-line" class="w-5 h-5"></i></span>
-            <h3 class="mt-3 font-semibold text-slate-900">Bài tập &amp; Điểm danh</h3>
-            <p class="mt-1 text-sm text-slate-500">Chấm điểm, báo cáo, điểm danh — nhóm THẮNG &amp; NGỌC đang phát triển.</p>
-        </div>
-    }
-    else if (role == Roles.Teacher)
-    {
-        <div class="card-v p-5 sm:col-span-2 lg:col-span-3">
-            <h3 class="font-semibold text-slate-900">Khu vực giảng viên</h3>
-            <p class="mt-1 text-sm text-slate-500">Lớp phụ trách, bài tập, điểm danh sẽ xuất hiện ở đây khi các nhóm hoàn thành.</p>
-        </div>
-    }
-    else
-    {
-        <div class="card-v p-5 sm:col-span-2 lg:col-span-3">
-            <h3 class="font-semibold text-slate-900">Khu vực sinh viên</h3>
-            <p class="mt-1 text-sm text-slate-500">Ghi danh lớp, nộp bài, xem điểm sẽ xuất hiện ở đây khi các nhóm hoàn thành.</p>
-        </div>
     }
 </div>
+
+@if (Model.Charts.Count > 0)
+{
+    <div class="mt-6 grid gap-5 lg:grid-cols-3">
+        @for (var i = 0; i < Model.Charts.Count; i++)
+        {
+            var ch = Model.Charts[i];
+            <div class="card-v p-5 @(i == 0 ? "lg:col-span-2" : "")">
+                <div class="mb-4">
+                    <h3 class="font-bold text-slate-900">@ch.Title</h3>
+                    <p class="text-xs text-slate-500">@ch.Subtitle</p>
+                </div>
+                @if (ch.Labels.Count == 0)
+                {
+                    <div class="flex h-56 items-center justify-center rounded-xl bg-slate-50 text-sm text-slate-400">
+                        Chưa có dữ liệu thống kê để vẽ biểu đồ.
+                    </div>
+                }
+                else
+                {
+                    <div class="relative h-60">
+                        <canvas id="@ch.Id"></canvas>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@if (Model.Role == Roles.Admin)
+{
+    <div class="mt-6 grid gap-5 lg:grid-cols-3">
+        <div class="card-v p-5 lg:col-span-2">
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <div>
+                    <h3 class="font-bold text-slate-900">Tài khoản chờ xác nhận</h3>
+                    <p class="text-xs text-slate-500">Sinh viên mới đăng ký cần Quản trị viên kích hoạt.</p>
+                </div>
+                <a asp-controller="Users" asp-action="Index" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Xem tất cả →</a>
+            </div>
+            @if (Model.PendingUsers.Count == 0)
+            {
+                <p class="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">Hiện không có tài khoản nào đang chờ xác nhận.</p>
+            }
+            else
+            {
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-xs uppercase text-slate-400 border-b border-slate-100">
+                                <th class="pb-2 pr-3">Họ tên</th>
+                                <th class="pb-2 pr-3">Mã SV</th>
+                                <th class="pb-2 pr-3">Email</th>
+                                <th class="pb-2 text-right">Ngày ĐK</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-50">
+                            @foreach (var u in Model.PendingUsers)
+                            {
+                                <tr>
+                                    <td class="py-2.5 pr-3 font-medium text-slate-900">@u.FullName</td>
+                                    <td class="py-2.5 pr-3 font-mono text-xs text-slate-600">@(string.IsNullOrEmpty(u.StudentCode) ? "—" : u.StudentCode)</td>
+                                    <td class="py-2.5 pr-3 text-slate-600">@u.Email</td>
+                                    <td class="py-2.5 text-right text-xs text-slate-400">@u.CreatedAt.ToString("dd/MM/yyyy")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="card-v p-5 space-y-2.5">
+            <h3 class="font-bold text-slate-900 mb-3">Truy cập nhanh</h3>
+            <a asp-controller="Users" asp-action="Index" class="flex items-center justify-between rounded-xl border border-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                <span class="inline-flex items-center gap-2"><i data-lucide="users" class="w-4 h-4 text-emerald-600"></i> Người dùng &amp; Duyệt TK</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+            </a>
+            <a asp-controller="Major" asp-action="Index" class="flex items-center justify-between rounded-xl border border-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                <span class="inline-flex items-center gap-2"><i data-lucide="graduation-cap" class="w-4 h-4 text-emerald-600"></i> Quản lý chuyên ngành</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+            </a>
+            <a asp-controller="AdminAnnouncements" asp-action="Index" class="flex items-center justify-between rounded-xl border border-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                <span class="inline-flex items-center gap-2"><i data-lucide="megaphone" class="w-4 h-4 text-emerald-600"></i> Thông báo hệ thống</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+            </a>
+            <a asp-controller="Report" asp-action="Index" class="flex items-center justify-between rounded-xl border border-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                <span class="inline-flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-600"></i> Thống kê &amp; Báo cáo</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+            </a>
+        </div>
+    </div>
+}
+else if (Model.Role == Roles.Teacher)
+{
+    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+        <div class="card-v p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900">Lịch dạy sắp tới</h3>
+                <a asp-controller="Attendance" asp-action="Index" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Mở điểm danh →</a>
+            </div>
+            @if (Model.UpcomingSessions.Count == 0)
+            {
+                <p class="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">Chưa có buổi dạy nào sắp tới.</p>
+            }
+            else
+            {
+                <div class="space-y-2.5">
+                    @foreach (var s in Model.UpcomingSessions)
+                    {
+                        <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-3.5 py-2.5">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-900">@s.ClassCode — @s.SubjectName</div>
+                                <div class="text-xs text-slate-500">@(string.IsNullOrEmpty(s.Topic) ? "Buổi học theo lịch" : s.Topic) · Phòng @(s.Room ?? "—")</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="text-xs font-semibold text-emerald-700">@s.Date.ToString("dd/MM/yyyy")</div>
+                                <div class="text-[11px] text-slate-400">@(s.SlotNumber.HasValue ? $"Ca {s.SlotNumber}" : "—")</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="card-v p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900">Bài tập đang mở</h3>
+                <a asp-controller="Assignment" asp-action="Index" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Quản lý bài tập →</a>
+            </div>
+            @if (Model.UpcomingAssignments.Count == 0)
+            {
+                <p class="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">Không có bài tập nào đang mở hạn.</p>
+            }
+            else
+            {
+                <div class="space-y-2.5">
+                    @foreach (var a in Model.UpcomingAssignments)
+                    {
+                        <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-3.5 py-2.5">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-900">@a.Title</div>
+                                <div class="text-xs text-slate-500">Lớp @a.ClassCode · Điểm tối đa @a.MaxScore</div>
+                            </div>
+                            <span class="shrink-0 rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">Hạn @a.Deadline.ToString("dd/MM HH:mm")</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="mt-6 grid gap-5 lg:grid-cols-3">
+        <div class="card-v p-5 lg:col-span-2">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900">Lịch học sắp tới</h3>
+                <a asp-controller="StudentLearning" asp-action="Schedule" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Xem toàn bộ →</a>
+            </div>
+            @if (Model.UpcomingSessions.Count == 0)
+            {
+                <p class="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">Hiện chưa có lịch học sắp tới.</p>
+            }
+            else
+            {
+                <div class="space-y-2.5">
+                    @foreach (var s in Model.UpcomingSessions)
+                    {
+                        <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-3.5 py-2.5">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-900">@s.ClassCode — @s.SubjectName</div>
+                                <div class="text-xs text-slate-500">@(string.IsNullOrEmpty(s.Topic) ? "Buổi học theo lịch" : s.Topic) · Phòng @(s.Room ?? "—")</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="text-xs font-semibold text-emerald-700">@s.Date.ToString("dd/MM/yyyy")</div>
+                                <div class="text-[11px] text-slate-400">@(s.SlotNumber.HasValue ? $"Ca {s.SlotNumber}" : "—")</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="mt-6 pt-5 border-t border-slate-100">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-bold text-slate-900">Bài tập sắp đến hạn</h3>
+                    <a asp-controller="Submission" asp-action="Index" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Danh sách bài tập →</a>
+                </div>
+                @if (Model.UpcomingAssignments.Count == 0)
+                {
+                    <p class="rounded-xl bg-slate-50 px-4 py-4 text-center text-sm text-slate-500">Không có bài tập sắp đến hạn.</p>
+                }
+                else
+                {
+                    <div class="space-y-2">
+                        @foreach (var a in Model.UpcomingAssignments)
+                        {
+                            <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-3.5 py-2.5">
+                                <div>
+                                    <div class="text-sm font-semibold text-slate-900">@a.Title</div>
+                                    <div class="text-xs text-slate-500">Lớp @a.ClassCode · Hạn @a.Deadline.ToString("dd/MM/yyyy HH:mm")</div>
+                                </div>
+                                @if (a.Submitted)
+                                {
+                                    <span class="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                                        @(a.Score.HasValue ? $"{a.Score}/{a.MaxScore}đ" : "Đã nộp")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Chưa nộp</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card-v p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900">Thông báo mới</h3>
+                <a asp-controller="Notifications" asp-action="Index" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Hộp thư →</a>
+            </div>
+            @if (Model.RecentNotifications.Count == 0)
+            {
+                <p class="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">Chưa có thông báo nào.</p>
+            }
+            else
+            {
+                <div class="space-y-2.5">
+                    @foreach (var n in Model.RecentNotifications)
+                    {
+                        <div class="rounded-xl border @(n.IsRead ? "border-slate-100 bg-white" : "border-emerald-200 bg-emerald-50/50") px-3.5 py-2.5">
+                            <div class="text-sm font-medium text-slate-900">@n.Title</div>
+                            <div class="mt-1 text-[11px] text-slate-500">Hạn: @n.DueAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
 
 @section Scripts {
-    <script>if (window.lucide) lucide.createIcons();</script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        if (window.lucide) lucide.createIcons();
+        (function () {
+            if (!window.Chart) return;
+            var charts = @Html.Raw(JsonSerializer.Serialize(Model.Charts));
+            Chart.defaults.font.family = "'Inter','Be Vietnam Pro',sans-serif";
+            Chart.defaults.color = '#64748b';
+            charts.forEach(function (c) {
+                var el = document.getElementById(c.Id);
+                if (!el || !c.Labels || !c.Labels.length) return;
+                var isPie = c.Type === 'doughnut';
+                var isLine = c.Type === 'line';
+                new Chart(el, {
+                    type: c.Type,
+                    data: {
+                        labels: c.Labels,
+                        datasets: [{
+                            data: c.Values,
+                            backgroundColor: isLine ? 'rgba(16,185,129,0.14)' : c.Colors,
+                            borderColor: isLine ? '#10b981' : (isPie ? '#ffffff' : c.Colors),
+                            borderWidth: isPie ? 3 : 2,
+                            borderRadius: c.Type === 'bar' ? 8 : 0,
+                            fill: isLine,
+                            tension: 0.35,
+                            pointRadius: isLine ? 4 : 0,
+                            pointBackgroundColor: '#10b981',
+                            maxBarThickness: 42
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: isPie ? '64%' : undefined,
+                        plugins: {
+                            legend: { display: isPie, position: 'bottom', labels: { usePointStyle: true, padding: 14, font: { size: 12 } } }
+                        },
+                        scales: isPie ? {} : {
+                            x: { grid: { display: false } },
+                            y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.18)' }, ticks: { precision: 0 } }
+                        }
+                    }
+                });
+            });
+        })();
+    </script>
 }
