@@ -5,6 +5,7 @@ using SIMS.Interfaces;
 using SIMS.Models;
 using SIMS.Repositories;
 using SIMS.Services;
+using SIMS.Patterns.EnrollmentRules;
 using SIMS.Patterns.Factory;
 using SIMS.Patterns.Observer;
 using SIMS.Patterns.Strategy;
@@ -72,6 +73,13 @@ builder.Services.AddScoped<ISubjectService, SubjectService>();
 // HIẾU – Lớp học
 builder.Services.AddScoped<IClassRepository, ClassRepository>();
 builder.Services.AddScoped<IClassService, ClassService>();
+// HIẾU – Ghi danh: các quy tắc chạy theo đúng thứ tự đăng ký bên dưới.
+builder.Services.AddSingleton<IEnrollmentRule, ActiveStudentRule>();
+builder.Services.AddSingleton<IEnrollmentRule, MajorMatchRule>();
+builder.Services.AddSingleton<IEnrollmentRule, NotEnrolledRule>();
+builder.Services.AddSingleton<IEnrollmentRule, CapacityRule>();
+builder.Services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
+builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 // HIẾU – Lớp phụ trách (Giảng viên); điểm danh dùng lại IAttendanceService của Ngọc.
 builder.Services.AddScoped<ITeacherClassRepository, TeacherClassRepository>();
 builder.Services.AddScoped<ITeacherClassService, TeacherClassService>();

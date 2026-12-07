@@ -1,92 +1,157 @@
-@model ClassDetailDto
+@model ClassDetailPageViewModel
 @{
-    ViewData["Title"] = "Chi tiết lớp " + Model.Code;
+    var d = Model.Detail;
+    ViewData["Title"] = "Chi tiết lớp — " + d.Code;
     string[] dayNames = ["CN", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
-    var (statusText, statusCss) = Model.Status switch
+    var (statusText, statusCss, statusIcon) = d.Status switch
     {
-        1 => ("Đang học", "bg-emerald-50 text-emerald-700 border-emerald-200"),
-        2 => ("Đã đóng", "bg-rose-50 text-rose-600 border-rose-200"),
-        _ => ("Chưa mở", "bg-slate-50 text-slate-600 border-slate-200")
+        1 => ("Đang học", "bg-emerald-50 text-emerald-700 border-emerald-200", "check-circle-2"),
+        2 => ("Đã đóng", "bg-rose-50 text-rose-600 border-rose-200", "lock"),
+        _ => ("Chưa mở", "bg-slate-50 text-slate-600 border-slate-200", "clock")
     };
-    var closed = Model.Status == 2;
+    var closed = d.Status == 2;
+
+    // Tóm tắt lịch học (vd "Thứ 2 · Ca 2, Thứ 4 · Ca 2"): lấy các cặp Thứ + Ca lặp lại hằng tuần,
+    // bỏ qua buổi lẻ do đổi lịch. Lớp chỉ có buổi lẻ thì liệt kê hết.
+    var pairs = d.Sessions
+        .Where(s => s.SlotNumber != null)
+        .GroupBy(s => (Day: ((int)s.Date.DayOfWeek + 6) % 7, Slot: s.SlotNumber!.Value))
+        .ToList();
+    var weekly = pairs.Where(g => g.Count() > 1).ToList();
+    var schedule = string.Join(", ", (weekly.Count > 0 ? weekly : pairs)
+        .OrderBy(g => g.Key.Day).ThenBy(g => g.Key.Slot)
+        .Select(g => $"{dayNames[(g.Key.Day + 1) % 7]} · Ca {g.Key.Slot}"));
 }
 <partial name="_Messages" />
 
-<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-    <a asp-action="Index" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
-        <i data-lucide="arrow-left" class="w-4 h-4"></i> Danh sách lớp học
-    </a>
+<div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div>
+        <p class="text-xs font-medium text-slate-400">Admin / Lớp học</p>
+        <p class="text-lg font-bold text-slate-900">Chi tiết lớp — <span class="font-mono">@d.Code</span></p>
+    </div>
     <div class="flex items-center gap-2">
-        <a asp-action="Edit" asp-route-id="@Model.ClassId" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-600">
+        <a asp-action="Edit" asp-route-id="@d.ClassId" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-600">
             <i data-lucide="pencil" class="w-4 h-4"></i> Sửa lớp
         </a>
-        <form asp-action="Delete" asp-route-id="@Model.ClassId" method="post" data-confirm="Xóa lớp @Model.Code?" onsubmit="return confirm(this.dataset.confirm);">
-            <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-1.5 text-sm font-medium text-rose-600 hover:bg-rose-50">
-                <i data-lucide="trash-2" class="w-4 h-4"></i> Xóa lớp
-            </button>
-        </form>
+        <a asp-action="Index" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Quay lại
+        </a>
     </div>
 </div>
 
-<div class="card-v mb-5 flex flex-wrap items-start justify-between gap-4 p-6">
-    <div>
-        <h2 class="text-xl font-bold text-slate-900"><span class="font-mono">@Model.Code</span>@(string.IsNullOrEmpty(Model.Name) ? "" : " — " + Model.Name)</h2>
-        <p class="mt-1 text-sm text-slate-600"><span class="font-mono">@Model.SubjectCode</span> — @Model.SubjectName · Ngành @Model.MajorName</p>
-        <p class="mt-2 text-xs text-slate-500">
-            Giảng viên: <b class="text-slate-800">@(Model.TeacherName ?? "Chưa phân công")</b>
-            · Học kỳ <b>@(Model.Semester ?? "—")</b>
-            · Thời gian: <b>@(Model.StartDate?.ToString("dd/MM/yyyy") ?? "—") → @(Model.EndDate?.ToString("dd/MM/yyyy") ?? "—")</b>
-            · <b>@Model.TotalSessions buổi</b>
-            · Sĩ số <b>@Model.Students.Count/@Model.Capacity</b>
-        </p>
-    </div>
-    <span class="inline-flex rounded-full border px-3 py-1 text-xs font-medium @statusCss">@statusText</span>
-</div>
-
-<div class="grid grid-cols-1 gap-5 xl:grid-cols-3">
-    <div class="card-v overflow-hidden xl:col-span-1">
-        <div class="border-b border-slate-100 px-5 py-3">
-            <h3 class="text-base font-semibold text-slate-900">Sinh viên trong lớp (@Model.Students.Count)</h3>
-            <p class="text-xs text-slate-400">Xếp sinh viên vào lớp sẽ có ở chức năng Ghi danh.</p>
+<div class="flex flex-col gap-5">
+    @* Thông tin lớp *@
+    <div class="card-v flex flex-wrap items-start justify-between gap-4 p-5">
+        <div>
+            <h2 class="text-xl font-extrabold text-slate-900"><span class="font-mono">@d.Code</span>@(string.IsNullOrEmpty(d.Name) ? "" : " — " + d.Name)</h2>
+            <p class="mt-1 text-sm text-slate-600"><span class="font-mono">@d.SubjectCode</span> — @d.SubjectName · Ngành @(d.MajorCode == null ? d.MajorName : $"{d.MajorCode} - {d.MajorName}")</p>
+            <p class="mt-1.5 text-xs text-slate-500">
+                Giảng viên: <b class="text-slate-800">@(d.TeacherName ?? "Chưa phân công")</b>
+                · Thời gian: <b>@(d.StartDate?.ToString("dd/MM/yyyy") ?? "—") → @(d.EndDate?.ToString("dd/MM/yyyy") ?? "—")</b>
+                · <b>@d.TotalSessions buổi</b>
+                @if (schedule.Length > 0) { <text>· @schedule</text> }
+            </p>
+            <p class="mt-1 text-xs text-slate-500">
+                Học kỳ <b>@(d.Semester ?? "—")</b> · Sĩ số <b>@d.Students.Count/@d.Capacity</b>
+            </p>
         </div>
-        @if (Model.Students.Count == 0)
-        {
-            <p class="px-5 py-6 text-center text-sm text-slate-400">Chưa có sinh viên nào trong lớp.</p>
-        }
-        @foreach (var sv in Model.Students)
-        {
-            <div class="border-t border-slate-50 px-5 py-2.5">
-                <div class="text-sm font-medium text-slate-900">@sv.FullName</div>
-                <div class="text-xs text-slate-500"><span class="font-mono font-semibold text-emerald-700">@(sv.StudentCode ?? "—")</span> · @sv.Email</div>
-            </div>
-        }
+        <span class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold @statusCss">
+            <i data-lucide="@statusIcon" class="w-3.5 h-3.5"></i> @statusText
+        </span>
     </div>
 
-    <div class="card-v overflow-hidden xl:col-span-2">
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        @* Sinh viên trong lớp – desktop: khung cao cố định bằng khung xếp SV, danh sách cuộn bên trong *@
+        <div class="card-v flex flex-col overflow-hidden lg:h-[420px]" id="studentPanel">
+            @* Cùng cấu trúc với khung "Xếp sinh viên vào lớp" (tiêu đề | thân p-4: ô tìm + khung danh sách) để 2 ô tìm thẳng hàng. *@
+            <div class="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-3">
+                <h3 class="text-base font-semibold text-slate-900">Sinh viên trong lớp (@d.Students.Count)</h3>
+                <span class="text-xs text-slate-400">Sĩ số @d.Students.Count/@d.Capacity</span>
+            </div>
+            <div class="flex min-h-0 flex-1 flex-col p-4">
+                <div class="relative mb-3 shrink-0">
+                    <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+                    <label for="studentSearch" class="sr-only">Tìm sinh viên trong lớp</label>
+                    <input type="search" id="studentSearch" maxlength="100" autocomplete="off" placeholder="Tìm mã, tên, email..." disabled="@(d.Students.Count == 0)"
+                           class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none disabled:bg-slate-50" />
+                </div>
+                <div id="studentList" class="max-h-[420px] min-h-0 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/60 px-2 py-1 lg:max-h-none lg:flex-1">
+                    @if (d.Students.Count == 0)
+                    {
+                        <p class="py-4 text-center text-sm text-slate-400">Chưa có sinh viên nào trong lớp.</p>
+                    }
+                    @foreach (var sv in d.Students)
+                    {
+                        <div class="student-row flex items-center justify-between gap-3 border-b border-slate-100 px-1.5 py-2 last:border-b-0" data-search="@($"{sv.StudentCode} {sv.FullName} {sv.Email}".ToLowerInvariant())">
+                            <div class="min-w-0">
+                                <div class="truncate text-sm font-semibold text-slate-900">@sv.FullName</div>
+                                <div class="truncate text-xs text-slate-500"><span class="font-mono font-semibold text-emerald-700">@(sv.StudentCode ?? "—")</span> · @sv.Email</div>
+                            </div>
+                            @if (Model.Enroll.CanEnroll)
+                            {
+                                <form asp-controller="Enrollment" asp-action="Remove" method="post" class="shrink-0"
+                                      data-confirm="Xóa @sv.FullName khỏi lớp @d.Code?" onsubmit="return confirm(this.dataset.confirm);">
+                                    <input type="hidden" name="classId" value="@d.ClassId" />
+                                    <input type="hidden" name="userId" value="@sv.UserId" />
+                                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-rose-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-600">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    }
+                    <p id="studentNoMatch" class="hidden py-4 text-center text-sm text-slate-400">Không tìm thấy sinh viên phù hợp.</p>
+                </div>
+            </div>
+        </div>
+
+        <partial name="_EnrollStudents" model="Model" />
+    </div>
+
+    @* Lịch các buổi học *@
+    <div class="card-v overflow-hidden">
         <div class="border-b border-slate-100 px-5 py-3">
-            <h3 class="text-base font-semibold text-slate-900">Lịch các buổi học (@Model.Sessions.Count buổi)</h3>
-            <p class="text-xs text-slate-400">Đổi lịch một buổi sẽ tự động gửi thông báo tới sinh viên của lớp.</p>
+            <h3 class="text-base font-semibold text-slate-900">Lịch các buổi học (@d.Sessions.Count / @d.TotalSessions buổi)</h3>
+            <p class="text-xs text-slate-400">Đổi lịch buổi học sẽ tự động gửi thông báo tới giảng viên và toàn bộ sinh viên lớp.</p>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm" id="sessionTable">
                 <thead>
                     <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400 border-b border-slate-100">
-                        <th class="px-4 py-2.5">Buổi</th>
+                        <th class="px-4 py-2.5">Buổi số</th>
                         <th class="px-4 py-2.5">Ngày học</th>
                         <th class="px-4 py-2.5">Ca học</th>
-                        <th class="px-4 py-2.5">Phòng</th>
-                        <th class="px-4 py-2.5"></th>
+                        <th class="px-4 py-2.5">Phòng học</th>
+                        <th class="px-4 py-2.5 text-right">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-50">
-                    @foreach (var s in Model.Sessions)
+                    @foreach (var s in d.Sessions)
                     {
                         var locked = closed || s.HasAttendance;
                         <tr>
-                            <td class="px-4 py-2.5 font-semibold">Buổi @s.Number</td>
+                            <td class="px-4 py-2.5 font-bold">Buổi @s.Number</td>
                             <td class="px-4 py-2.5 tabular-nums"><b>@s.Date.ToString("dd/MM/yyyy")</b> <span class="text-xs text-slate-400">(@dayNames[(int)s.Date.DayOfWeek])</span></td>
-                            <td class="px-4 py-2.5">@(s.SlotNumber == null ? "—" : $"Ca {s.SlotNumber} ({s.StartTime:HH\\:mm}–{s.EndTime:HH\\:mm})")</td>
-                            <td class="px-4 py-2.5">@(s.RoomName ?? "—")</td>
+                            <td class="px-4 py-2.5">
+                                @if (s.SlotNumber == null)
+                                {
+                                    <span class="text-slate-400">—</span>
+                                }
+                                else
+                                {
+                                    <span class="inline-flex rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700">Ca @s.SlotNumber (@s.StartTime?.ToString("HH\\:mm")–@s.EndTime?.ToString("HH\\:mm"))</span>
+                                }
+                            </td>
+                            <td class="px-4 py-2.5">
+                                @if (s.RoomName == null)
+                                {
+                                    <span class="text-slate-400">—</span>
+                                }
+                                else
+                                {
+                                    <span class="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-600">@s.RoomName</span>
+                                }
+                            </td>
                             <td class="px-4 py-2.5 text-right">
                                 @if (locked)
                                 {
@@ -94,7 +159,7 @@
                                 }
                                 else
                                 {
-                                    <a asp-action="Reschedule" asp-route-id="@s.SessionId" class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50">
+                                    <a asp-action="Reschedule" asp-route-id="@s.SessionId" class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100">
                                         <i data-lucide="calendar" class="w-3.5 h-3.5"></i> Đổi lịch
                                     </a>
                                 }
@@ -108,5 +173,46 @@
 </div>
 
 @section Scripts {
-    <script>if (window.lucide) lucide.createIcons();</script>
+    <script>
+        if (window.lucide) lucide.createIcons();
+
+        // Lọc danh sách sinh viên trong lớp theo mã, tên, email (lọc tại trình duyệt, không gọi server).
+        (function () {
+            const input = document.getElementById('studentSearch');
+            if (!input) return;
+            const rows = document.querySelectorAll('#studentList .student-row');
+            const noMatch = document.getElementById('studentNoMatch');
+            input.addEventListener('input', function () {
+                const q = input.value.trim().toLowerCase();
+                let shown = 0;
+                rows.forEach(function (row) {
+                    const match = !q || row.dataset.search.includes(q);
+                    row.classList.toggle('hidden', !match);
+                    if (match) shown++;
+                });
+                noMatch.classList.toggle('hidden', shown > 0);
+            });
+        })();
+
+        // Khối xếp SV: đổi ngành thì lọc ngay; "Chọn tất cả"; chặn gửi khi chưa tick ai (server cũng kiểm tra).
+        (function () {
+            const filter = document.getElementById('enrollFilter');
+            const form = document.getElementById('enrollForm');
+            if (!filter || !form) return;
+            document.getElementById('enrollMajor').addEventListener('change', function () { filter.submit(); });
+
+            const boxes = form.querySelectorAll('.enroll-chk');
+            const all = document.getElementById('enrollSelectAll');
+            all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); });
+            boxes.forEach(function (b) {
+                b.addEventListener('change', function () { all.checked = [...boxes].every(function (x) { return x.checked; }); });
+            });
+            form.addEventListener('submit', function (e) {
+                if (![...boxes].some(function (b) { return b.checked; })) {
+                    e.preventDefault();
+                    alert('Chọn ít nhất 1 sinh viên để xếp vào lớp');
+                }
+            });
+        })();
+    </script>
 }

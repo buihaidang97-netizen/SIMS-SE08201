@@ -10,7 +10,6 @@ namespace SIMS.Controllers;
 [Authorize]
 public class ModulesController : Controller
 {
-    public IActionResult Enrollments() => Frame("Ghi danh", "HIẾU", "Sinh viên ghi danh lớp, kiểm tra giới hạn tín chỉ.");
 
     public IActionResult Assignments() => User.IsInRole(SIMS.SimsDB.Entities.Roles.Student)
         ? RedirectToAction("Index", "Submission") : RedirectToAction("Index", "Assignment");

@@ -6,17 +6,19 @@ using SIMS.Controllers.Admin;
 using SIMS.Models;
 using SIMS.SimsDB.Entities;
 using SIMS.Tests.Helpers.Hieu;
+using SIMS.Tests.Unit.Enrollments;
 
 namespace SIMS.Tests.Unit.Classes;
 
 public sealed class ClassControllerTests
 {
     private readonly FakeClassService _service = new();
+    private readonly FakeEnrollmentService _enrollments = new();
     private readonly ClassController _controller;
 
     public ClassControllerTests()
     {
-        _controller = new ClassController(_service).WithTempData();
+        _controller = new ClassController(_service, _enrollments).WithTempData();
         _controller.ControllerContext.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, "1"), new Claim(ClaimTypes.Role, Roles.Admin)], "Test"));
     }
@@ -36,6 +38,25 @@ public sealed class ClassControllerTests
     {
         var attr = Assert.Single(typeof(ClassController).GetCustomAttributes(typeof(AuthorizeAttribute), true).Cast<AuthorizeAttribute>());
         Assert.Equal(Roles.Admin, attr.Roles);
+    }
+
+    [Fact]
+    public async Task Details_Found_ReturnsDetailWithEnrollPanelAndPassesFilter()
+    {
+        _service.Detail = new ClassDetailDto(7, "SE1801", null, "CNTT", "WEB301", "Web", null, 30, null, 1, null, null, 0, [], []);
+
+        var view = Assert.IsType<ViewResult>(await _controller.Details(7, "an", 0));
+
+        var model = Assert.IsType<ClassDetailPageViewModel>(view.Model);
+        Assert.Same(_service.Detail, model.Detail);
+        Assert.Same(_enrollments.Panel, model.Enroll);
+        Assert.Equal((7, "an", (int?)0), _enrollments.LastPanel);
+    }
+
+    [Fact]
+    public async Task Details_Missing_ReturnsNotFound()
+    {
+        Assert.IsType<NotFoundResult>(await _controller.Details(404, null, null));
     }
 
     [Fact]

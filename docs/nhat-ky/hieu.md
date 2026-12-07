@@ -2,6 +2,12 @@
 
 <!-- Thêm mục mới lên trên cùng. Xem mẫu trong README.md cùng thư mục. -->
 
+## 2026-12-07 (ghi danh)
+- Làm gì: Xếp sinh viên vào lớp / Ghi danh cho Admin (nhánh `feat/hieu-enrollment`). Trang Chi tiết lớp dựng lại theo prototype `admin-class-show`: thêm ô tìm SV trong lớp, khối "Xếp sinh viên vào lớp" (tìm, lọc ngành, chọn nhiều, Chọn tất cả), nút Xóa SV khỏi lớp. Bỏ menu Admin "Ghi danh" và "Bài tập & chấm điểm". (2813276 → b78ca9b)
+- Làm thế nào: mỗi quy tắc là 1 class `IEnrollmentRule` trong `Patterns/EnrollmentRules`: SV đang hoạt động, đúng ngành, chưa ở lớp, lớp còn chỗ. `EnrollmentService` chỉ chạy lần lượt các rule (SRP/OCP: thêm rule không sửa Service/Controller); lớp đã đóng thì chặn cả lô. Lưu trong giao dịch Serializable, sĩ số tính cả SV vừa nhận ở cùng lô. Xóa SV chặn khi đã có điểm danh/bài nộp. Đã chốt: bỏ giới hạn tín chỉ, bỏ tiên quyết, không làm SV tự đăng ký. Đụng file chung: 6 dòng DI `Program.cs`, bỏ 2 link `_Layout.cshtml`, bỏ `ModulesController.Enrollments()`. `HieuSeeder` thêm 8 SV demo HS0001–HS0008.
+- Test: Unit 42 (13 rule + 20 service + 9 controller) + 2 `ClassController.Details` + 1 seeder; Integration 4 (SQL thật, phân quyền, antiforgery); E2E 1. Toàn bộ 667/667 xanh.
+- Vướng / còn lại: seeder thành viên chỉ chạy ở Development nên E2E tự tạo lớp + SV. Bước sau: màn Lớp phụ trách của GV.
+
 ## 2026-12-07 (lớp học – điều chỉnh)
 - Làm gì: trang Mở lớp bỏ ô Sức chứa/Học kỳ/Trạng thái; trạng thái lớp tự chuyển theo ngày; bảng xem nhanh lịch học thẳng cột; gợi ý ô nhập ngắn gọn (b1b3a96, 74c4206).
 - Làm thế nào: `ClassStatusRules` tính Chưa mở / Đang học / Đã đóng theo ngày bắt đầu – buổi cuối mỗi lần đọc; sức chứa lấy theo phòng (mặc định 40), học kỳ suy từ ngày bắt đầu. Trang Sửa giữ Sức chứa + Học kỳ.
