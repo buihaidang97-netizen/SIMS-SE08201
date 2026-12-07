@@ -11,7 +11,7 @@
     @if(Model.Rows.Count == 0) { <div class="card-v learning-empty"><i data-lucide="calendar-days" aria-hidden="true"></i><h3>Không có buổi học trong tuần này</h3><p>Chọn một tuần có lịch học ở phía trên hoặc quay về tuần hiện tại.</p></div> }
     <p class="learning-scroll-hint">Vuốt ngang lịch để xem đủ các ngày trong tuần.</p>
     <div class="card-v learning-table-wrap"><table class="timetable"><caption class="sr-only">Lịch học từ @Model.Week.ToString("dd/MM/yyyy") đến @Model.End.ToString("dd/MM/yyyy")</caption><thead><tr><th>Ca học</th>@for(var day = 0; day < 7; day++) { var date = Model.Week.AddDays(day); <th class="@(date == Model.Today ? "is-today" : "")">@dayLabels[day]<small>@date.ToString("dd/MM")</small></th> }</tr></thead><tbody>
-    @foreach(var slot in StudentScheduleViewModel.Slots)
+    @foreach(var slot in Model.Slots)
     {
         <tr><th scope="row">Ca @slot.Number<small>@slot.Label</small></th>@for(var day = 0; day < 7; day++) { var date = Model.Week.AddDays(day); var sessions = Model.Rows.Where(item => item.Day == date && item.SlotNumber == slot.Number).OrderBy(item => item.Date).ToArray(); <td class="@(date == Model.Today ? "is-today" : "")">@foreach(var item in sessions) { <partial name="_ScheduleCard" model="item" /> } @if(sessions.Length == 0) { <span class="timetable-empty" aria-label="Không có buổi học">—</span> }</td> }</tr>
     }

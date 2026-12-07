@@ -13,7 +13,7 @@ using SIMS.Tests.Fakes.Observer;
 namespace SIMS.Tests.Integration;
 
 [Trait("Category", "SqlServer")]
-public sealed class PrototypeScreensIntegrationTests : IAsyncLifetime
+public sealed partial class PrototypeScreensIntegrationTests : IAsyncLifetime
 {
     private readonly AttendanceSqlServerFixture _fixture = new();
     private static readonly DateTimeOffset Now = new(2026, 12, 5, 2, 30, 0, TimeSpan.Zero);
