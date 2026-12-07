@@ -27,13 +27,12 @@ public sealed class MajorControllerTests
     }
 
     [Fact]
-    public async Task Index_ReturnsViewWithListFromService()
+    public async Task Index_PassesSearchSortFilter_ReturnsViewWithListPage()
     {
-        _service.List = [new MajorListItemDto(1, "IT", "CNTT", null, 0, 0)];
+        var view = Assert.IsType<ViewResult>(await _controller.Index("it", MajorSort.MostStudents, MajorQuickFilter.Empty));
 
-        var view = Assert.IsType<ViewResult>(await _controller.Index());
-
-        Assert.Same(_service.List, view.Model);
+        Assert.Same(_service.ListPage, view.Model);
+        Assert.Equal(("it", MajorSort.MostStudents, MajorQuickFilter.Empty), _service.LastListQuery);
     }
 
     [Fact]

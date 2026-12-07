@@ -16,6 +16,35 @@ public class MajorService : IMajorService
     /// <summary>Danh sách chuyên ngành sắp theo mã, kèm số môn và số sinh viên.</summary>
     public Task<List<MajorListItemDto>> GetAllAsync() => _repo.GetAllWithCountsAsync();
 
+    /// <summary>
+    /// Lọc theo từ khóa trước, đếm số ngành của từng chip trên tập đó, rồi mới áp chip và sắp xếp.
+    /// </summary>
+    public async Task<MajorListViewModel> GetListAsync(string? search, MajorSort sort = MajorSort.Code, MajorQuickFilter filter = MajorQuickFilter.All)
+    {
+        if (!Enum.IsDefined(filter)) filter = MajorQuickFilter.All;
+        if (!Enum.IsDefined(sort)) sort = MajorSort.Code;
+        search = ListSearch.Normalize(search);
+        var all = await _repo.GetAllWithCountsAsync();
+        var matched = all.Where(m => ListSearch.Matches(search, m.Code, m.Name, m.Description)).ToList();
+        var counts = Enum.GetValues<MajorQuickFilter>().ToDictionary(f => f, f => matched.Count(m => Is(m, f)));
+        var rows = matched.Where(m => Is(m, filter));
+        rows = sort switch
+        {
+            MajorSort.MostStudents => rows.OrderByDescending(m => m.StudentCount).ThenBy(m => m.Code),
+            MajorSort.MostSubjects => rows.OrderByDescending(m => m.SubjectCount).ThenBy(m => m.Code),
+            _ => rows.OrderBy(m => m.Code)
+        };
+        return new MajorListViewModel(rows.ToList(), search, sort, filter, counts, all.Count);
+    }
+
+    private static bool Is(MajorListItemDto m, MajorQuickFilter filter) => filter switch
+    {
+        MajorQuickFilter.HasStudents => m.StudentCount > 0,
+        MajorQuickFilter.NoSubjects => m.SubjectCount == 0,
+        MajorQuickFilter.Empty => m.SubjectCount == 0 && m.StudentCount == 0,
+        _ => true
+    };
+
     public Task<Major?> GetByIdAsync(int id) => _repo.GetByIdAsync(id);
 
     /// <summary>Thêm chuyên ngành. Mã được chuẩn hóa in hoa và không được trùng ngành khác.</summary>

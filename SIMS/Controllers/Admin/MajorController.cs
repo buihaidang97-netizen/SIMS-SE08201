@@ -16,7 +16,8 @@ public class MajorController : Controller
         _majors = majors;
     }
 
-    public async Task<IActionResult> Index() => View(await _majors.GetAllAsync());
+    public async Task<IActionResult> Index(string? q, MajorSort sort = MajorSort.Code, MajorQuickFilter filter = MajorQuickFilter.All) =>
+        View(await _majors.GetListAsync(q, sort, filter));
 
     [HttpGet]
     public IActionResult Create() => View(new MajorFormViewModel());
