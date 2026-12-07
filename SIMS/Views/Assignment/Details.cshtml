@@ -1,0 +1,56 @@
+@model AssignmentDetailsViewModel
+@{
+    var a = Model.Assignment;
+    ViewData["Title"] = a.Title;
+    var missing = Math.Max(0, Model.Counts.StudentCount - Model.Counts.SubmittedCount);
+}
+<partial name="~/Views/Class/_Messages.cshtml" />
+
+<div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <div>
+        <a asp-action="Index" class="mb-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-emerald-700"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Danh sách bài tập</a>
+        <h2 class="text-lg font-bold text-slate-900">@a.Title</h2>
+        <p class="text-sm text-slate-500">@AssignmentTypes.Label(a.Type) · Lớp <span class="font-mono font-semibold text-emerald-700">@a.ClassCode</span> · @a.SubjectName · GV @(a.TeacherName ?? "chưa phân công")</p>
+    </div>
+    @if (Model.CanManage)
+    {
+        <div class="flex gap-2">
+            <a asp-action="Edit" asp-route-id="@a.AssignmentId" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"><i data-lucide="pencil" class="w-4 h-4"></i> Sửa</a>
+            <a asp-controller="Grading" asp-action="Index" asp-route-id="@a.AssignmentId" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600"><i data-lucide="check-square" class="w-4 h-4"></i> Chấm bài</a>
+            @if (Model.Counts.SubmittedCount == 0)
+            {
+                <form asp-action="Delete" asp-route-id="@a.AssignmentId" method="post" data-confirm="Xóa bài tập @a.Title? Câu hỏi và file đề cũng bị xóa." onsubmit="return confirm(this.dataset.confirm);">
+                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i> Xóa</button>
+                </form>
+            }
+        </div>
+    }
+</div>
+
+<div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="card-v p-4"><div class="text-xs text-slate-500">Hạn nộp</div><div class="mt-1 font-bold tabular-nums text-slate-900">@a.Deadline.ToString("dd/MM/yyyy HH:mm")</div><div class="text-xs @(a.IsOpen ? "text-emerald-600" : "text-slate-400")">@(a.IsOpen ? "Đang mở" : "Đã đóng")</div></div>
+    <div class="card-v p-4"><div class="text-xs text-slate-500">Sĩ số</div><div class="mt-1 text-xl font-bold text-slate-900">@Model.Counts.StudentCount</div></div>
+    <div class="card-v p-4"><div class="text-xs text-slate-500">Đã nộp / chưa nộp</div><div class="mt-1 text-xl font-bold text-slate-900">@Model.Counts.SubmittedCount <span class="text-sm font-medium text-slate-400">/ @missing</span></div></div>
+    <div class="card-v p-4"><div class="text-xs text-slate-500">Đã chấm</div><div class="mt-1 text-xl font-bold text-slate-900">@Model.Counts.GradedCount</div><div class="text-xs text-slate-400">@(a.GradesPublishedAt != null ? $"Công bố {a.GradesPublishedAt:dd/MM HH:mm}" : "Chưa công bố điểm")</div></div>
+</div>
+
+<div class="card-v mb-4 p-5">
+    <h3 class="mb-2 text-sm font-semibold text-slate-900">Mô tả</h3>
+    <p class="whitespace-pre-wrap text-sm text-slate-600">@(string.IsNullOrWhiteSpace(a.Description) ? "Không có mô tả." : a.Description)</p>
+    <div class="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
+        <span>Thang điểm: <b class="text-slate-700">@a.MaxScore.ToString("0.##")</b></span>
+        @if (a.IsQuiz) { <span>Cho xem đáp án sau khi nộp: <b class="text-slate-700">@(a.ShowAnswers ? "Có" : "Không")</b></span> }
+        @if (a.AttachmentName != null)
+        {
+            <a asp-action="Attachment" asp-route-id="@a.AssignmentId" class="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i> @a.AttachmentName</a>
+        }
+    </div>
+</div>
+
+@if (a.IsQuiz)
+{
+    <div class="card-v p-5">
+        <h3 class="mb-3 text-sm font-semibold text-slate-900">Ngân hàng câu hỏi (@Model.Questions.Count câu)</h3>
+        <partial name="_QuizReview" model="Model.Questions" />
+    </div>
+}

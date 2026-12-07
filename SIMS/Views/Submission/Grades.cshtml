@@ -1,0 +1,58 @@
+@model StudentGradesViewModel
+@{
+    ViewData["Title"] = "Bảng điểm";
+    const string th = "whitespace-nowrap px-4 py-2.5";
+}
+<div class="mb-4">
+    <h2 class="text-lg font-bold text-slate-900">Bảng điểm</h2>
+    <p class="text-sm text-slate-500">Điểm từng bài tập; trung bình quy về thang 10 và chỉ tính bài đã có điểm được công bố.</p>
+</div>
+
+<div class="mb-4 grid gap-3 sm:grid-cols-3">
+    <div class="card-v p-4"><div class="text-xs text-slate-500">Điểm TB tích lũy</div><div class="mt-1 text-2xl font-bold text-emerald-700">@(Model.OverallAverage10?.ToString("0.00") ?? "—")</div><div class="text-xs text-slate-400">@Model.Rank</div></div>
+    <div class="card-v p-4"><div class="text-xs text-slate-500">Bài đã có điểm</div><div class="mt-1 text-2xl font-bold text-slate-900">@Model.ScoredCount<span class="text-base font-medium text-slate-400">/@Model.TotalCount</span></div></div>
+    <div class="card-v p-4"><div class="text-xs text-slate-500">Tín chỉ đang học</div><div class="mt-1 text-2xl font-bold text-slate-900">@Model.Credits</div></div>
+</div>
+
+<form method="get" class="mb-4 flex flex-wrap items-center gap-2">
+    <select name="classId" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+        <option value="">Tất cả lớp</option>
+        @foreach (var (id, label) in Model.Classes)
+        {
+            <option value="@id" selected="@(Model.ClassId == id)">@label</option>
+        }
+    </select>
+    <input name="search" value="@Model.Search" placeholder="Tìm bài hoặc môn..." class="w-56 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" />
+    <button class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100">Lọc</button>
+</form>
+
+@if (Model.Groups.Count == 0)
+{
+    <div class="card-v p-8 text-center text-sm text-slate-400">Chưa có bài tập nào.</div>
+}
+<div class="space-y-4">
+    @foreach (var g in Model.Groups)
+    {
+        <div class="card-v overflow-hidden">
+            <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                <div><span class="font-mono font-bold text-emerald-700">@g.ClassCode</span> <span class="text-sm text-slate-600">· @g.SubjectName</span></div>
+                <div class="text-sm text-slate-500">TB: <b class="text-slate-900">@(g.Average10?.ToString("0.00") ?? "—")</b></div>
+            </div>
+            <table class="w-full text-sm">
+                <thead><tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400"><th class="@th">Bài tập</th><th class="@th">Loại</th><th class="@th">Hạn nộp</th><th class="@th">Trạng thái</th><th class="@th">Điểm</th></tr></thead>
+                <tbody class="divide-y divide-slate-50">
+                    @foreach (var item in g.Items)
+                    {
+                        <tr class="hover:bg-slate-50/60">
+                            <td class="px-4 py-2.5"><a asp-action="Details" asp-route-id="@item.Row.AssignmentId" class="font-medium text-slate-900 hover:text-emerald-700">@item.Row.Title</a></td>
+                            <td class="px-4 py-2.5 text-slate-600">@AssignmentTypes.Label(item.Row.Type)</td>
+                            <td class="px-4 py-2.5 whitespace-nowrap tabular-nums text-slate-600">@item.Row.Deadline.ToString("dd/MM/yyyy")</td>
+                            <td class="px-4 py-2.5"><partial name="_StatusBadge" model="item" /></td>
+                            <td class="px-4 py-2.5 font-semibold tabular-nums">@(item.VisibleScore is { } sc ? $"{sc:0.##}/{item.Row.MaxScore:0.##}" : "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

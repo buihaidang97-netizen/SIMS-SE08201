@@ -1,0 +1,21 @@
+@model StudentAssignmentItem
+@* Nhãn trạng thái bài tập phía sinh viên: Chưa nộp / Quá hạn / Đã nộp · Chờ chấm / Đã chấm X. *@
+@if (!Model.HasSubmitted)
+{
+    if (Model.IsOpen && Model.Row.IsEnrolled)
+    {
+        <span class="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Chưa nộp</span>
+    }
+    else
+    {
+        <span class="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-600">Quá hạn · Không nộp</span>
+    }
+}
+else if (Model.VisibleScore is { } score)
+{
+    <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Đã chấm @score.ToString("0.##")/@Model.Row.MaxScore.ToString("0.##")</span>
+}
+else
+{
+    <span class="inline-flex rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">Đã nộp · Chờ chấm</span>
+}

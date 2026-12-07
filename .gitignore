@@ -22,3 +22,6 @@ coverage.cobertura.xml
 mytask/
 CLAUDE.md
 claude.md
+
+# File người dùng tải lên khi chạy app (bài nộp, đề bài, học liệu)
+SIMS/App_Data/

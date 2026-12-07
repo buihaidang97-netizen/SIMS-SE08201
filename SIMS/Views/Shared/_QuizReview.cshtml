@@ -1,0 +1,43 @@
+@model IReadOnlyList<QuizQuestionViewModel>
+@* Danh sách câu hỏi quiz kèm câu trả lời/đáp án (chỉ những trường Service cho phép mới có giá trị). *@
+<div class="space-y-3">
+@foreach (var q in Model)
+{
+    var border = q.IsCorrect switch { true => "border-emerald-200", false => "border-rose-200", _ => "border-slate-200" };
+    <div class="rounded-xl border @border bg-white p-4">
+        <div class="mb-2 flex items-start justify-between gap-3">
+            <div class="text-sm font-semibold text-slate-900">Câu @q.Number. <span class="whitespace-pre-wrap font-normal">@q.Content</span></div>
+            <div class="flex shrink-0 items-center gap-1.5">
+                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">@QuestionTypes.Label(q.QuestionType)</span>
+                @if (q.IsCorrect == true) { <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Đúng</span> }
+                @if (q.IsCorrect == false) { <span class="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-600">Sai</span> }
+            </div>
+        </div>
+        @if (q.IsFillBlank)
+        {
+            <div class="text-sm text-slate-600">Trả lời: <span class="font-medium text-slate-900">@(q.Answer ?? "(bỏ trống)")</span></div>
+            @if (q.CorrectText != null) { <div class="text-sm text-emerald-700">Đáp án chấp nhận: @q.CorrectText</div> }
+        }
+        else
+        {
+            <ul class="grid gap-1.5 sm:grid-cols-2">
+                @foreach (var (key, text) in q.Options)
+                {
+                    var chosen = string.Equals(q.Answer, key, StringComparison.OrdinalIgnoreCase);
+                    var correct = string.Equals(q.CorrectAnswer, key, StringComparison.OrdinalIgnoreCase);
+                    var css = correct ? "border-emerald-300 bg-emerald-50 text-emerald-800" : chosen ? "border-rose-300 bg-rose-50 text-rose-700" : "border-slate-200 text-slate-600";
+                    <li class="flex items-start gap-2 rounded-lg border px-3 py-1.5 text-sm @css">
+                        <span class="font-bold">@key.</span><span class="whitespace-pre-wrap">@text</span>
+                        @if (chosen) { <i data-lucide="mouse-pointer-click" class="ml-auto h-3.5 w-3.5 shrink-0"></i> }
+                    </li>
+                }
+            </ul>
+            @if (q.Answer == null && q.IsCorrect != null) { <div class="mt-1 text-xs text-slate-400">Bỏ trống câu này.</div> }
+        }
+        @if (!string.IsNullOrWhiteSpace(q.Explanation))
+        {
+            <div class="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600"><span class="font-semibold">Giải thích:</span> @q.Explanation</div>
+        }
+    </div>
+}
+</div>
