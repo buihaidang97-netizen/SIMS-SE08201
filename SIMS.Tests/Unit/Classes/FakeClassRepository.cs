@@ -50,9 +50,13 @@ internal sealed class FakeClassRepository : IClassRepository
         return classRoom;
     }
 
+    /// <summary>Đặt sẵn danh sách trả về (test bộ lọc); null thì dựng từ Classes.</summary>
+    public List<ClassListItemDto>? ListResult { get; set; }
+
     public Task<List<ClassListItemDto>> GetListAsync(DateTime today)
     {
         LastListToday = today;
+        if (ListResult != null) return Task.FromResult(ListResult.ToList());
         return Task.FromResult(Classes.Select(c => new ClassListItemDto(c.ClassId, c.Code, c.Name, "Ngành", "SUB", "Môn", null, 0,
             c.Capacity, c.Semester, c.Status, 0, c.TotalSessions, c.StartDate, c.EndDate)).ToList());
     }

@@ -1,6 +1,18 @@
-@model List<SubjectListItemDto>
+@model SubjectListViewModel
 @{
-    ViewData["Title"] = "Môn học";
+    ViewData["Title"] = "Quản lý môn học";
+    var chips = new (SubjectQuickFilter Value, string Label, string Icon)[]
+    {
+        (SubjectQuickFilter.All, "Tất cả", "layout-grid"),
+        (SubjectQuickFilter.HasPrerequisite, "Có môn tiên quyết", "git-branch"),
+        (SubjectQuickFilter.NoClasses, "Chưa mở lớp", "circle-dashed"),
+        (SubjectQuickFilter.Teaching, "Đang có lớp học", "play-circle")
+    }.Select(c =>
+    {
+        var value = c.Value == SubjectQuickFilter.All ? "" : c.Value.ToString();
+        var href = Url.Action("Index", new { q = Model.Search, major = Model.MajorFilter, credits = Model.CreditsFilter, filter = value == "" ? null : value });
+        return new ListChip(value, c.Label, c.Icon, Model.Counts[c.Value], Model.QuickFilter == c.Value, href!);
+    }).ToList();
 }
 @* Trang danh sách vừa 1 màn hình: chỉ bảng cuộn, tiêu đề cột được ghim. 104px/144px = header + khoảng đệm của _Layout (mobile/desktop). *@
 <div class="flex h-[calc(100dvh-104px)] flex-col md:h-[calc(100dvh-144px)]">
@@ -18,15 +30,53 @@
 }
 <div class="mb-5 flex shrink-0 items-center justify-between gap-3">
     <div>
-        <h2 class="text-lg font-bold text-slate-900">Môn học</h2>
-        <p class="text-sm text-slate-500">@Model.Count môn học trong hệ thống</p>
+        <h2 class="text-lg font-bold text-slate-900">Quản lý môn học</h2>
+        <p class="text-sm text-slate-500" data-list-total>@(Model.Rows.Count == Model.Total ? $"{Model.Total} môn học trong hệ thống" : $"Hiện {Model.Rows.Count}/{Model.Total} môn học")</p>
     </div>
     <a asp-action="Create" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-600 transition-colors">
         <i data-lucide="plus" class="w-4 h-4"></i> Thêm môn học
     </a>
 </div>
 
-<div class="card-v min-h-0 flex-1 overflow-auto">
+<form asp-action="Index" method="get" class="card-v mb-4 shrink-0 px-4 py-3" data-list-filter id="subjectFilter" role="search">
+    <div class="flex flex-wrap items-center gap-2.5">
+        <div class="relative min-w-[220px] flex-1">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+            <label for="subjectSearch" class="sr-only">Tìm môn học</label>
+            <input type="search" id="subjectSearch" name="q" value="@Model.Search" maxlength="100" autocomplete="off" placeholder="Tìm theo mã môn hoặc tên môn học..."
+                   class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-9 text-sm focus:border-emerald-400 focus:outline-none" />
+            <span class="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2" data-list-loading aria-hidden="true">
+                <i data-lucide="loader-2" class="h-4 w-4 animate-spin text-emerald-500"></i>
+            </span>
+        </div>
+        <label for="subjectMajor" class="sr-only">Chuyên ngành</label>
+        <select id="subjectMajor" name="major" class="w-56 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-emerald-400 focus:outline-none">
+            <option value="">Tất cả chuyên ngành</option>
+            @foreach (var m in Model.Majors)
+            {
+                <option value="@m.Id" selected="@(Model.MajorFilter == m.Id)">@m.Label</option>
+            }
+        </select>
+        <label for="subjectCredits" class="sr-only">Số tín chỉ</label>
+        <select id="subjectCredits" name="credits" class="w-36 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-emerald-400 focus:outline-none">
+            <option value="">Mọi tín chỉ</option>
+            @foreach (var c in Model.CreditOptions)
+            {
+                <option value="@c" selected="@(Model.CreditsFilter == c)">@c tín chỉ</option>
+            }
+        </select>
+        <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-600">
+            <i data-lucide="search" class="w-4 h-4"></i> Lọc
+        </button>
+        <a asp-action="Index" data-list-reset class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Đặt lại
+        </a>
+    </div>
+    <input type="hidden" name="filter" value="@(Model.QuickFilter == SubjectQuickFilter.All ? "" : Model.QuickFilter.ToString())" data-list-filter-value />
+    <partial name="_ListChips" model="chips" />
+</form>
+
+<div class="card-v min-h-0 flex-1 overflow-auto" data-list-results aria-live="polite">
     <table class="w-full text-sm">
         <thead>
             <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -39,13 +89,13 @@
             </tr>
         </thead>
         <tbody class="divide-y divide-slate-50">
-            @if (Model.Count == 0)
+            @if (Model.Rows.Count == 0)
             {
                 <tr>
-                    <td colspan="6" class="px-5 py-8 text-center text-sm text-slate-400">Chưa có môn học nào.</td>
+                    <td colspan="6" class="px-5 py-8 text-center text-sm text-slate-400" data-list-empty>@(Model.Total == 0 ? "Chưa có môn học nào." : "Không tìm thấy môn học phù hợp.")</td>
                 </tr>
             }
-            @foreach (var s in Model)
+            @foreach (var s in Model.Rows)
             {
                 <tr class="hover:bg-slate-50/60 transition-colors">
                     <td class="px-5 py-3 font-mono font-bold text-slate-700">@s.Code</td>
@@ -80,4 +130,5 @@
 
 @section Scripts {
     <script>if (window.lucide) lucide.createIcons();</script>
+    <script src="~/js/admin-list-filter.js" asp-append-version="true"></script>
 }

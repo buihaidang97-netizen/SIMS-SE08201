@@ -1,0 +1,88 @@
+using SIMS.Models;
+using SIMS.Services;
+using SIMS.Tests.Unit.Classes;
+
+namespace SIMS.Tests.Unit.Subjects;
+
+/// <summary>SubjectService.GetListAsync – tìm kiếm, lọc ngành / tín chỉ, bộ lọc nhanh trang Quản lý môn học.</summary>
+public sealed class SubjectListFilterTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 8, 9, 0, 0, TimeSpan.FromHours(7));
+    private readonly FakeSubjectRepository _repo = new();
+    private readonly SubjectService _service;
+
+    public SubjectListFilterTests()
+    {
+        _repo.MajorOptionsResult = [new(1, "IT — CNTT"), new(2, "BA — QTKD")];
+        _repo.ListResult =
+        [
+            new SubjectListItemDto(10, "WEB301", "Lập trình Web", "ASP.NET Core MVC", 3, "CNTT", "PRG101", MajorId: 1, ClassCount: 2, ActiveClassCount: 1),
+            new SubjectListItemDto(11, "PRG101", "Lập trình cơ bản", null, 4, "CNTT", null, MajorId: 1, ClassCount: 1, ActiveClassCount: 0),
+            new SubjectListItemDto(12, "MKT201", "Marketing căn bản", "Nghiên cứu thị trường", 3, "QTKD", null, MajorId: 2, ClassCount: 0),
+            new SubjectListItemDto(13, "DB202", "Cơ sở dữ liệu", null, 2, "CNTT", "PRG101", MajorId: 1, ClassCount: 0)
+        ];
+        _service = new SubjectService(_repo, new FixedTimeProvider(Now));
+    }
+
+    private static string[] Codes(SubjectListViewModel page) => page.Rows.Select(s => s.Code).ToArray();
+
+    [Fact]
+    public async Task NoFilter_ReturnsAllByCode_CountsOptions_AndUsesLocalToday()
+    {
+        var page = await _service.GetListAsync(null);
+
+        Assert.Equal(["DB202", "MKT201", "PRG101", "WEB301"], Codes(page));
+        Assert.Equal((4, 2, 2, 1), (page.Counts[SubjectQuickFilter.All], page.Counts[SubjectQuickFilter.HasPrerequisite],
+            page.Counts[SubjectQuickFilter.NoClasses], page.Counts[SubjectQuickFilter.Teaching]));
+        Assert.Equal([2, 3, 4], page.CreditOptions);
+        Assert.Equal(2, page.Majors.Count);
+        Assert.Equal(new DateTime(2026, 12, 8), _repo.LastListToday);
+    }
+
+    [Theory]
+    [InlineData(" web301 ", new[] { "WEB301" })]
+    [InlineData("lập trình", new[] { "PRG101", "WEB301" })]
+    [InlineData("THỊ TRƯỜNG", new[] { "MKT201" })]
+    public async Task Search_MatchesCodeNameDescription(string search, string[] expected)
+    {
+        Assert.Equal(expected, Codes(await _service.GetListAsync(search)));
+    }
+
+    [Fact]
+    public async Task MajorAndCredits_FilterTogether()
+    {
+        var page = await _service.GetListAsync(null, major: 1, credits: 3);
+
+        Assert.Equal(["WEB301"], Codes(page));
+        Assert.Equal((1, 3), (page.MajorFilter, page.CreditsFilter));
+    }
+
+    [Theory]
+    [InlineData(SubjectQuickFilter.HasPrerequisite, new[] { "DB202", "WEB301" })]
+    [InlineData(SubjectQuickFilter.NoClasses, new[] { "DB202", "MKT201" })]
+    [InlineData(SubjectQuickFilter.Teaching, new[] { "WEB301" })]
+    public async Task QuickFilter_FiltersRows(SubjectQuickFilter filter, string[] expected)
+    {
+        Assert.Equal(expected, Codes(await _service.GetListAsync(null, filter: filter)));
+    }
+
+    [Fact]
+    public async Task Counts_AreComputedAfterSearchAndSelects()
+    {
+        var page = await _service.GetListAsync("lập trình", major: 1, filter: SubjectQuickFilter.NoClasses);
+
+        Assert.Empty(page.Rows);
+        Assert.Equal((2, 1, 0, 1), (page.Counts[SubjectQuickFilter.All], page.Counts[SubjectQuickFilter.HasPrerequisite],
+            page.Counts[SubjectQuickFilter.NoClasses], page.Counts[SubjectQuickFilter.Teaching]));
+        Assert.Equal(4, page.Total);
+    }
+
+    [Fact]
+    public async Task UnknownMajorCreditsFilter_AreIgnored()
+    {
+        var page = await _service.GetListAsync("  ", major: 99, credits: 7, filter: (SubjectQuickFilter)42);
+
+        Assert.Equal(4, page.Rows.Count);
+        Assert.Equal(((int?)null, (int?)null, SubjectQuickFilter.All, (string?)null), (page.MajorFilter, page.CreditsFilter, page.QuickFilter, page.Search));
+    }
+}

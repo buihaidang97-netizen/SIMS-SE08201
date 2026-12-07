@@ -3,7 +3,8 @@
     var d = Model.Detail;
     var p = Model.Enroll;
 }
-@* Khối "Xếp sinh viên vào lớp" (prototype admin-class-show). Lọc = GET lại trang chi tiết; xếp lớp = POST Enrollment/Enroll. *@
+@* Khối "Xếp sinh viên vào lớp" (prototype admin-class-show). Lọc = GET lại trang chi tiết; xếp lớp = POST Enrollment/Enroll.
+   class-enroll.js: gõ là tự tìm (fetch, chỉ thay danh sách), SV đã tick được giữ khi đổi từ khóa. Tắt JS: Enter để tìm như cũ. *@
 @* Desktop: khung cao cố định (không co theo số SV), danh sách co giãn + cuộn, nút luôn neo sát đáy. *@
 <div class="card-v flex flex-col overflow-hidden lg:h-[420px]" id="enrollPanel">
     <div class="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-3">
@@ -29,7 +30,10 @@
                     <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
                     <label for="enrollSearch" class="sr-only">Tìm sinh viên để xếp vào lớp</label>
                     <input type="search" id="enrollSearch" name="q" value="@p.Search" maxlength="100" autocomplete="off" placeholder="Tìm mã, tên, email..."
-                           class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none" />
+                           class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-9 text-sm focus:border-emerald-400 focus:outline-none" />
+                    <span class="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2" data-enroll-loading aria-hidden="true">
+                        <i data-lucide="loader-2" class="h-4 w-4 animate-spin text-emerald-500"></i>
+                    </span>
                 </div>
                 <label for="enrollMajor" class="sr-only">Lọc theo ngành</label>
                 <select id="enrollMajor" name="major" class="w-36 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-emerald-400 focus:outline-none">
@@ -45,7 +49,10 @@
                 <input type="hidden" name="classId" value="@d.ClassId" />
                 <input type="hidden" name="q" value="@p.Search" />
                 <input type="hidden" name="major" value="@p.MajorFilter" />
+                @* SV đã tick nhưng không có trong kết quả tìm hiện tại – JS thêm input ẩn để vẫn được gửi. *@
+                <div hidden data-enroll-kept></div>
 
+                <div class="flex min-h-0 flex-col lg:flex-1" data-enroll-list aria-live="polite">
                 <div class="mb-3 max-h-[210px] min-h-0 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/60 px-2 py-1 lg:max-h-none lg:flex-1">
                     @if (p.Students.Count == 0)
                     {
@@ -65,11 +72,13 @@
                 {
                     <p class="-mt-1 mb-3 shrink-0 text-xs text-slate-400">Đang hiện @p.Students.Count/@p.Total sinh viên – nhập từ khóa để thu hẹp.</p>
                 }
+                </div>
 
                 <div class="mt-auto flex shrink-0 items-center justify-between gap-3">
                     <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
                         <input type="checkbox" id="enrollSelectAll" class="h-4 w-4 accent-emerald-600" disabled="@(p.Students.Count == 0)" /> Chọn tất cả
                     </label>
+                    <span class="mr-auto hidden text-xs font-semibold text-emerald-700" data-enroll-selected></span>
                     <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-600">
                         <i data-lucide="user-plus" class="w-4 h-4"></i> Xếp vào lớp
                     </button>

@@ -20,6 +20,15 @@ internal sealed class FakeSubjectService : ISubjectService
     public int WriteCalls { get; private set; }
 
     public Task<List<SubjectListItemDto>> GetAllAsync() => Task.FromResult(List);
+
+    public SubjectListViewModel ListPage { get; set; } = new([], null, null, null, SubjectQuickFilter.All,
+        new Dictionary<SubjectQuickFilter, int>(), [], [], 0);
+    public (string? Search, int? Major, int? Credits, SubjectQuickFilter Filter)? LastListQuery { get; private set; }
+    public Task<SubjectListViewModel> GetListAsync(string? search, int? major = null, int? credits = null, SubjectQuickFilter filter = SubjectQuickFilter.All)
+    {
+        LastListQuery = (search, major, credits, filter);
+        return Task.FromResult(ListPage);
+    }
     public Task<Subject?> GetByIdAsync(int id) => Task.FromResult(ById?.SubjectId == id ? ById : null);
     public Task<List<SubjectOptionDto>> GetMajorOptionsAsync() => Task.FromResult(MajorOptions);
 

@@ -28,13 +28,12 @@ public sealed class SubjectControllerTests
     }
 
     [Fact]
-    public async Task Index_ReturnsViewWithListFromService()
+    public async Task Index_PassesFilters_ReturnsViewWithListPage()
     {
-        _service.List = [new SubjectListItemDto(1, "WEB301", "Web", null, 3, "CNTT", null)];
+        var view = Assert.IsType<ViewResult>(await _controller.Index("web", 2, 3, SubjectQuickFilter.Teaching));
 
-        var view = Assert.IsType<ViewResult>(await _controller.Index());
-
-        Assert.Same(_service.List, view.Model);
+        Assert.Same(_service.ListPage, view.Model);
+        Assert.Equal(("web", (int?)2, (int?)3, SubjectQuickFilter.Teaching), _service.LastListQuery);
     }
 
     [Fact]
