@@ -119,6 +119,23 @@ public sealed class SeederRunnerTests : IDisposable
         Assert.False(_db.ClassRooms.Any(c => c.Code == "H-CLS01"));
     }
 
+    [Fact]
+    public void HieuSeeder_DemoStudents_CoverEnrollmentCases_AndAreNotDuplicated()
+    {
+        var seeder = new HieuSeeder();
+
+        seeder.Seed(_db);
+        seeder.Seed(_db);
+
+        var students = _db.Users.Where(u => u.StudentCode!.StartsWith("HS")).ToList();
+        var se = _db.Majors.Single(m => m.Code == "H-SE").MajorId;
+        Assert.Equal(8, students.Count);
+        Assert.All(students, s => Assert.Equal(Roles.Student, s.Role));
+        Assert.Equal(5, students.Count(s => s.MajorId == se && s.Status == UserStatuses.Active));
+        Assert.Single(students, s => s.Status == UserStatuses.Inactive);
+        Assert.Equal(2, students.Count(s => s.MajorId != se));
+    }
+
     public void Dispose()
     {
         _db.Dispose();
