@@ -45,6 +45,9 @@
                     <option value="@m.Id" selected="@(Model.MajorFilter == m.Id)">@m.Label</option>
                 }
             </select>
+            <button type="submit" data-tc-submit class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-600">
+                <i data-lucide="search" class="w-4 h-4"></i> Lọc
+            </button>
             <a asp-action="Index" data-tc-reset class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
                 <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Đặt lại
             </a>
