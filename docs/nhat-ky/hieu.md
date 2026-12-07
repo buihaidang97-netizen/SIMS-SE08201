@@ -2,6 +2,12 @@
 
 <!-- Thêm mục mới lên trên cùng. Xem mẫu trong README.md cùng thư mục. -->
 
+## 2026-12-08 (tìm kiếm + bộ lọc nhanh 3 trang Admin, xếp SV tự tìm)
+- Làm gì: đổi tiêu đề thành "Quản lý chuyên ngành / môn học / lớp học"; thêm thanh tìm kiếm, select và bộ lọc nhanh có số đếm cho 3 trang (theo prototype). Ô tìm "Xếp sinh viên vào lớp" ở trang Chi tiết lớp tự tìm khi gõ, giữ SV đã tick qua các lần tìm.
+- Làm thế nào: mỗi Service thêm `GetListAsync` (giữ `GetAllAsync`): lọc từ khóa + select → đếm chip trên tập đó → áp chip. Dùng chung `ListSearch`, `ListChip` + `_ListChips`, `admin-list-filter.js` (fetch thay bảng + chip, `replaceState`, tắt JS vẫn GET được). Môn học thêm số lớp / số lớp đang học (đếm theo ngày giống `ClassStatusRules`); lớp cũ chưa lưu MajorId lấy ngành của môn. Xếp SV: `class-enroll.js`, server giữ nguyên. Không migration, không đụng file của người khác.
+- Test: Unit 40 (lọc 3 Service + controller), Integration 4 (SQL thật), E2E 1 (3 trang + xếp SV qua 2 lần tìm). Toàn bộ 762/762 xanh.
+- Vướng / còn lại: menu bên trái giữ tên cũ (chỉ đổi tiêu đề trang). Bảng Lớp học ở màn 1280px vẫn cuộn ngang tới nút Xóa (có từ trước).
+
 ## 2026-12-08 (lớp phụ trách – lọc nhanh, chặn buổi chưa bắt đầu, nhật ký sửa điểm danh)
 - Làm gì: trang danh sách đổi tiêu đề "Quản lý lớp học", hiện "Giảng viên <tên>" căn giữa; tìm kiếm tự chạy khi gõ + bộ lọc nhanh Tất cả / Đang dạy / Chưa mở / Có lịch hôm nay (giữ nút Lọc). Chặn điểm danh buổi chưa tới giờ bắt đầu ca. Buổi đã điểm danh hiện nút "Chỉnh sửa"; lưu lại phải xác nhận, lần sửa được ghi nhật ký và Admin xem ở trang "Nhật ký sửa điểm danh".
 - Làm thế nào: lọc vẫn ở `TeacherClassService` (`TeacherClassQuickFilter`, số đếm theo từ khóa + ngành), JS fetch thay lưới thẻ. Trong `AttendanceService` của Ngọc (đã báo Ngọc): giờ VN qua `TimeProvider`, buổi mở từ giờ bắt đầu ca (không có ca thì 00:00) → `SessionNotStarted` (409), phiếu chỉ xem, ẩn nút Lưu; lưu phiếu đã có điểm danh mà có thay đổi → ghi `attendance_edits` (migration `AddAttendanceEdits`, Details JSON cũ → mới) cùng giao dịch. `AttendanceEditsController` (Admin). Đụng file chung: `SimsDbContext`, `_Layout` (+1 menu Admin), `Program.cs` (+2 dòng DI).
