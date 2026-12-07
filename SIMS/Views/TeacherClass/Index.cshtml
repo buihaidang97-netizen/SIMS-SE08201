@@ -1,6 +1,7 @@
 @model TeacherClassListViewModel
 @{
-    ViewData["Title"] = "Lớp phụ trách";
+    ViewData["Title"] = "Quản lý lớp học";
+    var teacherName = User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value ?? "";
     (string Text, string Css) StatusOf(int s) => s switch
     {
         1 => ("Đang dạy", "bg-emerald-50 text-emerald-700 border-emerald-200"),
@@ -20,10 +21,8 @@
    Gõ tìm kiếm / đổi ngành / bấm bộ lọc nhanh → teacher-class-list.js gọi lại trang này bằng fetch và thay
    [data-tc-chips] + [data-tc-results] (không tải lại trang). Không có JS: form GET vẫn hoạt động. *@
 <div class="flex h-[calc(100dvh-104px)] flex-col md:h-[calc(100dvh-144px)]">
-    <div class="mb-4 shrink-0">
-        <p class="text-xs font-medium text-slate-400">Giảng viên</p>
-        <h2 class="text-lg font-bold text-slate-900">Lớp phụ trách</h2>
-        <p class="text-sm text-slate-500">@Model.TotalClasses lớp được phân công</p>
+    <div class="mb-4 shrink-0 text-center">
+        <h2 class="text-lg font-bold text-slate-900" data-teacher-heading>Giảng viên <span class="text-emerald-700">@teacherName</span></h2>
     </div>
 
     <form asp-action="Index" method="get" class="card-v mb-4 shrink-0 px-4 py-3" id="teacherClassFilter" role="search">
