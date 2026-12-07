@@ -7,8 +7,9 @@ using static Microsoft.Playwright.Assertions;
 namespace SIMS.Tests.E2E.TeacherClasses;
 
 /// <summary>
-/// Luồng sống của Lớp phụ trách: GV đăng nhập → menu Lớp phụ trách → mở lớp → điểm danh buổi hôm nay
-/// (chọn trạng thái không tải lại trang, gom thay đổi) → bấm Lưu 1 lần → bảng làm mới, DB có đúng dữ liệu.
+/// Luồng điểm danh đầy đủ trên trình duyệt thật: GV đăng nhập → Lớp phụ trách → chi tiết lớp → bấm "Điểm danh"
+/// buổi hôm nay → trang Điểm danh (Ngọc) vừa 1 màn hình, nút Lưu góc phải → chọn trạng thái (không tải lại) →
+/// Lưu 1 lần (phiếu làm mới tại chỗ) → "Quay lại lớp" thấy số liệu mới.
 /// </summary>
 [Collection(HieuE2ECollection.Name)]
 [Trait("Category", "E2E")]
@@ -21,8 +22,11 @@ public sealed class TeacherClassE2ETests
         _fixture = fixture;
     }
 
+    private static Task WaitForAnimationsAsync(IPage page) =>
+        page.WaitForFunctionAsync("() => document.getAnimations().every(a => a.playState !== 'running')");
+
     [Fact]
-    public async Task Teacher_LogsIn_OpensClass_MarksTodayWithoutReload_SavesOnceAndBoardRefreshes()
+    public async Task Teacher_FromClassDetails_OpensAttendance_MarksWithoutReload_SavesOnce_BackToClassSeesTallies()
     {
         HieuTeacherClassSeed seed;
         await using (var db = _fixture.Factory.CreateDbContext())
@@ -36,42 +40,60 @@ public sealed class TeacherClassE2ETests
         await page.FillAsync("#Login_Password", HieuAdminClient.SeedPassword);
         await page.GetByRole(AriaRole.Button, new() { Name = "Đăng nhập", Exact = true }).ClickAsync();
 
-        // ---- Menu → danh sách → chi tiết ----
+        // ---- Lớp phụ trách → chi tiết lớp (chỉ hiển thị thông tin) ----
         await page.ClickAsync("a.nav-link[href='/TeacherClass']");
         await page.FillAsync("#tcSearch", seed.ClassCode);
         await page.GetByRole(AriaRole.Button, new() { Name = "Lọc" }).ClickAsync();
         await page.Locator(".teacher-class-card", new() { HasText = seed.ClassCode }).ClickAsync();
         await Expect(page.Locator("h2", new() { HasText = seed.ClassCode })).ToBeVisibleAsync();
-        await Expect(page.Locator("[data-sheet-label]")).ToContainTextAsync("Buổi 2");
-        var save = page.Locator("#saveAttendance");
-        // Vừa 1 màn hình: cửa sổ không cuộn, nút Lưu nằm trong khung nhìn (chỉ bảng bên trong cuộn).
-        await page.WaitForFunctionAsync("() => document.getAnimations().every(a => a.playState !== 'running')");
-        Assert.True(await page.EvaluateAsync<bool>("() => document.scrollingElement.scrollHeight <= window.innerHeight + 1"));
+        await Expect(page.Locator("main form")).ToHaveCountAsync(0);
+        await Expect(page.Locator($"[data-session-row='{seed.TodaySessionId}']")).ToContainTextAsync("Hôm nay");
+
+        // ---- Bấm "Điểm danh" buổi hôm nay → trang Điểm danh của Ngọc ----
+        await page.Locator($"[data-open-session='{seed.TodaySessionId}']").ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex(Regex.Escape($"/Attendance?classRoomId={seed.ClassId}&classSessionId={seed.TodaySessionId}&returnUrl=")));
+        var save = page.Locator("[data-attendance-submit]");
+        await Expect(save).ToBeVisibleAsync();
+
+        // Vừa 1 màn hình: cửa sổ không cuộn, nút Lưu ở góc phải phía trên bảng.
+        await WaitForAnimationsAsync(page);
+        var fit = await page.EvaluateAsync<string>("() => { const p = document.querySelector('[data-attendance-sheet]').getBoundingClientRect(); return [document.scrollingElement.scrollHeight, window.innerHeight, Math.round(p.top), Math.round(p.height), getComputedStyle(document.querySelector('[data-attendance-sheet]')).getPropertyValue('--attendance-fit-top'), document.querySelector('main').getBoundingClientRect().bottom].join(','); }");
+        var parts = fit.Split(',');
+        Assert.True(int.Parse(parts[0]) <= int.Parse(parts[1]) + 1, "Trang bị cuộn: " + fit);
         await Expect(save).ToBeInViewportAsync();
-        await Expect(save).ToBeDisabledAsync();
+        var saveBox = (await save.BoundingBoxAsync())!;
+        var tableBox = (await page.Locator(".attendance-sheet").BoundingBoxAsync())!;
+        Assert.True(saveBox.Y + saveBox.Height <= tableBox.Y, "Nút Lưu phải nằm trên bảng");
+        Assert.True(saveBox.X > page.ViewportSize!.Width / 2, "Nút Lưu phải ở nửa phải màn hình");
 
-        // ---- Chọn trạng thái: không tải lại trang, đếm thay đổi ----
+        // ---- Chọn trạng thái: không tải lại trang, gom thay đổi ----
         await page.EvaluateAsync("() => window.__noReload = true");
-        var rows = page.Locator("tr[data-row]");
+        var rows = page.Locator(".attendance-table tbody tr");
         await rows.Nth(0).Locator("label.attendance-choice", new() { HasText = "Có mặt" }).ClickAsync();
-        await Expect(page.Locator("[data-dirty-count]")).ToContainTextAsync("còn 1 SV chưa chọn");
-        await Expect(save).ToBeDisabledAsync();
         await rows.Nth(1).Locator("label.attendance-choice", new() { HasText = "Muộn" }).ClickAsync();
-        await rows.Nth(1).Locator("input[name$='.Note']").FillAsync("Kẹt xe");
-        await Expect(page.Locator("[data-dirty-count]")).ToHaveTextAsync("2 thay đổi chưa lưu");
+        await rows.Nth(1).Locator("textarea.attendance-note").FillAsync("Kẹt xe");
+        await Expect(page.Locator(".attendance-unsaved")).ToHaveTextAsync("2 thay đổi chưa lưu");
+        await Expect(page.Locator("tr.attendance-row-dirty")).ToHaveCountAsync(2);
         Assert.True(await page.EvaluateAsync<bool>("() => window.__noReload === true"));
 
-        // ---- Lưu 1 lần → bảng làm mới, vẫn cùng trang ----
-        await Expect(save).ToBeEnabledAsync();
+        // ---- Lưu 1 lần → phiếu làm mới tại chỗ (không tải lại trang) ----
         await save.ClickAsync();
-        await Expect(page.Locator("[data-board-success]")).ToContainTextAsync("Đã lưu điểm danh 2 sinh viên.");
-        await Expect(page.Locator("[data-session-row='" + seed.TodaySessionId + "']")).ToContainTextAsync("Có mặt 1 · Muộn 1 · Vắng 0");
-        await Expect(save).ToBeDisabledAsync();
+        await Expect(page.Locator(".attendance-feedback")).ToContainTextAsync("Đã lưu điểm danh.");
+        await Expect(page.Locator(".attendance-unsaved")).ToBeHiddenAsync();
+        await Expect(page.Locator("tr.attendance-row-dirty")).ToHaveCountAsync(0);
         Assert.True(await page.EvaluateAsync<bool>("() => window.__noReload === true"));
 
-        await using var check = _fixture.Factory.CreateDbContext();
-        var saved = await check.Attendances.AsNoTracking().Where(a => a.ClassSessionId == seed.TodaySessionId)
-            .Select(a => new { a.Status, a.Note }).OrderBy(a => a.Status).ToListAsync();
-        Assert.Equal([("L", (string?)"Kẹt xe"), ("P", null)], saved.Select(a => (a.Status, a.Note)));
+        await using (var check = _fixture.Factory.CreateDbContext())
+        {
+            var saved = await check.Attendances.AsNoTracking().Where(a => a.ClassSessionId == seed.TodaySessionId)
+                .Select(a => new { a.Status, a.Note }).OrderBy(a => a.Status).ToListAsync();
+            Assert.Equal([("L", (string?)"Kẹt xe"), ("P", null)], saved.Select(a => (a.Status, a.Note)));
+        }
+
+        // ---- Quay lại lớp → số liệu mới ----
+        await page.Locator(".prototype-header-actions a[data-attendance-navigation]", new() { HasText = "Quay lại lớp" }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($"/TeacherClass/Details/{seed.ClassId}$"));
+        await Expect(page.Locator($"[data-session-row='{seed.TodaySessionId}']")).ToContainTextAsync("Có mặt 1 · Muộn 1 · Vắng 0");
+        await Expect(page.Locator("[data-stat-rate]")).ToHaveTextAsync("100%");
     }
 }

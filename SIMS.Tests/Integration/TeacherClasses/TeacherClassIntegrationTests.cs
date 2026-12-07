@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SIMS.Interfaces;
@@ -8,11 +9,11 @@ using SIMS.Tests.Helpers.Hieu;
 namespace SIMS.Tests.Integration.TeacherClasses;
 
 /// <summary>
-/// Điểm nối HTTP → TeacherClassController → TeacherClassService → IAttendanceService (Ngọc) → SQL Server thật.
-/// Kiểm tra dữ liệu điểm danh ghi từ trang Lớp phụ trách cùng một dạng với module điểm danh của Ngọc (2 chiều).
+/// Điểm nối trên SQL Server thật: trang Lớp phụ trách (HIẾU) → nút buổi học → trang Điểm danh (/Attendance, Ngọc)
+/// → lưu → quay lại lớp thấy số liệu mới. Dữ liệu attendances do module của Ngọc ghi, trang lớp chỉ đọc.
 /// </summary>
 [Trait("Category", "SqlServer")]
-public sealed class TeacherClassIntegrationTests : IClassFixture<HieuWebAppFactory>
+public sealed partial class TeacherClassIntegrationTests : IClassFixture<HieuWebAppFactory>
 {
     private readonly HieuWebAppFactory _factory;
 
@@ -28,9 +29,20 @@ public sealed class TeacherClassIntegrationTests : IClassFixture<HieuWebAppFacto
         return await HieuTeacherClassSeed.CreateAsync(db);
     }
 
-    private static Dictionary<string, string> SaveForm(HieuTeacherClassSeed seed, int sessionId, params (int Id, string Status, string Note)[] rows)
+    /// <summary>Href nút buổi học trong trang chi tiết lớp (đã giải mã HTML).</summary>
+    private static string SessionLink(string detailsHtml, int sessionId)
     {
-        var form = new Dictionary<string, string> { ["ClassId"] = seed.ClassId.ToString(), ["SessionId"] = sessionId.ToString() };
+        var tag = Regex.Match(detailsHtml, $"<a[^>]*data-open-session=\"{sessionId}\"[^>]*>").Value;
+        return WebUtility.HtmlDecode(HrefRegex().Match(tag).Groups[1].Value);
+    }
+
+    private static Dictionary<string, string> SaveForm(HieuTeacherClassSeed seed, int sessionId, string? returnUrl,
+        params (int Id, string Status, string Note)[] rows)
+    {
+        var form = new Dictionary<string, string>
+        {
+            ["ClassRoomId"] = seed.ClassId.ToString(), ["ClassSessionId"] = sessionId.ToString(), ["ReturnUrl"] = returnUrl ?? ""
+        };
         for (var i = 0; i < rows.Length; i++)
         {
             form[$"Students[{i}].StudentId"] = rows[i].Id.ToString();
@@ -41,7 +53,7 @@ public sealed class TeacherClassIntegrationTests : IClassFixture<HieuWebAppFacto
     }
 
     [Fact]
-    public async Task Teacher_SeesOwnClassInList_AndDetailsRendersTodaySheet_OtherTeacherGets403()
+    public async Task Details_ShowsPrototypeInfo_AndSessionButtonsOpenNgocAttendancePage_OtherTeacherAndStudentDenied()
     {
         var seed = await SeedAsync();
         var teacher = await HieuAdminClient.LoginAsync(_factory, HieuTeacherClassSeed.TeacherEmail);
@@ -50,28 +62,46 @@ public sealed class TeacherClassIntegrationTests : IClassFixture<HieuWebAppFacto
         var details = await teacher.GetHtmlAsync($"/TeacherClass/Details/{seed.ClassId}");
 
         Assert.Contains(seed.ClassCode, list);
-        Assert.Contains("Lưu điểm danh", details);
+        Assert.Contains("Danh sách sinh viên & Chuyên cần", details);
         Assert.Contains("Buổi 2 — Hôm nay", details);
-        Assert.Contains($"name=\"SessionId\" value=\"{seed.TodaySessionId}\"", details);
         Assert.Contains("Nguyễn Văn Điểm", details);
+        Assert.DoesNotContain("<form", Regex.Match(details, "<main.*</main>", RegexOptions.Singleline).Value); // chỉ hiển thị
+        Assert.Equal($"/Attendance?classRoomId={seed.ClassId}&classSessionId={seed.TodaySessionId}&returnUrl=%2FTeacherClass%2FDetails%2F{seed.ClassId}",
+            SessionLink(details, seed.TodaySessionId));
 
         var other = await HieuAdminClient.LoginAsync(_factory, HieuTeacherClassSeed.OtherTeacherEmail);
         var forbidden = await other.Http.GetAsync($"/TeacherClass/Details/{seed.ClassId}");
-        Assert.Equal(HttpStatusCode.Redirect, forbidden.StatusCode);
         Assert.Contains("/Login/Denied", forbidden.Headers.Location!.OriginalString);
+
+        var student = await HieuAdminClient.LoginAsync(_factory, HieuAdminClient.StudentEmail);
+        var denied = await student.Http.GetAsync("/TeacherClass");
+        Assert.Contains("/Login/Denied", denied.Headers.Location!.OriginalString);
     }
 
     [Fact]
-    public async Task SaveOnTeacherPage_StoresSameFormatAsNgocModule_AndNgocSheetReadsItBack()
+    public async Task FullFlow_DetailsToNgocSheet_SaveOnce_RedirectKeepsReturnUrl_DbRowsAndClassTalliesUpdated()
     {
         var seed = await SeedAsync();
         var teacher = await HieuAdminClient.LoginAsync(_factory, HieuTeacherClassSeed.TeacherEmail);
+        var details = await teacher.GetHtmlAsync($"/TeacherClass/Details/{seed.ClassId}");
+        var sheetUrl = SessionLink(details, seed.TodaySessionId);
+        var returnUrl = $"/TeacherClass/Details/{seed.ClassId}";
 
-        var response = await teacher.PostFormAsync($"/TeacherClass/Details/{seed.ClassId}", "/TeacherClass/SaveAttendance",
-            SaveForm(seed, seed.TodaySessionId, (seed.StudentAId, "P", ""), (seed.StudentBId, "L", "  Kẹt xe  ")));
+        // Trang của Ngọc mở đúng buổi: nút Lưu ở tiêu đề (ngoài bảng), "Quay lại lớp" về trang chi tiết.
+        var sheet = await teacher.GetHtmlAsync(sheetUrl);
+        Assert.Contains("data-attendance-sheet", sheet);
+        Assert.Matches("<button[^>]*form=\"attendance-form\"[^>]*data-attendance-submit", sheet);
+        Assert.Matches($"<a href=\"{Regex.Escape(returnUrl)}\"[^>]*data-attendance-navigation", sheet);
+        Assert.Contains($"name=\"ReturnUrl\" value=\"{returnUrl}\"", sheet);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Đã lưu điểm danh 2 sinh viên.", WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
+        var response = await teacher.PostFormAsync(sheetUrl, "/Attendance/Save",
+            SaveForm(seed, seed.TodaySessionId, returnUrl, (seed.StudentAId, "P", ""), (seed.StudentBId, "L", "  Kẹt xe  ")));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var location = WebUtility.UrlDecode(response.Headers.Location!.OriginalString);
+        Assert.Contains($"classSessionId={seed.TodaySessionId}", location);
+        Assert.Contains($"returnUrl={returnUrl}", location);
+        Assert.Contains("Đã lưu điểm danh.", await teacher.GetHtmlAsync(response.Headers.Location!.OriginalString));
 
         await using (var db = _factory.CreateDbContext())
         {
@@ -79,60 +109,58 @@ public sealed class TeacherClassIntegrationTests : IClassFixture<HieuWebAppFacto
             Assert.Equal([(seed.StudentAId, "P", (string?)null), (seed.StudentBId, "L", "Kẹt xe")], rows.Select(r => (r.UserId, r.Status, r.Note)));
         }
 
-        using var scope = _factory.Services.CreateScope();
-        var sheet = await scope.ServiceProvider.GetRequiredService<IAttendanceService>().GetSheetAsync(seed.TeacherId, seed.ClassId, seed.TodaySessionId);
-        Assert.True(sheet.Succeeded);
-        Assert.Equal([("P", (string?)null), ("L", "Kẹt xe")],
-            sheet.Data!.Students.OrderBy(s => s.StudentId).Select(s => (s.Status, s.Note)));
+        var after = await teacher.GetHtmlAsync(returnUrl);
+        Assert.Contains("Có mặt 1 · Muộn 1 · Vắng 0", after);
+        Assert.Contains("100%", Regex.Match(after, "data-stat-rate>[^<]*<").Value);
     }
 
     [Fact]
-    public async Task SavedByNgocModule_ShowsOnTeacherBoard_AndEditingUpdatesSameRows()
+    public async Task SavedByNgocService_ShowsInClassTallies_AndAttendanceRate()
     {
         var seed = await SeedAsync();
         using (var scope = _factory.Services.CreateScope())
         {
-            var saved = await scope.ServiceProvider.GetRequiredService<IAttendanceService>().SaveAsync(seed.TeacherId,
-                new SaveAttendanceRequest(seed.ClassId, seed.PastSessionId,
-                    [new(seed.StudentAId, "A", "Ốm"), new(seed.StudentBId, "P", null)]));
-            Assert.True(saved.Succeeded);
+            var attendance = scope.ServiceProvider.GetRequiredService<IAttendanceService>();
+            Assert.True((await attendance.SaveAsync(seed.TeacherId, new SaveAttendanceRequest(seed.ClassId, seed.PastSessionId,
+                [new(seed.StudentAId, "A", "Ốm"), new(seed.StudentBId, "P", null)]))).Succeeded);
+            Assert.True((await attendance.SaveAsync(seed.TeacherId, new SaveAttendanceRequest(seed.ClassId, seed.TodaySessionId,
+                [new(seed.StudentAId, "A", null), new(seed.StudentBId, "L", null)]))).Succeeded);
         }
         var teacher = await HieuAdminClient.LoginAsync(_factory, HieuTeacherClassSeed.TeacherEmail);
 
-        var board = await teacher.GetHtmlAsync($"/TeacherClass/Board/{seed.ClassId}?session={seed.PastSessionId}");
-        Assert.Contains("data-original-status=\"A\" data-original-note=\"Ốm\"", board);
-        Assert.Contains("Có mặt 1 · Muộn 0 · Vắng 1", board);
+        var details = await teacher.GetHtmlAsync($"/TeacherClass/Details/{seed.ClassId}");
 
-        var response = await teacher.PostFormAsync($"/TeacherClass/Details/{seed.ClassId}", "/TeacherClass/SaveAttendance",
-            SaveForm(seed, seed.PastSessionId, (seed.StudentAId, "L", "Ốm, vào muộn"), (seed.StudentBId, "P", "")));
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-
-        await using var db = _factory.CreateDbContext();
-        var rows = await db.Attendances.AsNoTracking().Where(a => a.ClassSessionId == seed.PastSessionId).OrderBy(a => a.UserId).ToListAsync();
-        Assert.Equal([(seed.StudentAId, "L", (string?)"Ốm, vào muộn"), (seed.StudentBId, "P", null)], rows.Select(r => (r.UserId, r.Status, r.Note)));
+        var rowA = Regex.Match(details, $"<tr data-student=\"{seed.StudentAId}\">.*?</tr>", RegexOptions.Singleline).Value;
+        Assert.Matches("data-absent>2<", rowA);
+        Assert.Contains("bg-rose-50", rowA); // vắng ≥ 2 tô đỏ
+        Assert.Contains("50%", Regex.Match(details, "data-stat-rate>[^<]*<").Value); // (P1 + L1) / 4 lượt
+        Assert.Contains("1 / 3", details);
     }
 
     [Fact]
-    public async Task Save_WithoutAntiforgery_400_UpcomingSession_409_StudentDenied_NoRowsWritten()
+    public async Task NgocSheet_ExternalReturnUrlIsIgnored_AndSaveWithoutAntiforgeryRejected()
     {
         var seed = await SeedAsync();
         var teacher = await HieuAdminClient.LoginAsync(_factory, HieuTeacherClassSeed.TeacherEmail);
+        var evil = "https://evil.example/phish";
+        var sheetUrl = $"/Attendance?classRoomId={seed.ClassId}&classSessionId={seed.TodaySessionId}&returnUrl={Uri.EscapeDataString(evil)}";
 
-        var noToken = await teacher.Http.PostAsync("/TeacherClass/SaveAttendance",
-            new FormUrlEncodedContent(SaveForm(seed, seed.TodaySessionId, (seed.StudentAId, "P", ""), (seed.StudentBId, "P", ""))));
+        var sheet = await teacher.GetHtmlAsync(sheetUrl);
+        Assert.DoesNotContain("evil.example", sheet);
+        Assert.Contains("Danh sách buổi học", sheet);
+
+        var response = await teacher.PostFormAsync(sheetUrl, "/Attendance/Save",
+            SaveForm(seed, seed.TodaySessionId, evil, (seed.StudentAId, "P", ""), (seed.StudentBId, "P", "")));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.DoesNotContain("evil", WebUtility.UrlDecode(response.Headers.Location!.OriginalString));
+
+        var noToken = await teacher.Http.PostAsync("/Attendance/Save",
+            new FormUrlEncodedContent(SaveForm(seed, seed.PastSessionId, null, (seed.StudentAId, "A", ""), (seed.StudentBId, "A", ""))));
         Assert.Equal(HttpStatusCode.BadRequest, noToken.StatusCode);
-
-        var upcoming = await teacher.PostFormAsync($"/TeacherClass/Details/{seed.ClassId}", "/TeacherClass/SaveAttendance",
-            SaveForm(seed, seed.UpcomingSessionId, (seed.StudentAId, "P", ""), (seed.StudentBId, "P", "")));
-        Assert.Equal(HttpStatusCode.Conflict, upcoming.StatusCode);
-        Assert.Contains("Chưa tới ngày học", await upcoming.Content.ReadAsStringAsync());
-
-        var student = await HieuAdminClient.LoginAsync(_factory, HieuAdminClient.StudentEmail);
-        var denied = await student.Http.GetAsync("/TeacherClass");
-        Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
-        Assert.Contains("/Login/Denied", denied.Headers.Location!.OriginalString);
-
         await using var db = _factory.CreateDbContext();
-        Assert.False(await db.Attendances.AnyAsync(a => a.ClassSessionId == seed.TodaySessionId || a.ClassSessionId == seed.UpcomingSessionId));
+        Assert.False(await db.Attendances.AnyAsync(a => a.ClassSessionId == seed.PastSessionId));
     }
+
+    [GeneratedRegex("href=\"([^\"]+)\"")]
+    private static partial Regex HrefRegex();
 }
