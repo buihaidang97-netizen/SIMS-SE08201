@@ -7,6 +7,8 @@
         .FindIndex(item => item.ClassSessionId == Model.ClassSessionId) + 1;
     var previewValidated = ViewData["PreviewValidated"] is true;
     var returnUrl = ViewData["AttendanceReturnUrl"] as string;
+    // Buổi chưa tới giờ bắt đầu ca: phiếu chỉ xem (khóa lựa chọn, ẩn nút Lưu / Tất cả Có mặt).
+    var locked = !Model.IsPreview && selectedSession is { IsOpen: false };
 }
 <link rel="stylesheet" href="~/css/attendance.css" asp-append-version="true" />
 
@@ -32,7 +34,7 @@
                     <i data-lucide="arrow-left" aria-hidden="true"></i>Danh sách buổi học
                 </a>
             }
-            @if (ViewData["PrototypeUi"] is not true && Model.Students.Count > 0)
+            @if (ViewData["PrototypeUi"] is not true && Model.Students.Count > 0 && !locked)
             {
                 @* Trang không dùng giao diện prototype (bản xem thử): tiêu đề hiện nên nút Lưu nằm ở góc phải tiêu đề. *@
                 var submitIdle = Model.IsPreview ? "Kiểm tra điểm danh" : "Lưu điểm danh";
@@ -57,7 +59,7 @@
     }
     else
     {
-        <form id="attendance-form" asp-action="@(Model.IsPreview ? "Check" : "Save")" method="post" data-validated="@previewValidated.ToString().ToLowerInvariant()">
+        <form id="attendance-form" asp-action="@(Model.IsPreview ? "Check" : "Save")" method="post" data-validated="@previewValidated.ToString().ToLowerInvariant()" data-locked="@locked.ToString().ToLowerInvariant()">
             <input asp-for="ClassRoomId" type="hidden" id="attendance-save-class" />
             <input asp-for="ClassSessionId" type="hidden" id="attendance-save-session" />
             <input asp-for="Search" type="hidden" />
@@ -85,6 +87,13 @@
                 </div>
             </div>
 
+            @if (locked)
+            {
+                <aside class="attendance-locked" role="status" data-attendance-locked>
+                    <i data-lucide="lock" aria-hidden="true"></i>
+                    <span><strong>Buổi học chưa bắt đầu — chỉ xem.</strong> Mở điểm danh từ @selectedSession!.OpensAt.ToString("HH:mm 'ngày' dd/MM/yyyy").</span>
+                </aside>
+            }
             <div asp-validation-summary="All" class="attendance-errors" role="alert"></div>
             @if (Model.IsPreview && previewValidated)
             {
@@ -124,7 +133,7 @@
                                             var label = status == "P" ? "Có mặt" : status == "L" ? "Muộn" : "Vắng";
                                             var icon = status == "P" ? "check" : status == "L" ? "clock" : "x";
                                             <label class="attendance-choice">
-                                                <input asp-for="Students[i].Status" type="radio" value="@status" id="attendance-status-@i-@status" class="attendance-status" required aria-describedby="attendance-error-@i" />
+                                                <input asp-for="Students[i].Status" type="radio" value="@status" id="attendance-status-@i-@status" class="attendance-status" required disabled="@locked" aria-describedby="attendance-error-@i" />
                                                 <span class="attendance-pill attendance-pill-@tone"><i data-lucide="@icon" aria-hidden="true"></i>@label</span>
                                             </label>
                                         }
@@ -133,7 +142,7 @@
                                 </td>
                                 <td class="attendance-note-cell">
                                     <label asp-for="Students[i].Note" class="attendance-note-label">Ghi chú của @Model.Students[i].FullName (không bắt buộc, tối đa 500 ký tự)</label>
-                                    <textarea asp-for="Students[i].Note" rows="1" maxlength="500" class="attendance-note" placeholder="Ghi chú lý do…" aria-describedby="attendance-note-error-@i"></textarea>
+                                    <textarea asp-for="Students[i].Note" rows="1" maxlength="500" class="attendance-note" placeholder="Ghi chú lý do…" disabled="@locked" aria-describedby="attendance-note-error-@i"></textarea>
                                     <span asp-validation-for="Students[i].Note" id="attendance-note-error-@i" class="attendance-field-error"></span>
                                 </td>
                             </tr>

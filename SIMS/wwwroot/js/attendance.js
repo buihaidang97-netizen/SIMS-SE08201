@@ -33,6 +33,15 @@
         bindNavigation();
         if (!form) return;
 
+        if (form.dataset.locked === 'true') {
+            // Buổi chưa tới giờ bắt đầu ca: chỉ xem, không có nút Lưu; chặn cả Enter gửi form.
+            state.dirty = false;
+            form.addEventListener('submit', function (event) { event.preventDefault(); });
+            var progress = document.getElementById('attendance-progress');
+            if (progress) progress.textContent = 'Chưa tới giờ học — chỉ xem.';
+            return;
+        }
+
         var groups = Array.from(form.querySelectorAll('.attendance-status-group'));
         var submit = document.querySelector('[data-attendance-submit]') || form.querySelector('button[type="submit"]');
         var submitLabel = submit.querySelector('[data-submit-label]');

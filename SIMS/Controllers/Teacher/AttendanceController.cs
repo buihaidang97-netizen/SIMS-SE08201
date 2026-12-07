@@ -101,6 +101,7 @@ public class AttendanceController : Controller
                 StartTime = item.StartTime,
                 EndTime = item.EndTime,
                 Room = item.Room,
+                IsOpen = item.IsOpen,
                 PresentCount = item.PresentCount,
                 AbsentCount = item.AbsentCount,
                 LateCount = item.LateCount
@@ -181,7 +182,7 @@ public class AttendanceController : Controller
         AttendanceResultCode.Forbidden => 403,
         AttendanceResultCode.NotFound => 404,
         AttendanceResultCode.InvalidRequest => 400,
-        AttendanceResultCode.RosterChanged or AttendanceResultCode.DataConflict => 409,
+        AttendanceResultCode.RosterChanged or AttendanceResultCode.DataConflict or AttendanceResultCode.SessionNotStarted => 409,
         AttendanceResultCode.DataUnavailable or AttendanceResultCode.SaveFailed => 503,
         _ => 500
     };

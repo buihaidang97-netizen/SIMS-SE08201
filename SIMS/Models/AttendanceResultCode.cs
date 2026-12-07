@@ -9,5 +9,7 @@ public enum AttendanceResultCode
     RosterChanged,
     DataConflict,
     DataUnavailable,
-    SaveFailed
+    SaveFailed,
+    /// <summary>Buổi học chưa tới giờ bắt đầu: chưa được điểm danh.</summary>
+    SessionNotStarted
 }

@@ -152,3 +152,6 @@
 .prototype-button.prototype-button-primary { background: #10b981; border-color: #10b981; color: #fff; }
 .prototype-button.prototype-button-primary:hover { background: #059669; }
 .prototype-button.prototype-button-primary:disabled { opacity: .6; cursor: progress; }
+.attendance-locked { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-bottom: 12px; padding: 10px 16px; border: 1px solid #bae6fd; border-radius: 12px; background: #f0f9ff; color: #075985; font-size: 13px; }
+.attendance-choice .attendance-status:disabled + .attendance-pill { opacity: .45; cursor: not-allowed; }
+.attendance-note:disabled { background: #f8fafc; cursor: not-allowed; }

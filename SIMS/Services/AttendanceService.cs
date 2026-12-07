@@ -8,11 +8,20 @@ namespace SIMS.Services;
 public class AttendanceService : IAttendanceService
 {
     private readonly IAttendanceRepository _repository;
+    private readonly TimeProvider _clock;
 
-    public AttendanceService(IAttendanceRepository repository)
+    // clock tùy chọn để các nơi tạo service thủ công (test cũ) vẫn chạy; DI truyền TimeProvider đã đăng ký.
+    public AttendanceService(IAttendanceRepository repository, TimeProvider? clock = null)
     {
         _repository = repository;
+        _clock = clock ?? TimeProvider.System;
     }
+
+    /// <summary>Giờ Việt Nam hiện tại (giống nhãn trạng thái buổi học).</summary>
+    private DateTime VietnamNow => _clock.GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime;
+
+    /// <summary>Buổi đã tới giờ bắt đầu ca thì mới được điểm danh; buổi đã qua vẫn sửa được.</summary>
+    private bool IsOpen(AttendanceSessionDto session) => VietnamNow >= session.OpensAt;
 
     /// <summary>Chỉ trả lớp phụ trách sau khi xác nhận vai trò hiện tại của người dùng.</summary>
     public Task<AttendanceResult<IReadOnlyList<AttendanceClassDto>>> GetClassesAsync(int actorUserId, CancellationToken cancellationToken = default)
@@ -37,7 +46,8 @@ public class AttendanceService : IAttendanceService
             var sessions = await _repository.GetSessionsAsync(classRoomId, cancellationToken);
             return AttendanceResult<IReadOnlyList<AttendanceSessionDto>>.Success(sessions
                 .Where(item => item.ClassRoomId == classRoomId).DistinctBy(item => item.ClassSessionId)
-                .OrderBy(item => item.SessionDate).ThenBy(item => item.ClassSessionId).ToArray());
+                .OrderBy(item => item.SessionDate).ThenBy(item => item.ClassSessionId)
+                .Select(item => item with { IsOpen = IsOpen(item) }).ToArray());
         }, cancellationToken);
 
     /// <summary>Tải phiếu đúng lớp/buổi, chỉ gồm sinh viên ghi danh hợp lệ; chưa có bản ghi thì giữ null.</summary>
@@ -56,6 +66,9 @@ public class AttendanceService : IAttendanceService
             await using var transaction = await _repository.BeginTransactionAsync(cancellationToken);
             var sheet = await LoadSheetAsync(actorUserId, request.ClassRoomId, request.ClassSessionId, cancellationToken);
             if (!sheet.Succeeded) return CopyFailure<AttendanceSheetDto, int>(sheet);
+            if (!sheet.Data!.Session.IsOpen)
+                return AttendanceResult<int>.Failure(AttendanceResultCode.SessionNotStarted, new AttendanceError(
+                    $"Buổi học chưa bắt đầu, chưa thể điểm danh. Mở điểm danh từ {sheet.Data.Session.OpensAt:HH:mm dd/MM/yyyy}."));
 
             var rows = request.Students?.ToArray();
             if (rows == null || rows.Length == 0)
@@ -146,7 +159,7 @@ public class AttendanceService : IAttendanceService
                 savedMarks.GetValueOrDefault(student.StudentId)?.Status,
                 savedMarks.GetValueOrDefault(student.StudentId)?.Note)).ToArray();
 
-        return AttendanceResult<AttendanceSheetDto>.Success(new(access.Data!, session, students));
+        return AttendanceResult<AttendanceSheetDto>.Success(new(access.Data!, session with { IsOpen = IsOpen(session) }, students));
     }
 
     private static bool IsValidStatus(string? status) => status is "P" or "A" or "L";
