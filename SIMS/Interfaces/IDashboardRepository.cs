@@ -18,5 +18,10 @@ public interface IDashboardRepository
 
     Task<List<DashboardSessionItem>> GetUpcomingSessionsAsync(List<int> classIds, DateTime fromDate, int take);
     Task<List<DashboardAssignmentItem>> GetUpcomingAssignmentsAsync(List<int> classIds, int? studentId, DateTime now, int take);
+
+    Task<(int Present, int Late, int Absent)> GetAttendanceBreakdownAsync(List<int>? classIds, int? studentId);
+    Task<List<(string Label, double Value)>> GetMajorStudentCountsAsync(int take);
+    Task<List<(string Label, double Value)>> GetTeacherClassStudentCountsAsync(List<int> classIds);
+    Task<List<(string Label, double Value)>> GetStudentGradedScoresAsync(int studentId, int take);
 }
 

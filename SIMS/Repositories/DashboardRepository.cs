@@ -114,7 +114,7 @@ public class DashboardRepository : IDashboardRepository
 
         if (raw.Count == 0) return new List<DashboardAssignmentItem>();
 
-        var subMap = new Dictionary<int, int?>();
+        var subMap = new Dictionary<int, double?>();
         if (studentId.HasValue)
         {
             var ids = raw.Select(r => r.AssignmentId).ToList();
@@ -133,6 +133,86 @@ public class DashboardRepository : IDashboardRepository
             subMap.ContainsKey(r.AssignmentId),
             subMap.TryGetValue(r.AssignmentId, out var score) ? score : null,
             r.MaxScore)).ToList();
+    }
+
+    public async Task<(int Present, int Late, int Absent)> GetAttendanceBreakdownAsync(List<int>? classIds, int? studentId)
+    {
+        List<string> statuses;
+        if (studentId.HasValue)
+        {
+            statuses = await _db.Attendances.AsNoTracking()
+                .Where(a => a.UserId == studentId.Value)
+                .Select(a => a.Status)
+                .ToListAsync();
+        }
+        else if (classIds != null)
+        {
+            if (classIds.Count == 0) return (0, 0, 0);
+            statuses = await (from a in _db.Attendances.AsNoTracking()
+                              join s in _db.ClassSessions.AsNoTracking() on a.ClassSessionId equals s.SessionId
+                              where classIds.Contains(s.ClassId)
+                              select a.Status).ToListAsync();
+        }
+        else
+        {
+            statuses = await _db.Attendances.AsNoTracking()
+                .Select(a => a.Status)
+                .ToListAsync();
+        }
+
+        return (
+            statuses.Count(s => s == "P"),
+            statuses.Count(s => s == "L"),
+            statuses.Count(s => s == "A"));
+    }
+
+    public async Task<List<(string Label, double Value)>> GetMajorStudentCountsAsync(int take)
+    {
+        var majors = await _db.Majors.AsNoTracking().OrderBy(m => m.Code).ToListAsync();
+        var counts = await _db.Users.AsNoTracking()
+            .Where(u => u.Role == Roles.Student && u.MajorId != null)
+            .GroupBy(u => u.MajorId!.Value)
+            .Select(g => new { MajorId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.MajorId, x => x.Count);
+
+        return majors
+            .Select(m => (Label: m.Code, Value: (double)(counts.TryGetValue(m.MajorId, out var c) ? c : 0)))
+            .OrderByDescending(x => x.Value)
+            .Take(take)
+            .ToList();
+    }
+
+    public async Task<List<(string Label, double Value)>> GetTeacherClassStudentCountsAsync(List<int> classIds)
+    {
+        if (classIds.Count == 0) return new List<(string, double)>();
+        var classes = await _db.ClassRooms.AsNoTracking()
+            .Where(c => classIds.Contains(c.ClassId))
+            .OrderBy(c => c.Code)
+            .ToListAsync();
+        var counts = await _db.Enrollments.AsNoTracking()
+            .Where(e => classIds.Contains(e.ClassId) && e.Status == "Active")
+            .GroupBy(e => e.ClassId)
+            .Select(g => new { ClassId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.ClassId, x => x.Count);
+
+        return classes
+            .Select(c => (Label: c.Code, Value: (double)(counts.TryGetValue(c.ClassId, out var cnt) ? cnt : 0)))
+            .ToList();
+    }
+
+    public async Task<List<(string Label, double Value)>> GetStudentGradedScoresAsync(int studentId, int take)
+    {
+        var rows = await (from s in _db.Submissions.AsNoTracking()
+                          join a in _db.Assignments.AsNoTracking() on s.AssignmentId equals a.AssignmentId
+                          where s.UserId == studentId && s.Score != null
+                          orderby s.SubmittedAt
+                          select new { a.Title, Score = s.Score!.Value })
+                         .Take(take)
+                         .ToListAsync();
+
+        return rows.Select(r => (
+            Label: r.Title.Length > 18 ? r.Title[..18] + "…" : r.Title,
+            Value: Math.Round(r.Score, 1))).ToList();
     }
 }
 

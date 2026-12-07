@@ -5,6 +5,6 @@ public sealed record DashboardAssignmentItem(
     string ClassCode,
     DateTime Deadline,
     bool Submitted,
-    int? Score,
-    int MaxScore);
+    double? Score,
+    double MaxScore);
 

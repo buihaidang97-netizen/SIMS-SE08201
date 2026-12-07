@@ -1,4 +1,5 @@
 @model DashboardViewModel
+@using System.Text.Json
 @{
     ViewData["Title"] = "Tổng quan";
     string RoleTitle(string r) => r switch
@@ -70,6 +71,34 @@
     }
 </div>
 
+@if (Model.Charts.Count > 0)
+{
+    <div class="mt-6 grid gap-5 lg:grid-cols-3">
+        @for (var i = 0; i < Model.Charts.Count; i++)
+        {
+            var ch = Model.Charts[i];
+            <div class="card-v p-5 @(i == 0 ? "lg:col-span-2" : "")">
+                <div class="mb-4">
+                    <h3 class="font-bold text-slate-900">@ch.Title</h3>
+                    <p class="text-xs text-slate-500">@ch.Subtitle</p>
+                </div>
+                @if (ch.Labels.Count == 0)
+                {
+                    <div class="flex h-56 items-center justify-center rounded-xl bg-slate-50 text-sm text-slate-400">
+                        Chưa có dữ liệu thống kê để vẽ biểu đồ.
+                    </div>
+                }
+                else
+                {
+                    <div class="relative h-60">
+                        <canvas id="@ch.Id"></canvas>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
 @if (Model.Role == Roles.Admin)
 {
     <div class="mt-6 grid gap-5 lg:grid-cols-3">
@@ -127,6 +156,10 @@
                 <span class="inline-flex items-center gap-2"><i data-lucide="megaphone" class="w-4 h-4 text-emerald-600"></i> Thông báo hệ thống</span>
                 <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
             </a>
+            <a asp-controller="Report" asp-action="Index" class="flex items-center justify-between rounded-xl border border-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                <span class="inline-flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-600"></i> Thống kê &amp; Báo cáo</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+            </a>
         </div>
     </div>
 }
@@ -165,7 +198,7 @@ else if (Model.Role == Roles.Teacher)
         <div class="card-v p-5">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="font-bold text-slate-900">Bài tập đang mở</h3>
-                <a asp-controller="Modules" asp-action="Assignments" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Quản lý bài tập →</a>
+                <a asp-controller="Assignment" asp-action="Index" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Quản lý bài tập →</a>
             </div>
             @if (Model.UpcomingAssignments.Count == 0)
             {
@@ -223,7 +256,7 @@ else
             <div class="mt-6 pt-5 border-t border-slate-100">
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="font-bold text-slate-900">Bài tập sắp đến hạn</h3>
-                    <a asp-controller="Modules" asp-action="Assignments" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Danh sách bài tập →</a>
+                    <a asp-controller="Submission" asp-action="Index" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Danh sách bài tập →</a>
                 </div>
                 @if (Model.UpcomingAssignments.Count == 0)
                 {
@@ -282,5 +315,50 @@ else
 }
 
 @section Scripts {
-    <script>if (window.lucide) lucide.createIcons();</script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        if (window.lucide) lucide.createIcons();
+        (function () {
+            if (!window.Chart) return;
+            var charts = @Html.Raw(JsonSerializer.Serialize(Model.Charts));
+            Chart.defaults.font.family = "'Inter','Be Vietnam Pro',sans-serif";
+            Chart.defaults.color = '#64748b';
+            charts.forEach(function (c) {
+                var el = document.getElementById(c.Id);
+                if (!el || !c.Labels || !c.Labels.length) return;
+                var isPie = c.Type === 'doughnut';
+                var isLine = c.Type === 'line';
+                new Chart(el, {
+                    type: c.Type,
+                    data: {
+                        labels: c.Labels,
+                        datasets: [{
+                            data: c.Values,
+                            backgroundColor: isLine ? 'rgba(16,185,129,0.14)' : c.Colors,
+                            borderColor: isLine ? '#10b981' : (isPie ? '#ffffff' : c.Colors),
+                            borderWidth: isPie ? 3 : 2,
+                            borderRadius: c.Type === 'bar' ? 8 : 0,
+                            fill: isLine,
+                            tension: 0.35,
+                            pointRadius: isLine ? 4 : 0,
+                            pointBackgroundColor: '#10b981',
+                            maxBarThickness: 42
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: isPie ? '64%' : undefined,
+                        plugins: {
+                            legend: { display: isPie, position: 'bottom', labels: { usePointStyle: true, padding: 14, font: { size: 12 } } }
+                        },
+                        scales: isPie ? {} : {
+                            x: { grid: { display: false } },
+                            y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.18)' }, ticks: { precision: 0 } }
+                        }
+                    }
+                });
+            });
+        })();
+    </script>
 }
