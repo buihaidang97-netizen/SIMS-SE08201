@@ -38,7 +38,8 @@ public class TeacherClassRepository : ITeacherClassRepository
                            {
                                c.ClassId, c.Code, MajorId = c.MajorId ?? s.MajorId, MajorCode = m == null ? null : m.Code,
                                SubjectCode = s.Code, SubjectName = s.Name, c.StartDate, c.EndDate, c.Status,
-                               Students = ActiveStudentIds(c.ClassId).Count()
+                               Students = _db.Enrollments.Count(e => e.ClassId == c.ClassId && e.Status == ActiveEnrollment
+                                   && _db.Users.Any(u => u.UserId == e.UserId && u.Role == Roles.Student))
                            })
             .ToListAsync();
 
@@ -81,16 +82,24 @@ public class TeacherClassRepository : ITeacherClassRepository
             .ToList();
     }
 
-    public Task<List<TeacherClassStudentDto>> GetStudentsAsync(int classId)
+    public async Task<List<TeacherClassStudentDto>> GetStudentsAsync(int classId)
     {
-        var sessionIds = _db.ClassSessions.Where(s => s.ClassId == classId).Select(s => s.SessionId);
-        var studentIds = ActiveStudentIds(classId);
-        return (from u in _db.Users.AsNoTracking()
-                where studentIds.Contains(u.UserId)
-                let marks = _db.Attendances.Where(a => a.UserId == u.UserId && sessionIds.Contains(a.ClassSessionId))
-                orderby u.FullName, u.UserId
-                select new TeacherClassStudentDto(u.UserId, u.StudentCode, u.FullName, u.Email,
-                    marks.Count(a => a.Status == Present), marks.Count(a => a.Status == Late), marks.Count(a => a.Status == Absent)))
+        var students = await _db.Users.AsNoTracking()
+            .Where(u => ActiveStudentIds(classId).Contains(u.UserId))
+            .OrderBy(u => u.FullName).ThenBy(u => u.UserId)
+            .Select(u => new { u.UserId, u.StudentCode, u.FullName, u.Email })
             .ToListAsync();
+
+        var counts = (await (from a in _db.Attendances.AsNoTracking()
+                             join s in _db.ClassSessions on a.ClassSessionId equals s.SessionId
+                             where s.ClassId == classId
+                             group a by new { a.UserId, a.Status } into g
+                             select new { g.Key.UserId, g.Key.Status, Count = g.Count() })
+                .ToListAsync())
+            .ToDictionary(c => (c.UserId, c.Status), c => c.Count);
+
+        int Count(int userId, string status) => counts.GetValueOrDefault((userId, status));
+        return students.Select(u => new TeacherClassStudentDto(u.UserId, u.StudentCode, u.FullName, u.Email,
+            Count(u.UserId, Present), Count(u.UserId, Late), Count(u.UserId, Absent))).ToList();
     }
 }
