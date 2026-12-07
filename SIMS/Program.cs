@@ -72,6 +72,9 @@ builder.Services.AddScoped<ISubjectService, SubjectService>();
 // HIẾU – Lớp học
 builder.Services.AddScoped<IClassRepository, ClassRepository>();
 builder.Services.AddScoped<IClassService, ClassService>();
+// HIẾU – Lớp phụ trách (Giảng viên); điểm danh dùng lại IAttendanceService của Ngọc.
+builder.Services.AddScoped<ITeacherClassRepository, TeacherClassRepository>();
+builder.Services.AddScoped<ITeacherClassService, TeacherClassService>();
 // THẮNG – Bài tập / Chấm điểm / Báo cáo / Học liệu
 builder.Services.AddSingleton<AssignmentClock>();
 builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
