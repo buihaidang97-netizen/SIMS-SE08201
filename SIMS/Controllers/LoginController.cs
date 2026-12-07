@@ -12,6 +12,7 @@ public class LoginController : Controller
     private const string ResetOkKey = "reset_ok";
 
     private readonly IAuthUserService _users;
+    private readonly IMajorService _majors;
     private readonly IOtpService _otp;
     private readonly IAuthCookieService _cookie;
     private readonly IFirebaseTokenVerifier _firebase;
@@ -19,24 +20,37 @@ public class LoginController : Controller
 
     public LoginController(
         IAuthUserService users,
+        IMajorService majors,
         IOtpService otp,
         IAuthCookieService cookie,
         IFirebaseTokenVerifier firebase,
         IWebHostEnvironment env)
     {
         _users = users;
+        _majors = majors;
         _otp = otp;
         _cookie = cookie;
         _firebase = firebase;
         _env = env;
     }
 
+    private async Task<AuthViewModel> BuildAuthVmAsync(
+        string mode = "login",
+        LoginViewModel? login = null,
+        RegisterViewModel? register = null) => new()
+    {
+        Mode = mode,
+        Login = login ?? new LoginViewModel(),
+        Register = register ?? new RegisterViewModel(),
+        Majors = await _majors.GetAllAsync()
+    };
+
     [HttpGet]
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToAction("Index", "Dashboard");
-        return View("Auth", new AuthViewModel());
+        return View("Auth", await BuildAuthVmAsync("login"));
     }
 
     [HttpPost]
@@ -44,13 +58,13 @@ public class LoginController : Controller
     public async Task<IActionResult> Index([Bind(Prefix = "Login")] LoginViewModel login)
     {
         if (!ModelState.IsValid)
-            return View("Auth", new AuthViewModel { Login = login, Mode = "login" });
+            return View("Auth", await BuildAuthVmAsync("login", login: login));
 
         var user = await _users.LoginAsync(login.Email, login.Password);
         if (user == null)
         {
             ModelState.AddModelError(string.Empty, "Email hoặc mật khẩu không đúng.");
-            return View("Auth", new AuthViewModel { Login = login, Mode = "login" });
+            return View("Auth", await BuildAuthVmAsync("login", login: login));
         }
 
         if (user.Status != UserStatuses.Active)
@@ -64,11 +78,11 @@ public class LoginController : Controller
     }
 
     [HttpGet]
-    public IActionResult Register()
+    public async Task<IActionResult> Register()
     {
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToAction("Index", "Dashboard");
-        return View("Auth", new AuthViewModel { Mode = "register" });
+        return View("Auth", await BuildAuthVmAsync("register"));
     }
 
     [HttpPost]
@@ -76,19 +90,19 @@ public class LoginController : Controller
     public async Task<IActionResult> Register([Bind(Prefix = "Register")] RegisterViewModel register)
     {
         if (!ModelState.IsValid)
-            return View("Auth", new AuthViewModel { Register = register, Mode = "register" });
+            return View("Auth", await BuildAuthVmAsync("register", register: register));
 
         if (await _users.EmailExistsAsync(register.Email))
         {
             ModelState.AddModelError("Register.Email", $"Email {register.Email} đã được đăng ký.");
-            return View("Auth", new AuthViewModel { Register = register, Mode = "register" });
+            return View("Auth", await BuildAuthVmAsync("register", register: register));
         }
 
         if (!string.IsNullOrWhiteSpace(register.StudentCode)
             && await _users.StudentCodeExistsAsync(register.StudentCode))
         {
             ModelState.AddModelError("Register.StudentCode", $"Mã sinh viên {register.StudentCode.Trim().ToUpperInvariant()} đã được đăng ký.");
-            return View("Auth", new AuthViewModel { Register = register, Mode = "register" });
+            return View("Auth", await BuildAuthVmAsync("register", register: register));
         }
 
         await _otp.IssueAsync(new PendingOtp
@@ -98,6 +112,7 @@ public class LoginController : Controller
             FullName = register.FullName.Trim(),
             Phone = register.Phone.Trim(),
             StudentCode = string.IsNullOrWhiteSpace(register.StudentCode) ? null : register.StudentCode.Trim().ToUpperInvariant(),
+            MajorId = register.MajorId,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(register.Password)
         });
         return RedirectToAction(nameof(Otp));
@@ -157,8 +172,9 @@ public class LoginController : Controller
                 Email = pending.Email,
                 Phone = pending.Phone ?? "",
                 StudentCode = pending.StudentCode,
+                MajorId = pending.MajorId,
                 Role = Roles.Student,
-                Status = UserStatuses.Inactive
+                Status = UserStatuses.Pending
             };
             try
             {
@@ -172,7 +188,7 @@ public class LoginController : Controller
                 return RedirectToAction(nameof(Register));
             }
             _otp.Clear();
-            await _cookie.SignInAsync(user, accountStatus: UserStatuses.Inactive);
+            await _cookie.SignInAsync(user, accountStatus: UserStatuses.Pending);
             var waitUrl = Url.Action(nameof(AccountStatus));
             return ajax ? Json(new { ok = true, redirect = waitUrl }) : Redirect(waitUrl!);
         }
@@ -292,7 +308,7 @@ public class LoginController : Controller
         if ((!rulesViewed || !acceptRules) && !await _users.EmailExistsAsync(fbUser.Email))
         {
             ViewData["PendingGoogleToken"] = idToken;
-            return View("Auth", new AuthViewModel { Mode = "login" });
+            return View("Auth", await BuildAuthVmAsync("login"));
         }
 
         var user = await _users.ProvisionExternalAsync(fbUser.Email, fbUser.Name);

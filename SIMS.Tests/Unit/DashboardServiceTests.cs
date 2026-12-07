@@ -25,7 +25,8 @@ public class DashboardServiceTests : IDisposable
         _db.Majors.Add(new Major { Code = "CNTT", Name = "Cong nghe thong tin" });
         _db.Users.AddRange(
             new User { Email = "admin@sims.edu", FullName = "Admin", Role = Roles.Admin, Status = UserStatuses.Active },
-            new User { Email = "pending@sims.edu", FullName = "SV Cho Duyet", Role = Roles.Student, Status = UserStatuses.Inactive, StudentCode = "BH09999" });
+            new User { Email = "locked@sims.edu", FullName = "SV Bi Khoa", Role = Roles.Student, Status = UserStatuses.Inactive, StudentCode = "BH09998" },
+            new User { Email = "pending@sims.edu", FullName = "SV Cho Duyet", Role = Roles.Student, Status = UserStatuses.Pending, StudentCode = "BH09999" });
         await _db.SaveChangesAsync();
 
         var vm = await _service.GetDashboardAsync(1, Roles.Admin, "Admin");

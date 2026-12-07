@@ -17,8 +17,8 @@ public class DashboardRepository : IDashboardRepository
 
     public async Task<(int TotalUsers, int PendingUsers, int TotalMajors, int TotalSubjects, int TotalClasses)> GetAdminCountsAsync()
     {
-        var totalUsers = await _db.Users.AsNoTracking().CountAsync();
-        var pendingUsers = await _db.Users.AsNoTracking().CountAsync(u => u.Status == UserStatuses.Inactive);
+        var totalUsers = await _db.Users.AsNoTracking().CountAsync(u => UserStatuses.InSystem.Contains(u.Status));
+        var pendingUsers = await _db.Users.AsNoTracking().CountAsync(u => u.Status == UserStatuses.Pending);
         var totalMajors = await _db.Majors.AsNoTracking().CountAsync();
         var totalSubjects = await _db.Subjects.AsNoTracking().CountAsync();
         var totalClasses = await _db.ClassRooms.AsNoTracking().CountAsync();
@@ -27,7 +27,7 @@ public class DashboardRepository : IDashboardRepository
 
     public Task<List<DashboardPendingUserItem>> GetPendingUsersAsync(int take) =>
         _db.Users.AsNoTracking()
-            .Where(u => u.Status == UserStatuses.Inactive)
+            .Where(u => u.Status == UserStatuses.Pending)
             .OrderByDescending(u => u.CreatedAt)
             .Take(take)
             .Select(u => new DashboardPendingUserItem(u.UserId, u.FullName, u.Email, u.StudentCode, u.CreatedAt))

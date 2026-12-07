@@ -155,7 +155,8 @@
             {
                 <p class="nav-group">Quản trị hệ thống</p>
                 <a class="@NavClass("Dashboard")" asp-controller="Dashboard" asp-action="Index"><i data-lucide="layout-grid"></i><span>Tổng quan</span></a>
-                <a class="@NavClass("Users")" asp-controller="Users" asp-action="Index"><i data-lucide="users"></i><span>Người dùng</span></a>
+                <a class="@NavClass("Users", "Index")" asp-controller="Users" asp-action="Index"><i data-lucide="users"></i><span>Người dùng</span></a>
+                <a class="@NavClass("Users", "Pending")" asp-controller="Users" asp-action="Pending"><i data-lucide="user-check"></i><span>Phê duyệt đăng ký</span></a>
                 <a class="@NavClass("Major")" asp-controller="Major" asp-action="Index"><i data-lucide="building-2"></i><span>Chuyên ngành</span></a>
                 <a class="@NavClass("Subject")" asp-controller="Subject" asp-action="Index"><i data-lucide="book-open"></i><span>Môn học</span></a>
                 <a class="@NavClass("Class")" asp-controller="Class" asp-action="Index"><i data-lucide="graduation-cap"></i><span>Lớp học</span></a>

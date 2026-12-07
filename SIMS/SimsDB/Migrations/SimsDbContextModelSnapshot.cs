@@ -916,7 +916,7 @@ namespace SIMS.SimsDB.Migrations
 
                     b.ToTable("users", null, t =>
                         {
-                            t.HasCheckConstraint("CK_users_Status", "[Status] IN (N'Active', N'Inactive', N'Rejected')");
+                            t.HasCheckConstraint("CK_users_Status", "[Status] IN (N'Active', N'Inactive', N'Pending', N'Rejected')");
                         });
                 });
 
