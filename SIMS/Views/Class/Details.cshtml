@@ -193,26 +193,6 @@
                 noMatch.classList.toggle('hidden', shown > 0);
             });
         })();
-
-        // Khối xếp SV: đổi ngành thì lọc ngay; "Chọn tất cả"; chặn gửi khi chưa tick ai (server cũng kiểm tra).
-        (function () {
-            const filter = document.getElementById('enrollFilter');
-            const form = document.getElementById('enrollForm');
-            if (!filter || !form) return;
-            document.getElementById('enrollMajor').addEventListener('change', function () { filter.submit(); });
-
-            const boxes = form.querySelectorAll('.enroll-chk');
-            const all = document.getElementById('enrollSelectAll');
-            all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); });
-            boxes.forEach(function (b) {
-                b.addEventListener('change', function () { all.checked = [...boxes].every(function (x) { return x.checked; }); });
-            });
-            form.addEventListener('submit', function (e) {
-                if (![...boxes].some(function (b) { return b.checked; })) {
-                    e.preventDefault();
-                    alert('Chọn ít nhất 1 sinh viên để xếp vào lớp');
-                }
-            });
-        })();
     </script>
+    <script src="~/js/class-enroll.js" asp-append-version="true"></script>
 }
