@@ -20,7 +20,8 @@ public class TeacherClassService : ITeacherClassService
 
     private DateTime Today => _clock.GetLocalNow().Date;
 
-    public async Task<TeacherClassListViewModel> GetListAsync(int teacherId, string? search, int? majorFilter)
+    public async Task<TeacherClassListViewModel> GetListAsync(int teacherId, string? search, int? majorFilter,
+        TeacherClassQuickFilter quickFilter = TeacherClassQuickFilter.All)
     {
         var today = Today;
         var rows = await _repo.GetClassesAsync(teacherId);
@@ -36,9 +37,17 @@ public class TeacherClassService : ITeacherClassService
         var cards = filtered.Select(r => new TeacherClassCardDto(r.ClassId, r.Code, r.SubjectCode, r.SubjectName, r.MajorCode,
             ClassStatusRules.Compute(r.StartDate, r.EndDate, today, r.StoredStatus),
             ScheduleSummary.Describe(r.Sessions), r.ActiveStudents,
-            r.Sessions.Count(s => s.Date.Date < today), r.Sessions.Count)).ToList();
+            r.Sessions.Count(s => s.Date.Date < today), r.Sessions.Count,
+            r.Sessions.Any(s => s.Date.Date == today))).ToList();
 
-        return new TeacherClassListViewModel(cards, search, majorFilter is 0 ? null : majorFilter, majors, rows.Count);
+        var counts = new TeacherClassFilterCounts(cards.Count,
+            cards.Count(c => Matches(c, TeacherClassQuickFilter.Teaching)),
+            cards.Count(c => Matches(c, TeacherClassQuickFilter.NotStarted)),
+            cards.Count(c => Matches(c, TeacherClassQuickFilter.Today)));
+        if (!Enum.IsDefined(quickFilter)) quickFilter = TeacherClassQuickFilter.All;
+
+        return new TeacherClassListViewModel(cards.Where(c => Matches(c, quickFilter)).ToList(), search,
+            majorFilter is 0 ? null : majorFilter, majors, rows.Count, quickFilter, counts);
     }
 
     public async Task<TeacherClassOutcome<TeacherClassDetailViewModel>> GetDetailAsync(int teacherId, int classId)
@@ -68,6 +77,14 @@ public class TeacherClassService : ITeacherClassService
             students, sessions);
         return new TeacherClassOutcome<TeacherClassDetailViewModel>(TeacherClassResult.Success, model);
     }
+
+    private static bool Matches(TeacherClassCardDto card, TeacherClassQuickFilter filter) => filter switch
+    {
+        TeacherClassQuickFilter.Teaching => card.Status == ClassStatusRules.Ongoing,
+        TeacherClassQuickFilter.NotStarted => card.Status == ClassStatusRules.NotStarted,
+        TeacherClassQuickFilter.Today => card.HasSessionToday,
+        _ => true
+    };
 
     private static bool Contains(string value, string term) => value.Contains(term, StringComparison.OrdinalIgnoreCase);
 }

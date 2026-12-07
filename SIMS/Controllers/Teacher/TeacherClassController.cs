@@ -23,8 +23,10 @@ public class TeacherClassController : Controller
 
     private int TeacherId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
+    /// <summary>Danh sách lớp. JS gọi lại action này bằng fetch khi gõ tìm kiếm / đổi ngành / bấm bộ lọc nhanh rồi thay lưới thẻ.</summary>
     [HttpGet]
-    public async Task<IActionResult> Index(string? q, int? major) => View(await _classes.GetListAsync(TeacherId, q, major));
+    public async Task<IActionResult> Index(string? q, int? major, TeacherClassQuickFilter filter = TeacherClassQuickFilter.All) =>
+        View(await _classes.GetListAsync(TeacherId, q, major, filter));
 
     [HttpGet]
     public async Task<IActionResult> Details(int id)

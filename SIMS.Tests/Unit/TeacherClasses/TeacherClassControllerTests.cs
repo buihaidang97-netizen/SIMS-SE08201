@@ -39,6 +39,14 @@ public sealed class TeacherClassControllerTests
     }
 
     [Fact]
+    public async Task Index_PassesQuickFilter()
+    {
+        await _controller.Index(null, null, TeacherClassQuickFilter.Today);
+
+        Assert.Equal(TeacherClassQuickFilter.Today, _service.LastQuickFilter);
+    }
+
+    [Fact]
     public async Task Details_Success_ReturnsViewForLoggedInTeacher()
     {
         var view = Assert.IsType<ViewResult>(await _controller.Details(7));

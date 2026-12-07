@@ -11,7 +11,8 @@ public sealed record TeacherClassCardDto(
     string Schedule,
     int ActiveStudents,
     int PastSessions,
-    int TotalSessions)
+    int TotalSessions,
+    bool HasSessionToday = false)
 {
     public int ProgressPercent => TotalSessions == 0 ? 0 : (int)Math.Round(100.0 * PastSessions / TotalSessions);
 }

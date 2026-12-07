@@ -7,8 +7,18 @@
         2 => ("Đã kết thúc", "bg-slate-100 text-slate-500 border-slate-200"),
         _ => ("Chưa mở", "bg-sky-50 text-sky-700 border-sky-200")
     };
+    var counts = Model.Counts ?? new TeacherClassFilterCounts(Model.Classes.Count, 0, 0, 0);
+    (TeacherClassQuickFilter Value, string Label, string Icon)[] chips =
+    [
+        (TeacherClassQuickFilter.All, "Tất cả", "layout-grid"),
+        (TeacherClassQuickFilter.Teaching, "Đang dạy", "play-circle"),
+        (TeacherClassQuickFilter.NotStarted, "Chưa mở", "clock"),
+        (TeacherClassQuickFilter.Today, "Có lịch hôm nay", "calendar-check")
+    ];
 }
-@* Prototype teacher-classes. Vừa 1 màn hình: chỉ lưới thẻ lớp cuộn. *@
+@* Prototype teacher-classes. Vừa 1 màn hình: chỉ lưới thẻ lớp cuộn.
+   Gõ tìm kiếm / đổi ngành / bấm bộ lọc nhanh → teacher-class-list.js gọi lại trang này bằng fetch và thay
+   [data-tc-chips] + [data-tc-results] (không tải lại trang). Không có JS: form GET vẫn hoạt động. *@
 <div class="flex h-[calc(100dvh-104px)] flex-col md:h-[calc(100dvh-144px)]">
     <div class="mb-4 shrink-0">
         <p class="text-xs font-medium text-slate-400">Giảng viên</p>
@@ -16,33 +26,51 @@
         <p class="text-sm text-slate-500">@Model.TotalClasses lớp được phân công</p>
     </div>
 
-    <form asp-action="Index" method="get" class="card-v mb-4 flex shrink-0 flex-wrap items-center gap-2.5 px-4 py-3" id="teacherClassFilter">
-        <div class="relative min-w-[200px] flex-1">
-            <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
-            <label for="tcSearch" class="sr-only">Tìm lớp</label>
-            <input type="search" id="tcSearch" name="q" value="@Model.Search" maxlength="100" placeholder="Tìm mã lớp, tên môn học..."
-                   class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none" />
+    <form asp-action="Index" method="get" class="card-v mb-4 shrink-0 px-4 py-3" id="teacherClassFilter" role="search">
+        <div class="flex flex-wrap items-center gap-2.5">
+            <div class="relative min-w-[200px] flex-1">
+                <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+                <label for="tcSearch" class="sr-only">Tìm lớp</label>
+                <input type="search" id="tcSearch" name="q" value="@Model.Search" maxlength="100" autocomplete="off" placeholder="Tìm mã lớp, mã môn, tên môn học..."
+                       class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-9 text-sm focus:border-emerald-400 focus:outline-none" />
+                <span class="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2" data-tc-loading aria-hidden="true">
+                    <i data-lucide="loader-2" class="h-4 w-4 animate-spin text-emerald-500"></i>
+                </span>
+            </div>
+            <label for="tcMajor" class="sr-only">Chuyên ngành</label>
+            <select id="tcMajor" name="major" class="w-56 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-emerald-400 focus:outline-none">
+                <option value="">Tất cả chuyên ngành</option>
+                @foreach (var m in Model.Majors)
+                {
+                    <option value="@m.Id" selected="@(Model.MajorFilter == m.Id)">@m.Label</option>
+                }
+            </select>
+            <a asp-action="Index" data-tc-reset class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Đặt lại
+            </a>
         </div>
-        <label for="tcMajor" class="sr-only">Chuyên ngành</label>
-        <select id="tcMajor" name="major" class="w-56 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-emerald-400 focus:outline-none">
-            <option value="">Tất cả chuyên ngành</option>
-            @foreach (var m in Model.Majors)
+
+        @* Bộ lọc nhanh – số trong ngoặc tính theo từ khóa + ngành đang chọn. *@
+        <input type="hidden" name="filter" id="tcFilter" value="@(Model.QuickFilter == TeacherClassQuickFilter.All ? "" : Model.QuickFilter.ToString())" />
+        <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3" data-tc-chips role="group" aria-label="Lọc nhanh">
+            @foreach (var chip in chips)
             {
-                <option value="@m.Id" selected="@(Model.MajorFilter == m.Id)">@m.Label</option>
+                var active = Model.QuickFilter == chip.Value;
+                var value = chip.Value == TeacherClassQuickFilter.All ? "" : chip.Value.ToString();
+                <a asp-action="Index" asp-route-q="@Model.Search" asp-route-major="@Model.MajorFilter" asp-route-filter="@(value == "" ? null : value)"
+                   data-tc-chip="@value" aria-current="@(active ? "true" : null)"
+                   class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition @(active ? "border-emerald-500 bg-emerald-500 text-white shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-700")">
+                    <i data-lucide="@chip.Icon" class="h-3.5 w-3.5"></i>@chip.Label
+                    <span class="rounded-full px-1.5 text-[11px] @(active ? "bg-white/25" : "bg-slate-100 text-slate-500")" data-tc-count>@counts.For(chip.Value)</span>
+                </a>
             }
-        </select>
-        <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-600">
-            <i data-lucide="search" class="w-4 h-4"></i> Lọc
-        </button>
-        <a asp-action="Index" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
-            <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Đặt lại
-        </a>
+        </div>
     </form>
 
-    <div class="min-h-0 flex-1 overflow-y-auto pb-1">
+    <div class="min-h-0 flex-1 overflow-y-auto pb-1" data-tc-results aria-live="polite">
         @if (Model.Classes.Count == 0)
         {
-            <div class="card-v p-8 text-center text-sm text-slate-400">
+            <div class="card-v p-8 text-center text-sm text-slate-400" data-tc-empty>
                 @(Model.TotalClasses == 0 ? "Bạn chưa được phân công lớp nào." : "Không có lớp phù hợp.")
             </div>
         }
@@ -55,7 +83,13 @@
                     <a asp-action="Details" asp-route-id="@c.ClassId" class="teacher-class-card card-v block p-5 transition hover:-translate-y-0.5 hover:shadow-md">
                         <div class="flex items-center justify-between gap-2">
                             <b class="font-mono text-[15px] text-slate-900">@c.Code</b>
-                            <span class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold @css">@text</span>
+                            <span class="flex items-center gap-1">
+                                @if (c.HasSessionToday)
+                                {
+                                    <span class="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Hôm nay</span>
+                                }
+                                <span class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold @css">@text</span>
+                            </span>
                         </div>
                         <div class="mt-2 text-sm font-semibold text-slate-700">@c.SubjectName</div>
                         <div class="mb-3 mt-1 text-xs text-slate-400"><span class="font-mono">@c.SubjectCode</span>@(c.MajorCode == null ? "" : " · " + c.MajorCode)@(c.Schedule.Length == 0 ? "" : " · " + c.Schedule)</div>
@@ -74,8 +108,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        if (window.lucide) lucide.createIcons();
-        document.getElementById('tcMajor').addEventListener('change', function () { document.getElementById('teacherClassFilter').submit(); });
-    </script>
+    <script src="~/js/teacher-class-list.js" asp-append-version="true"></script>
 }

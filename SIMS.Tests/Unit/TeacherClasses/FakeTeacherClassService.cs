@@ -15,9 +15,13 @@ internal sealed class FakeTeacherClassService : ITeacherClassService
     public static TeacherClassDetailViewModel Detail() =>
         new(7, "SE1801", "WEB301", "Web", "SE", "Kỹ thuật phần mềm", 1, "Thứ 2 · Ca 2", 0, null, [], []);
 
-    public Task<TeacherClassListViewModel> GetListAsync(int teacherId, string? search, int? majorFilter)
+    public TeacherClassQuickFilter LastQuickFilter { get; private set; }
+
+    public Task<TeacherClassListViewModel> GetListAsync(int teacherId, string? search, int? majorFilter,
+        TeacherClassQuickFilter quickFilter = TeacherClassQuickFilter.All)
     {
         LastList = (teacherId, search, majorFilter);
+        LastQuickFilter = quickFilter;
         return Task.FromResult(List);
     }
 

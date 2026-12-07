@@ -7,7 +7,7 @@ using static Microsoft.Playwright.Assertions;
 namespace SIMS.Tests.E2E.TeacherClasses;
 
 /// <summary>
-/// Luồng điểm danh đầy đủ trên trình duyệt thật: GV đăng nhập → Lớp phụ trách → chi tiết lớp → bấm "Điểm danh"
+/// Luồng điểm danh đầy đủ trên trình duyệt thật: GV đăng nhập → Lớp phụ trách (tìm tự chạy + lọc nhanh) → chi tiết lớp → bấm "Điểm danh"
 /// buổi hôm nay → trang Điểm danh (Ngọc) vừa 1 màn hình, nút Lưu góc phải → chọn trạng thái (không tải lại) →
 /// Lưu 1 lần (phiếu làm mới tại chỗ) → "Quay lại lớp" thấy số liệu mới.
 /// </summary>
@@ -42,8 +42,24 @@ public sealed class TeacherClassE2ETests
 
         // ---- Lớp phụ trách → chi tiết lớp (chỉ hiển thị thông tin) ----
         await page.ClickAsync("a.nav-link[href='/TeacherClass']");
-        await page.FillAsync("#tcSearch", seed.ClassCode);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Lọc" }).ClickAsync();
+        await page.EvaluateAsync("() => window.__listNoReload = true");
+
+        // Tìm kiếm tự chạy khi gõ (không bấm nút, không tải lại trang), ô tìm kiếm giữ focus.
+        await page.Locator("#tcSearch").PressSequentiallyAsync(seed.ClassCode);
+        await Expect(page.Locator(".teacher-class-card")).ToHaveCountAsync(1);
+        await Expect(page.Locator(".teacher-class-card")).ToContainTextAsync(seed.ClassCode);
+        await Expect(page.Locator("#tcSearch")).ToBeFocusedAsync();
+        await Expect(page).ToHaveURLAsync(new Regex("q=" + seed.ClassCode));
+
+        // Bộ lọc nhanh trong khung tìm kiếm: Chưa mở → không có; Có lịch hôm nay → còn lớp này.
+        await page.Locator("[data-tc-chip='NotStarted']").ClickAsync();
+        await Expect(page.Locator("[data-tc-empty]")).ToContainTextAsync("Không có lớp phù hợp.");
+        await page.Locator("[data-tc-chip='Today']").ClickAsync();
+        await Expect(page.Locator("[data-tc-chip='Today']")).ToHaveAttributeAsync("aria-current", "true");
+        await Expect(page.Locator(".teacher-class-card", new() { HasText = seed.ClassCode })).ToContainTextAsync("Hôm nay");
+        await Expect(page).ToHaveURLAsync(new Regex("filter=Today"));
+        Assert.True(await page.EvaluateAsync<bool>("() => window.__listNoReload === true"));
+
         await page.Locator(".teacher-class-card", new() { HasText = seed.ClassCode }).ClickAsync();
         await Expect(page.Locator("h2", new() { HasText = seed.ClassCode })).ToBeVisibleAsync();
         await Expect(page.Locator("main form")).ToHaveCountAsync(0);

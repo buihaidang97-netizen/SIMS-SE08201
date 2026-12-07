@@ -79,6 +79,25 @@ public sealed partial class TeacherClassIntegrationTests : IClassFixture<HieuWeb
     }
 
     [Fact]
+    public async Task List_SearchAndQuickFiltersFromQueryString_FilterOnSqlData()
+    {
+        var seed = await SeedAsync(); // lớp đang dạy, có buổi hôm nay
+        var teacher = await HieuAdminClient.LoginAsync(_factory, HieuTeacherClassSeed.TeacherEmail);
+
+        var today = await teacher.GetHtmlAsync($"/TeacherClass?q={seed.ClassCode}&filter=Today");
+        var notStarted = await teacher.GetHtmlAsync($"/TeacherClass?q={seed.ClassCode}&filter=NotStarted");
+        var other = await teacher.GetHtmlAsync("/TeacherClass?q=KHONG-CO-LOP-NAY");
+
+        Assert.Contains(seed.ClassCode, today);
+        Assert.Matches("data-tc-chip=\"Today\"[^>]*aria-current=\"true\"", today);
+        Assert.DoesNotContain($">{seed.ClassCode}<", notStarted);
+        Assert.Contains("Không có lớp phù hợp.", notStarted);
+        // Số đếm theo từ khóa: Tất cả 1 · Đang dạy 1 · Chưa mở 0 · Hôm nay 1.
+        Assert.Equal(["1", "1", "0", "1"], Regex.Matches(notStarted, "data-tc-count>([0-9]+)<").Select(m => m.Groups[1].Value));
+        Assert.Contains("Không có lớp phù hợp.", other);
+    }
+
+    [Fact]
     public async Task FullFlow_DetailsToNgocSheet_SaveOnce_RedirectKeepsReturnUrl_DbRowsAndClassTalliesUpdated()
     {
         var seed = await SeedAsync();

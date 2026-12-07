@@ -84,6 +84,55 @@ public sealed class TeacherClassServiceTests
         Assert.Null(list.MajorFilter);
     }
 
+    [Theory]
+    [InlineData(TeacherClassQuickFilter.All, new[] { "AI1803", "SE1801", "SE1802" })]
+    [InlineData(TeacherClassQuickFilter.Teaching, new[] { "SE1801", "SE1802" })]
+    [InlineData(TeacherClassQuickFilter.NotStarted, new[] { "AI1803" })]
+    [InlineData(TeacherClassQuickFilter.Today, new[] { "SE1801" })]
+    public async Task GetList_QuickFilter_KeepsMatchingClasses(TeacherClassQuickFilter filter, string[] expected)
+    {
+        AddQuickFilterClasses();
+
+        var list = await _service.GetListAsync(Teacher, null, null, filter);
+
+        Assert.Equal(expected, list.Classes.Select(c => c.Code).Order());
+        Assert.Equal(filter, list.QuickFilter);
+    }
+
+    [Fact]
+    public async Task GetList_QuickFilterCounts_FollowSearchAndMajor_NotTheActiveQuickFilter()
+    {
+        AddQuickFilterClasses();
+
+        var all = await _service.GetListAsync(Teacher, null, null, TeacherClassQuickFilter.Today);
+        var searched = await _service.GetListAsync(Teacher, "SE18", null, TeacherClassQuickFilter.NotStarted);
+
+        Assert.Equal(new TeacherClassFilterCounts(3, 2, 1, 1), all.Counts);
+        Assert.Equal(new TeacherClassFilterCounts(2, 2, 0, 1), searched.Counts);
+        Assert.Empty(searched.Classes);
+        Assert.True(all.Classes.Single().HasSessionToday);
+    }
+
+    [Fact]
+    public async Task GetList_UnknownQuickFilterValue_FallsBackToAll()
+    {
+        AddQuickFilterClasses();
+
+        var list = await _service.GetListAsync(Teacher, null, null, (TeacherClassQuickFilter)99);
+
+        Assert.Equal((TeacherClassQuickFilter.All, 3), (list.QuickFilter, list.Classes.Count));
+    }
+
+    // Đang dạy có buổi hôm nay (SE1801), đang dạy không có buổi hôm nay (SE1802), chưa mở (AI1803).
+    private void AddQuickFilterClasses()
+    {
+        AddCard(1, "SE1801", sessionDates: [Today.AddDays(-7), Today]);
+        AddCard(2, "SE1802", sessionDates: [Today.AddDays(-2), Today.AddDays(5)]);
+        _repo.Classes.Add(new TeacherClassRow(3, "AI1803", 2, "AI", "AIL303", "Học máy", Today.AddDays(10), Today.AddDays(60), 0, 0,
+            [(Today.AddDays(10), (int?)1)]));
+        _repo.ClassTeacher[3] = Teacher;
+    }
+
     // ---------- GetDetailAsync ----------
 
     [Fact]
