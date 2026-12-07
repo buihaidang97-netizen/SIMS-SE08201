@@ -9,12 +9,14 @@ public class AttendanceService : IAttendanceService
 {
     private readonly IAttendanceRepository _repository;
     private readonly TimeProvider _clock;
+    private readonly IAttendanceEditRepository? _edits;
 
-    // clock tùy chọn để các nơi tạo service thủ công (test cũ) vẫn chạy; DI truyền TimeProvider đã đăng ký.
-    public AttendanceService(IAttendanceRepository repository, TimeProvider? clock = null)
+    // clock / edits tùy chọn để các nơi tạo service thủ công (test cũ) vẫn chạy; DI truyền bản đã đăng ký.
+    public AttendanceService(IAttendanceRepository repository, TimeProvider? clock = null, IAttendanceEditRepository? edits = null)
     {
         _repository = repository;
         _clock = clock ?? TimeProvider.System;
+        _edits = edits;
     }
 
     /// <summary>Giờ Việt Nam hiện tại (giống nhãn trạng thái buổi học).</summary>
@@ -103,6 +105,7 @@ public class AttendanceService : IAttendanceService
             var marks = rows.Select(row => new AttendanceMarkDto(row.StudentId, row.Status!,
                 string.IsNullOrWhiteSpace(row.Note) ? null : row.Note.Trim())).ToArray();
             await _repository.UpsertAsync(request.ClassSessionId, marks, cancellationToken);
+            await LogEditAsync(actorUserId, request, sheet.Data!, marks, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return AttendanceResult<int>.Success(marks.Length);
         }
@@ -112,6 +115,25 @@ public class AttendanceService : IAttendanceService
                 exception.IsConflict ? AttendanceResultCode.DataConflict : AttendanceResultCode.SaveFailed,
                 new AttendanceError("Không thể lưu điểm danh. Hãy tải lại dữ liệu và thử lại."));
         }
+    }
+
+    /// <summary>
+    /// Phiếu đã có điểm danh trước đó mà lần này đổi trạng thái/ghi chú → ghi nhật ký sửa (cùng giao dịch) để Admin xem.
+    /// Lần điểm danh đầu tiên hoặc lưu lại y nguyên thì không ghi.
+    /// </summary>
+    private async Task LogEditAsync(int actorUserId, SaveAttendanceRequest request, AttendanceSheetDto before,
+        IReadOnlyList<AttendanceMarkDto> marks, CancellationToken cancellationToken)
+    {
+        if (_edits == null || before.Students.All(student => student.Status == null)) return;
+        var previous = before.Students.ToDictionary(student => student.StudentId);
+        var changes = marks.Select(mark => (Mark: mark, Old: previous[mark.StudentId]))
+            .Where(item => item.Old.Status != item.Mark.Status || item.Old.Note != item.Mark.Note)
+            .Select(item => new AttendanceEditChange(item.Mark.StudentId, item.Old.StudentCode, item.Old.FullName,
+                item.Old.Status, item.Mark.Status, item.Old.Note, item.Mark.Note))
+            .ToArray();
+        if (changes.Length == 0) return;
+        await _edits.AddAsync(new AttendanceEditRecord(request.ClassSessionId, request.ClassRoomId, actorUserId, _clock.GetUtcNow(), changes),
+            cancellationToken);
     }
 
     private async Task<bool> IsTeacherAsync(int actorUserId, CancellationToken cancellationToken)

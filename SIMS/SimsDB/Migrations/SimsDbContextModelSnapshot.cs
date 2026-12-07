@@ -310,6 +310,49 @@ namespace SIMS.SimsDB.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SIMS.SimsDB.Entities.AttendanceEdit", b =>
+                {
+                    b.Property<long>("EditId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("EditId"));
+
+                    b.Property<int>("ChangedCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ClassId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ClassSessionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("EditedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("EditorId")
+                        .HasColumnType("int");
+
+                    b.HasKey("EditId");
+
+                    b.HasIndex("ClassId");
+
+                    b.HasIndex("ClassSessionId");
+
+                    b.HasIndex("EditedAt");
+
+                    b.HasIndex("EditorId");
+
+                    b.ToTable("attendance_edits", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_attendance_edits_ChangedCount", "[ChangedCount] > 0");
+                        });
+                });
+
             modelBuilder.Entity("SIMS.SimsDB.Entities.ClassRoom", b =>
                 {
                     b.Property<int>("ClassId")
@@ -1009,6 +1052,27 @@ namespace SIMS.SimsDB.Migrations
                     b.HasOne("SIMS.SimsDB.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SIMS.SimsDB.Entities.AttendanceEdit", b =>
+                {
+                    b.HasOne("SIMS.SimsDB.Entities.ClassRoom", null)
+                        .WithMany()
+                        .HasForeignKey("ClassId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SIMS.SimsDB.Entities.ClassSession", null)
+                        .WithMany()
+                        .HasForeignKey("ClassSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SIMS.SimsDB.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("EditorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

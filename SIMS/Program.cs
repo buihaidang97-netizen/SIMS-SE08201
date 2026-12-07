@@ -83,6 +83,9 @@ builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 // HIẾU – Lớp phụ trách (Giảng viên); điểm danh từng buổi ở trang /Attendance của Ngọc.
 builder.Services.AddScoped<ITeacherClassRepository, TeacherClassRepository>();
 builder.Services.AddScoped<ITeacherClassService, TeacherClassService>();
+// HIẾU – Nhật ký sửa điểm danh (AttendanceService ghi khi sửa phiếu đã lưu; Admin xem).
+builder.Services.AddScoped<IAttendanceEditRepository, AttendanceEditRepository>();
+builder.Services.AddScoped<IAttendanceEditLogService, AttendanceEditLogService>();
 // THẮNG – Bài tập / Chấm điểm / Báo cáo / Học liệu
 builder.Services.AddSingleton<AssignmentClock>();
 builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();

@@ -28,6 +28,8 @@ public class SimsDbContext : DbContext
     public DbSet<AssignmentDeadlineReminder> AssignmentDeadlineReminders => Set<AssignmentDeadlineReminder>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
     public DbSet<AnnouncementRecipient> AnnouncementRecipients => Set<AnnouncementRecipient>();
+    // HIẾU – nhật ký sửa điểm danh (Admin xem).
+    public DbSet<AttendanceEdit> AttendanceEdits => Set<AttendanceEdit>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -268,6 +270,19 @@ public class SimsDbContext : DbContext
             attendance.HasOne<User>().WithMany().HasForeignKey(a => a.RestoredBy).OnDelete(DeleteBehavior.Restrict);
             attendance.HasOne<ClassSession>().WithMany().HasForeignKey(a => a.ClassSessionId).OnDelete(DeleteBehavior.Restrict);
             attendance.HasOne<User>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // HIẾU – nhật ký sửa điểm danh: mỗi lần GV sửa phiếu đã lưu; Details = JSON thay đổi cũ → mới.
+        modelBuilder.Entity<AttendanceEdit>(edit =>
+        {
+            edit.ToTable("attendance_edits", table => table.HasCheckConstraint("CK_attendance_edits_ChangedCount", "[ChangedCount] > 0"));
+            edit.HasKey(e => e.EditId);
+            edit.Property(e => e.Details).IsRequired();
+            edit.HasIndex(e => e.EditedAt);
+            edit.HasIndex(e => e.ClassId);
+            edit.HasOne<ClassSession>().WithMany().HasForeignKey(e => e.ClassSessionId).OnDelete(DeleteBehavior.Restrict);
+            edit.HasOne<ClassRoom>().WithMany().HasForeignKey(e => e.ClassId).OnDelete(DeleteBehavior.Restrict);
+            edit.HasOne<User>().WithMany().HasForeignKey(e => e.EditorId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
