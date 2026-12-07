@@ -104,10 +104,34 @@
             submitLabel.textContent = busy ? submit.dataset.busyLabel : submit.dataset.idleLabel;
         }
 
+        // Buổi đã điểm danh trước đó: hỏi xác nhận trước khi lưu (lần sửa được ghi nhật ký cho Admin).
+        var editMessage = 'Buổi này đã được điểm danh trước đó. Lần chỉnh sửa này sẽ được báo cáo lên Admin. Bạn có đồng ý lưu?';
+        var hasSaved = form.dataset.hasSaved === 'true';
+        var confirmBox = form.querySelector('[data-edit-confirm]');
+        if (confirmBox) {
+            confirmBox.querySelector('[data-edit-cancel]').addEventListener('click', function () { confirmBox.close(); });
+            confirmBox.querySelector('[data-edit-accept]').addEventListener('click', function () {
+                confirmBox.close();
+                send();
+            });
+        }
+
         form.addEventListener('submit', function (event) {
-            if (!window.fetch || !window.DOMParser) { state.dirty = false; setBusy(true); return; } // trình duyệt cũ: gửi form thường
+            if (!window.fetch || !window.DOMParser) { // trình duyệt cũ: gửi form thường
+                if (hasSaved && !window.confirm(editMessage)) { event.preventDefault(); return; }
+                state.dirty = false; setBusy(true); return;
+            }
             event.preventDefault();
             if (!form.reportValidity()) return;
+            if (hasSaved) {
+                if (confirmBox && typeof confirmBox.showModal === 'function') confirmBox.showModal();
+                else if (window.confirm(editMessage)) send();
+                return;
+            }
+            send();
+        });
+
+        function send() {
             setBusy(true);
             showError('');
             fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
@@ -133,7 +157,7 @@
                     setBusy(false);
                     showError(error.message || 'Không thể kết nối máy chủ. Các lựa chọn vẫn được giữ, hãy thử lưu lại.');
                 });
-        });
+        }
 
         window.addEventListener('pageshow', function () {
             setBusy(false);

@@ -98,12 +98,12 @@
                 @foreach (var s in Model.Sessions)
                 {
                     var today = s.State == TeacherSessionState.Today;
-                    var (label, btn) = s.State switch
-                    {
-                        TeacherSessionState.Today => ("Điểm danh", "bg-emerald-500 text-white hover:bg-emerald-600"),
-                        TeacherSessionState.Past => ("Xem/Sửa", "bg-emerald-500 text-white hover:bg-emerald-600"),
-                        _ => ("Chi tiết", "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50")
-                    };
+                    // Buổi sắp tới: chỉ xem. Đã điểm danh: "Chỉnh sửa" (lưu lại sẽ hỏi xác nhận + báo Admin). Còn lại: "Điểm danh".
+                    var (label, btn) = s.State == TeacherSessionState.Upcoming
+                        ? ("Chi tiết", "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50")
+                        : s.HasAttendance
+                            ? ("Chỉnh sửa", "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100")
+                            : ("Điểm danh", "bg-emerald-500 text-white hover:bg-emerald-600");
                     <div class="flex items-center justify-between gap-2 border-t border-slate-50 px-4 py-2.5 first:border-t-0 @(today ? "border-l-[3px] border-l-emerald-500 bg-emerald-50/70" : "")"
                          data-session-row="@s.SessionId">
                         <div class="min-w-0">
