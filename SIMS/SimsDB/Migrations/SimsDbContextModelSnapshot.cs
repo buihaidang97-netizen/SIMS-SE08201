@@ -128,8 +128,8 @@ namespace SIMS.SimsDB.Migrations
                     b.Property<DateTime?>("GradesPublishedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("MaxScore")
-                        .HasColumnType("int");
+                    b.Property<double>("MaxScore")
+                        .HasColumnType("float");
 
                     b.Property<bool>("ShowAnswers")
                         .ValueGeneratedOnAdd()
@@ -788,8 +788,8 @@ namespace SIMS.SimsDB.Migrations
                         .HasMaxLength(191)
                         .HasColumnType("nvarchar(191)");
 
-                    b.Property<int?>("Score")
-                        .HasColumnType("int");
+                    b.Property<double?>("Score")
+                        .HasColumnType("float");
 
                     b.Property<string>("SubmitFilePath")
                         .HasMaxLength(191)
