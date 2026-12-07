@@ -51,7 +51,8 @@ public class AttendanceController : Controller
         {
             TempData["AttendanceSaved"] = true;
             return RedirectToAction(nameof(Index), new { classRoomId = form.ClassRoomId, classSessionId = form.ClassSessionId,
-                search = form.Search, status = form.Status, allClasses = form.AllClasses });
+                search = form.Search, status = form.Status, allClasses = form.AllClasses,
+                returnUrl = Url.IsLocalUrl(form.ReturnUrl) ? form.ReturnUrl : null });
         }
 
         if (result.Code is AttendanceResultCode.Forbidden or AttendanceResultCode.NotFound)

@@ -125,3 +125,30 @@
 @media (prefers-reduced-motion: reduce) {
     .attendance-page *, .attendance-page *::before, .attendance-page *::after { transition: none !important; animation: none !important; }
 }
+
+/* Phiếu điểm danh vừa 1 màn hình: nút Lưu ở góc phải tiêu đề, chỉ bảng cuộn (thead ghim), dòng đã đổi tô vàng.
+   --attendance-fit-top do attendance.js đo (khoảng từ đỉnh trang tới phiếu + lề dưới). */
+.attendance-sheet-page { display: flex; flex-direction: column; height: calc(100dvh - var(--attendance-fit-top, 150px)); min-height: 380px; }
+.attendance-sheet-page .attendance-heading { flex-shrink: 0; align-items: flex-end; margin-bottom: 12px; }
+.attendance-heading-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.attendance-sheet-page #attendance-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.attendance-sheet-page .attendance-sheet-toolbar, .attendance-sheet-page .attendance-errors, .attendance-sheet-page .attendance-feedback, .attendance-sheet-page .attendance-notice { flex-shrink: 0; }
+.attendance-sheet-page .attendance-sheet-toolbar { margin-bottom: 12px; }
+.attendance-sheet-page .attendance-feedback, .attendance-sheet-page .attendance-errors.validation-summary-errors { margin-bottom: 12px; padding: 10px 16px; }
+.attendance-sheet-page .attendance-sheet { flex: 1; min-height: 0; overflow: auto; }
+.attendance-sheet-page .attendance-table thead th { position: sticky; top: 0; z-index: 2; }
+.attendance-sheet-page .attendance-table td { padding-block: 10px; }
+.attendance-sheet-page .attendance-choice .attendance-pill { min-height: 36px; }
+.attendance-sheet-page .attendance-empty { flex: 1; }
+.attendance-toolbar-right { display: flex; align-items: center; gap: 12px; margin-left: auto; text-align: right; }
+.attendance-sheet-page .attendance-unsaved { margin-top: 0; }
+.attendance-table tr.attendance-row-dirty td { background: #fffbeb; }
+.attendance-sheet-error { flex-shrink: 0; margin-bottom: 12px; padding: 10px 16px; border: 1px solid #fecdd3; border-radius: 12px; background: #fff1f2; color: var(--attendance-error); font-size: 13px; }
+@media (max-width: 1100px) {
+    .attendance-heading-actions { width: 100%; }
+    .attendance-heading-actions .attendance-button { flex: 1 1 140px; }
+    .attendance-toolbar-right { width: 100%; justify-content: space-between; text-align: left; }
+}
+.prototype-button.prototype-button-primary { background: #10b981; border-color: #10b981; color: #fff; }
+.prototype-button.prototype-button-primary:hover { background: #059669; }
+.prototype-button.prototype-button-primary:disabled { opacity: .6; cursor: progress; }
