@@ -1,0 +1,81 @@
+@model TeacherClassListViewModel
+@{
+    ViewData["Title"] = "Lớp phụ trách";
+    (string Text, string Css) StatusOf(int s) => s switch
+    {
+        1 => ("Đang dạy", "bg-emerald-50 text-emerald-700 border-emerald-200"),
+        2 => ("Đã kết thúc", "bg-slate-100 text-slate-500 border-slate-200"),
+        _ => ("Chưa mở", "bg-sky-50 text-sky-700 border-sky-200")
+    };
+}
+@* Prototype teacher-classes. Vừa 1 màn hình: chỉ lưới thẻ lớp cuộn. *@
+<div class="flex h-[calc(100dvh-104px)] flex-col md:h-[calc(100dvh-144px)]">
+    <div class="mb-4 shrink-0">
+        <p class="text-xs font-medium text-slate-400">Giảng viên</p>
+        <h2 class="text-lg font-bold text-slate-900">Lớp phụ trách</h2>
+        <p class="text-sm text-slate-500">@Model.TotalClasses lớp được phân công</p>
+    </div>
+
+    <form asp-action="Index" method="get" class="card-v mb-4 flex shrink-0 flex-wrap items-center gap-2.5 px-4 py-3" id="teacherClassFilter">
+        <div class="relative min-w-[200px] flex-1">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+            <label for="tcSearch" class="sr-only">Tìm lớp</label>
+            <input type="search" id="tcSearch" name="q" value="@Model.Search" maxlength="100" placeholder="Tìm mã lớp, tên môn học..."
+                   class="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none" />
+        </div>
+        <label for="tcMajor" class="sr-only">Chuyên ngành</label>
+        <select id="tcMajor" name="major" class="w-56 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-emerald-400 focus:outline-none">
+            <option value="">Tất cả chuyên ngành</option>
+            @foreach (var m in Model.Majors)
+            {
+                <option value="@m.Id" selected="@(Model.MajorFilter == m.Id)">@m.Label</option>
+            }
+        </select>
+        <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-600">
+            <i data-lucide="search" class="w-4 h-4"></i> Lọc
+        </button>
+        <a asp-action="Index" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Đặt lại
+        </a>
+    </form>
+
+    <div class="min-h-0 flex-1 overflow-y-auto pb-1">
+        @if (Model.Classes.Count == 0)
+        {
+            <div class="card-v p-8 text-center text-sm text-slate-400">
+                @(Model.TotalClasses == 0 ? "Bạn chưa được phân công lớp nào." : "Không có lớp phù hợp.")
+            </div>
+        }
+        else
+        {
+            <div class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(275px,1fr))]">
+                @foreach (var c in Model.Classes)
+                {
+                    var (text, css) = StatusOf(c.Status);
+                    <a asp-action="Details" asp-route-id="@c.ClassId" class="teacher-class-card card-v block p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+                        <div class="flex items-center justify-between gap-2">
+                            <b class="font-mono text-[15px] text-slate-900">@c.Code</b>
+                            <span class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold @css">@text</span>
+                        </div>
+                        <div class="mt-2 text-sm font-semibold text-slate-700">@c.SubjectName</div>
+                        <div class="mb-3 mt-1 text-xs text-slate-400"><span class="font-mono">@c.SubjectCode</span>@(c.MajorCode == null ? "" : " · " + c.MajorCode)@(c.Schedule.Length == 0 ? "" : " · " + c.Schedule)</div>
+                        <div class="mb-2.5 h-1.5 overflow-hidden rounded-full bg-slate-100" title="Tiến độ @c.ProgressPercent%">
+                            <div class="h-full rounded-full bg-emerald-500" style="width:@(c.ProgressPercent)%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-slate-500">
+                            <span class="inline-flex items-center gap-1"><i data-lucide="users" class="h-3.5 w-3.5"></i> @c.ActiveStudents SV · @c.PastSessions/@c.TotalSessions buổi</span>
+                            <span class="font-semibold text-emerald-700">Xem lớp →</span>
+                        </div>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        if (window.lucide) lucide.createIcons();
+        document.getElementById('tcMajor').addEventListener('change', function () { document.getElementById('teacherClassFilter').submit(); });
+    </script>
+}

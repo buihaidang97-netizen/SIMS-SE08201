@@ -1,0 +1,49 @@
+@model TeacherClassDetailViewModel
+@{
+    ViewData["Title"] = Model.Code + " — " + Model.SubjectName;
+}
+<link rel="stylesheet" href="~/css/attendance.css" asp-append-version="true" />
+@* Nút trạng thái dùng lại CSS điểm danh của Ngọc; chỉ thu gọn chiều cao cho bảng trong trang này. *@
+<style>
+    .tc-board .attendance-choice .attendance-pill { min-height: 32px; padding: 4px 9px; }
+    .tc-board .attendance-choice .attendance-status:focus-visible + .attendance-pill { outline: 3px solid #10b981; outline-offset: 2px; }
+    .tc-board .attendance-choice .attendance-status:disabled + .attendance-pill { opacity: .45; cursor: not-allowed; }
+    .tc-board tr.tc-dirty td { background: #fffbeb; }
+</style>
+
+@* Prototype teacher-class-show + điểm danh ngay trong trang. Vừa 1 màn hình: chỉ bảng SV và danh sách buổi cuộn. *@
+<div class="flex h-[calc(100dvh-104px)] flex-col md:h-[calc(100dvh-144px)]">
+    <div class="mb-3 flex shrink-0 flex-wrap items-end justify-between gap-3">
+        <div class="min-w-0">
+            <p class="text-xs font-medium text-slate-400">Giảng viên / Lớp</p>
+            <h2 class="truncate text-lg font-bold text-slate-900"><span class="font-mono">@Model.Code</span> — @Model.SubjectName</h2>
+            <p class="truncate text-xs text-slate-500">
+                <span class="font-mono">@Model.SubjectCode</span>
+                @if (Model.MajorCode != null) { <text>· Ngành @Model.MajorCode - @Model.MajorName</text> }
+                @if (Model.Schedule.Length > 0) { <text>· @Model.Schedule</text> }
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="submit" form="attendanceForm" id="saveAttendance" disabled
+                    class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-emerald-300">
+                <i data-lucide="save" class="w-4 h-4"></i> <span data-save-label>Lưu điểm danh</span>
+            </button>
+            <a href="/Assignment/Create?classId=@Model.ClassId" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50">
+                <i data-lucide="plus" class="w-4 h-4"></i> Giao bài tập
+            </a>
+            <a asp-action="Index" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Quay lại
+            </a>
+        </div>
+    </div>
+
+    <div id="boardError" role="alert" class="mb-3 hidden shrink-0 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"></div>
+
+    <div id="board" class="tc-board min-h-0 flex-1" data-board-url="@Url.Action("Board", new { id = Model.ClassId })">
+        <partial name="_Board" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/teacher-class.js" asp-append-version="true"></script>
+}
