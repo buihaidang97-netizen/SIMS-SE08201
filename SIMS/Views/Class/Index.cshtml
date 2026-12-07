@@ -38,7 +38,7 @@
 
 <form asp-action="Index" method="get" class="card-v mb-4 shrink-0 px-4 py-3" data-list-filter id="classFilter" role="search">
     <div class="flex flex-wrap items-center gap-2.5">
-        <div class="relative min-w-[200px] flex-1">
+        <div class="relative min-w-[170px] flex-1">
             <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
             <label for="classSearch" class="sr-only">Tìm lớp</label>
             <input type="search" id="classSearch" name="q" value="@Model.Search" maxlength="100" autocomplete="off" placeholder="Tìm mã lớp, tên môn, giảng viên..."
@@ -48,23 +48,23 @@
             </span>
         </div>
         <label for="classMajor" class="sr-only">Chuyên ngành</label>
-        <select id="classMajor" name="major" class="w-48 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-emerald-400 focus:outline-none">
-            <option value="">Tất cả chuyên ngành</option>
+        <select id="classMajor" name="major" class="w-40 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-emerald-400 focus:outline-none">
+            <option value="">Mọi chuyên ngành</option>
             @foreach (var m in Model.Majors)
             {
                 <option value="@m.Id" selected="@(Model.MajorFilter == m.Id)">@m.Label</option>
             }
         </select>
         <label for="classSubject" class="sr-only">Môn học</label>
-        <select id="classSubject" name="subject" class="w-52 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-emerald-400 focus:outline-none">
-            <option value="">Tất cả môn học</option>
+        <select id="classSubject" name="subject" class="w-44 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-emerald-400 focus:outline-none">
+            <option value="">Mọi môn học</option>
             @foreach (var s in Model.Subjects)
             {
                 <option value="@s.Id" selected="@(Model.SubjectFilter == s.Id)">@s.Label</option>
             }
         </select>
         <label for="classSemester" class="sr-only">Học kỳ</label>
-        <select id="classSemester" name="semester" class="w-36 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-emerald-400 focus:outline-none">
+        <select id="classSemester" name="semester" class="w-32 rounded-xl border border-slate-200 bg-white px-2 py-2 text-sm focus:border-emerald-400 focus:outline-none">
             <option value="">Mọi học kỳ</option>
             @foreach (var sem in Model.Semesters)
             {
