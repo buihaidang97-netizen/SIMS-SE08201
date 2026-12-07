@@ -1,0 +1,118 @@
+@model GradingBoardViewModel
+@{
+    var a = Model.Assignment;
+    ViewData["Title"] = "Chấm bài — " + a.Title;
+    const string th = "sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-4 py-3";
+    var filters = new[]
+    {
+        (GradingBoardViewModel.FilterAll, "Tất cả", Model.Total),
+        (GradingBoardViewModel.FilterSubmitted, "Đã nộp", Model.Submitted),
+        (GradingBoardViewModel.FilterMissing, "Chưa nộp", Model.Missing),
+        (GradingBoardViewModel.FilterWaiting, "Chờ chấm", Model.Waiting)
+    };
+}
+<div class="flex h-[calc(100dvh-104px)] flex-col md:h-[calc(100dvh-144px)]">
+<div class="shrink-0"><partial name="~/Views/Class/_Messages.cshtml" /></div>
+
+<div class="mb-4 flex shrink-0 flex-wrap items-start justify-between gap-3">
+    <div>
+        <a asp-controller="Assignment" asp-action="Details" asp-route-id="@a.AssignmentId" class="mb-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-emerald-700"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Chi tiết bài tập</a>
+        <h2 class="text-lg font-bold text-slate-900">@a.Title</h2>
+        <p class="text-sm text-slate-500">@AssignmentTypes.Label(a.Type) · <span class="font-mono font-semibold text-emerald-700">@a.ClassCode</span> · Hạn @a.Deadline.ToString("dd/MM/yyyy HH:mm") · Thang @a.MaxScore.ToString("0.##")</p>
+    </div>
+    @if (a.GradesPublishedAt == null)
+    {
+        <form asp-action="Publish" asp-route-id="@a.AssignmentId" method="post" data-confirm="Công bố điểm cho cả lớp? Sinh viên sẽ thấy điểm và nhận xét." onsubmit="return confirm(this.dataset.confirm);">
+            <button class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600"><i data-lucide="megaphone" class="w-4 h-4"></i> Công bố điểm</button>
+        </form>
+    }
+    else
+    {
+        <span class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700"><i data-lucide="badge-check" class="w-4 h-4"></i> Đã công bố @a.GradesPublishedAt?.ToString("dd/MM HH:mm")</span>
+    }
+</div>
+
+<div class="mb-4 grid shrink-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="card-v p-4"><div class="text-xs text-slate-500">Sĩ số</div><div class="mt-1 text-xl font-bold text-slate-900">@Model.Total</div></div>
+    <div class="card-v p-4"><div class="text-xs text-slate-500">Đã nộp</div><div class="mt-1 text-xl font-bold text-slate-900">@Model.Submitted <span class="text-sm font-medium text-slate-400">(@Model.SubmitRate%)</span></div></div>
+    <div class="card-v p-4"><div class="text-xs text-slate-500">Chưa nộp</div><div class="mt-1 text-xl font-bold text-slate-900">@Model.Missing</div></div>
+    <div class="card-v p-4">
+        <div class="text-xs text-slate-500">Tiến độ chấm</div>
+        <div class="mt-1 text-xl font-bold text-slate-900">@Model.Graded/@Model.Submitted</div>
+        <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"><div class="h-full bg-emerald-500" style="width:@Model.GradeRate%"></div></div>
+    </div>
+</div>
+
+<form method="get" class="mb-4 flex shrink-0 flex-wrap items-center gap-2">
+    <input type="hidden" name="id" value="@a.AssignmentId" />
+    <div class="flex rounded-xl border border-slate-200 bg-white p-1">
+        @foreach (var (key, text, count) in filters)
+        {
+            <a asp-action="Index" asp-route-id="@a.AssignmentId" asp-route-filter="@key" asp-route-search="@Model.Search" class="rounded-lg px-3 py-1 text-xs font-medium @(Model.Filter == key ? "bg-emerald-500 text-white" : "text-slate-600 hover:bg-slate-100")">@text (@count)</a>
+        }
+    </div>
+    <div class="relative">
+        <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+        <input name="search" value="@Model.Search" placeholder="Tên, mã SV, email..." class="w-56 rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm" />
+    </div>
+    <input type="hidden" name="filter" value="@Model.Filter" />
+</form>
+
+<div class="card-v min-h-0 flex-1 overflow-auto">
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400">
+                <th class="@th">Sinh viên</th><th class="@th">Mã SV</th><th class="@th">Thời gian nộp</th><th class="@th">File</th>
+                <th class="@th">Trạng thái</th><th class="@th">Điểm</th><th class="@th"></th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-50">
+            @if (Model.Rows.Count == 0)
+            {
+                <tr><td colspan="7" class="px-4 py-8 text-center text-sm text-slate-400">Không có sinh viên phù hợp.</td></tr>
+            }
+            @foreach (var r in Model.Rows)
+            {
+                var late = r.SubmittedAt > a.Deadline;
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                    <td class="px-4 py-3">
+                        <div class="font-medium text-slate-900">@r.FullName</div>
+                        <div class="text-xs text-slate-500">@r.Email @(r.IsEnrolled ? "" : "· đã rời lớp")</div>
+                    </td>
+                    <td class="px-4 py-3 font-mono text-xs text-slate-600">@(r.StudentCode ?? "—")</td>
+                    <td class="px-4 py-3 whitespace-nowrap tabular-nums text-slate-600">@(r.SubmittedAt?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                    <td class="px-4 py-3">
+                        @if (r.SubmitFilePath != null)
+                        {
+                            <a asp-action="File" asp-route-id="@r.SubmissionId" class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> @StoredFileName.Display(r.SubmitFilePath)</a>
+                        }
+                        else { <span class="text-xs text-slate-400">—</span> }
+                    </td>
+                    <td class="px-4 py-3">
+                        @if (!r.HasSubmitted)
+                        {
+                            <span class="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-600">Chưa nộp</span>
+                        }
+                        else if (r.IsGraded)
+                        {
+                            <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">Đã chấm</span>
+                        }
+                        else
+                        {
+                            <span class="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Chờ chấm</span>
+                        }
+                        @if (late) { <span class="ml-1 text-[11px] text-rose-500">nộp muộn</span> }
+                    </td>
+                    <td class="px-4 py-3 font-semibold tabular-nums text-slate-900">@(r.Score?.ToString("0.##") ?? "—")</td>
+                    <td class="px-4 py-3 text-right">
+                        @if (r.HasSubmitted)
+                        {
+                            <a asp-action="Submission" asp-route-id="@r.SubmissionId" class="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50"><i data-lucide="pen-line" class="w-3.5 h-3.5"></i> @(r.IsGraded ? "Xem / sửa" : "Chấm")</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+</div>

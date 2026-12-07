@@ -1,5 +1,7 @@
 (function () {
     'use strict';
+    var selection = document.getElementById('attendance-selection');
+    if (selection) window.addEventListener('pageshow', function () { selection.reset(); });
     var form = document.getElementById('attendance-form');
     if (!form) return;
 

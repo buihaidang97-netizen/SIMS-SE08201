@@ -1,0 +1,83 @@
+@model List<SubjectListItemDto>
+@{
+    ViewData["Title"] = "Môn học";
+}
+@* Trang danh sách vừa 1 màn hình: chỉ bảng cuộn, tiêu đề cột được ghim. 104px/144px = header + khoảng đệm của _Layout (mobile/desktop). *@
+<div class="flex h-[calc(100dvh-104px)] flex-col md:h-[calc(100dvh-144px)]">
+@if (TempData["Success"] is string ok)
+{
+    <div class="mb-4 flex shrink-0 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+        <i data-lucide="check-circle-2" class="w-4 h-4"></i> @ok
+    </div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="mb-4 flex shrink-0 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+        <i data-lucide="alert-circle" class="w-4 h-4"></i> @err
+    </div>
+}
+<div class="mb-5 flex shrink-0 items-center justify-between gap-3">
+    <div>
+        <h2 class="text-lg font-bold text-slate-900">Môn học</h2>
+        <p class="text-sm text-slate-500">@Model.Count môn học trong hệ thống</p>
+    </div>
+    <a asp-action="Create" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-600 transition-colors">
+        <i data-lucide="plus" class="w-4 h-4"></i> Thêm môn học
+    </a>
+</div>
+
+<div class="card-v min-h-0 flex-1 overflow-auto">
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400">
+                <th class="sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-5 py-3">Mã môn</th>
+                <th class="sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-5 py-3">Tên môn học</th>
+                <th class="sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-5 py-3">Chuyên ngành</th>
+                <th class="sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-5 py-3">Tín chỉ</th>
+                <th class="sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-5 py-3">Tiên quyết</th>
+                <th class="sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-5 py-3"></th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-50">
+            @if (Model.Count == 0)
+            {
+                <tr>
+                    <td colspan="6" class="px-5 py-8 text-center text-sm text-slate-400">Chưa có môn học nào.</td>
+                </tr>
+            }
+            @foreach (var s in Model)
+            {
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                    <td class="px-5 py-3 font-mono font-bold text-slate-700">@s.Code</td>
+                    <td class="px-5 py-3">
+                        <div class="font-medium text-slate-900">@s.Name</div>
+                        @if (!string.IsNullOrEmpty(s.Description))
+                        {
+                            <div class="max-w-sm text-xs text-slate-500">@s.Description</div>
+                        }
+                    </td>
+                    <td class="px-5 py-3 text-slate-600">@s.MajorName</td>
+                    <td class="px-5 py-3 tabular-nums text-slate-600">@s.Credits TC</td>
+                    <td class="px-5 py-3 font-mono text-xs text-slate-500">@(s.PrerequisiteCode ?? "—")</td>
+                    <td class="px-5 py-3">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <a asp-action="Edit" asp-route-id="@s.SubjectId" class="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Sửa
+                            </a>
+                            <form asp-action="Delete" asp-route-id="@s.SubjectId" method="post" data-confirm="Xóa môn học @s.Code – @s.Name?" onsubmit="return confirm(this.dataset.confirm);" class="inline">
+                                <button type="submit" class="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+</div>
+
+@section Scripts {
+    <script>if (window.lucide) lucide.createIcons();</script>
+}

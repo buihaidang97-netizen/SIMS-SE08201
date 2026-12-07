@@ -7,7 +7,7 @@ public class Submission
     public int UserId { get; set; }
     public string Content { get; set; } = "";
     public DateTime SubmittedAt { get; set; } = DateTime.Now;
-    public int? Score { get; set; }
+    public double? Score { get; set; }
     public string? SubmitFilePath { get; set; }
     public string? GradedCanvasPath { get; set; }
     public string? OtherFilePath { get; set; }

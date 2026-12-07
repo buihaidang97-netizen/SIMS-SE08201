@@ -1,6 +1,22 @@
 ﻿@model AttendanceViewModel
 @{
-    ViewData["Title"] = "Điểm danh";
+    ViewData["PrototypeUi"] = true;
+    ViewData["Breadcrumb"] = Model.ClassSessionId == null ? "Giảng viên" : "Giảng viên / Điểm danh";
+    var classroom = Model.Classes.FirstOrDefault(item => item.ClassRoomId == Model.ClassRoomId);
+    var number = Model.Sessions.Where(item => item.ClassRoomId == Model.ClassRoomId)
+        .OrderBy(item => item.SessionDate).ThenBy(item => item.ClassSessionId).ToList()
+        .FindIndex(item => item.ClassSessionId == Model.ClassSessionId) + 1;
+    ViewData["Title"] = Model.ClassSessionId == null ? "Quản lý Điểm danh" : $"Buổi #{number} — {classroom?.ClassCode}";
+}
+@section PageActions {
+    @if (Model.ClassSessionId != null)
+    {
+        <a asp-action="Index" asp-route-classRoomId="@(Model.AllClasses ? null : Model.ClassRoomId)" asp-route-search="@Model.Search" asp-route-status="@Model.Status" class="prototype-button" data-attendance-navigation><i data-lucide="arrow-left" aria-hidden="true"></i>Quay lại</a>
+    }
+    else
+    {
+        <span class="prototype-live" aria-label="Giờ Việt Nam hiện tại"><i data-lucide="radio" aria-hidden="true"></i>LIVE <time data-vietnam-clock>@DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm")</time></span>
+    }
 }
 @if (Model.ClassSessionId == null)
 {

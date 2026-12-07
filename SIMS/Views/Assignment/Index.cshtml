@@ -1,0 +1,105 @@
+@model AssignmentIndexViewModel
+@{
+    ViewData["Title"] = "Bài tập";
+    const string th = "sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-4 py-3";
+}
+<div class="flex h-[calc(100dvh-104px)] flex-col md:h-[calc(100dvh-144px)]">
+<div class="shrink-0"><partial name="~/Views/Class/_Messages.cshtml" /></div>
+
+<div class="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3">
+    <div>
+        <h2 class="text-lg font-bold text-slate-900">Bài tập</h2>
+        <p class="text-sm text-slate-500">@Model.Items.Count bài tập @(Model.CanManage ? "trong các lớp bạn phụ trách" : "trong toàn trường")</p>
+    </div>
+    @if (Model.CanManage)
+    {
+        <a asp-action="Create" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-600 transition-colors">
+            <i data-lucide="plus" class="w-4 h-4"></i> Tạo bài tập
+        </a>
+    }
+</div>
+
+<form method="get" class="mb-4 flex shrink-0 flex-wrap items-center gap-2">
+    <div class="relative">
+        <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+        <input name="Search" value="@Model.Filter.Search" placeholder="Tìm tên bài hoặc mã lớp..." class="w-64 rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none" />
+    </div>
+    <select name="ClassId" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+        <option value="">Tất cả lớp</option>
+        @foreach (var c in Model.Classes)
+        {
+            <option value="@c.ClassId" selected="@(Model.Filter.ClassId == c.ClassId)">@c.Label</option>
+        }
+    </select>
+    <select name="Type" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+        <option value="">Tất cả loại</option>
+        @foreach (var t in AssignmentTypes.All)
+        {
+            <option value="@t" selected="@(Model.Filter.Type == t)">@AssignmentTypes.Label(t)</option>
+        }
+    </select>
+    <button class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100">Lọc</button>
+    <a asp-action="Index" class="text-sm text-slate-500 hover:underline">Xóa lọc</a>
+</form>
+
+<div class="card-v min-h-0 flex-1 overflow-auto">
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400">
+                <th class="@th">Tên bài</th><th class="@th">Loại</th><th class="@th">Lớp</th><th class="@th">Hạn nộp</th>
+                <th class="@th">Đã nộp</th><th class="@th">Trạng thái</th><th class="@th"></th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-50">
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="7" class="px-4 py-8 text-center text-sm text-slate-400">Chưa có bài tập phù hợp.</td></tr>
+            }
+            @foreach (var a in Model.Items)
+            {
+                <tr class="hover:bg-slate-50/60 transition-colors">
+                    <td class="px-4 py-3">
+                        <a asp-action="Details" asp-route-id="@a.AssignmentId" class="font-semibold text-slate-900 hover:text-emerald-700">@a.Title</a>
+                        <div class="text-xs text-slate-500">Thang điểm @a.MaxScore.ToString("0.##")</div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium @(AssignmentTypes.IsQuiz(a.Type) ? "border-sky-200 bg-sky-50 text-sky-700" : "border-violet-200 bg-violet-50 text-violet-700")">@AssignmentTypes.Label(a.Type)</span>
+                    </td>
+                    <td class="px-4 py-3"><div class="font-mono font-bold text-emerald-700">@a.ClassCode</div><div class="text-xs text-slate-500">@a.SubjectName</div></td>
+                    <td class="px-4 py-3 whitespace-nowrap tabular-nums text-slate-600">@a.Deadline.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td class="px-4 py-3 tabular-nums text-slate-600">@a.SubmittedCount/@a.StudentCount <span class="text-xs text-slate-400">(chấm @a.GradedCount)</span></td>
+                    <td class="px-4 py-3">
+                        @if (a.IsOpen)
+                        {
+                            <span class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">Đang mở</span>
+                        }
+                        else
+                        {
+                            <span class="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600">Đã đóng</span>
+                        }
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center justify-end gap-1.5">
+                            @if (Model.CanManage)
+                            {
+                                <a asp-action="Edit" asp-route-id="@a.AssignmentId" class="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Sửa</a>
+                                <a asp-controller="Grading" asp-action="Index" asp-route-id="@a.AssignmentId" class="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50"><i data-lucide="check-square" class="w-3.5 h-3.5"></i> Chấm bài</a>
+                                @if (a.SubmittedCount == 0)
+                                {
+                                    <form asp-action="Delete" asp-route-id="@a.AssignmentId" method="post" data-confirm="Xóa bài tập @a.Title? Câu hỏi và file đề cũng bị xóa." onsubmit="return confirm(this.dataset.confirm);" class="inline">
+                                        <button type="submit" class="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa</button>
+                                    </form>
+                                }
+                            }
+                            else
+                            {
+                                <a asp-action="Details" asp-route-id="@a.AssignmentId" class="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Chi tiết</a>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+</div>

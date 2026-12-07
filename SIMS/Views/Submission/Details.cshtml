@@ -1,0 +1,113 @@
+@model StudentAssignmentDetailViewModel
+@{
+    var a = Model.Assignment;
+    var s = Model.Submission;
+    ViewData["Title"] = a.Title;
+    const string input = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none";
+}
+<partial name="~/Views/Class/_Messages.cshtml" />
+
+<div class="mb-4">
+    <a asp-action="Index" class="mb-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-emerald-700"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Bài tập &amp; Quiz</a>
+    <h2 class="text-lg font-bold text-slate-900">@a.Title</h2>
+    <p class="text-sm text-slate-500">@AssignmentTypes.Label(a.Type) · <span class="font-mono font-semibold text-emerald-700">@a.ClassCode</span> · @a.SubjectName · GV @(a.TeacherName ?? "chưa phân công")</p>
+</div>
+
+@if (!Model.IsEnrolled)
+{
+    <div class="mb-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700"><i data-lucide="info" class="w-4 h-4"></i> Bạn không còn học lớp này; chỉ xem lại được bài đã nộp.</div>
+}
+
+<div class="grid gap-4 lg:grid-cols-3">
+    <div class="space-y-4 lg:col-span-2">
+        <div class="card-v p-5">
+            <div class="mb-3 flex flex-wrap gap-4 text-sm">
+                <span class="inline-flex items-center gap-1 @(a.IsOpen ? "text-slate-700" : "text-rose-600")"><i data-lucide="clock" class="w-4 h-4"></i> Hạn nộp @a.Deadline.ToString("dd/MM/yyyy HH:mm") @(a.IsOpen ? "" : "(đã hết hạn)")</span>
+                <span class="text-slate-500">Thang điểm @a.MaxScore.ToString("0.##")</span>
+                @if (a.IsQuiz) { <span class="text-slate-500">@Model.QuestionCount câu hỏi</span> }
+            </div>
+            <p class="whitespace-pre-wrap text-sm text-slate-600">@(string.IsNullOrWhiteSpace(a.Description) ? "Không có mô tả." : a.Description)</p>
+            @if (a.AttachmentName != null && Model.IsEnrolled)
+            {
+                <a asp-action="Attachment" asp-route-id="@a.AssignmentId" class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i> Tải đề: @a.AttachmentName</a>
+            }
+        </div>
+
+        @if (a.IsQuiz && Model.Review.Count > 0)
+        {
+            <div class="card-v p-5">
+                <h3 class="mb-1 text-sm font-semibold text-slate-900">Xem lại bài làm</h3>
+                @if (!a.ShowAnswers)
+                {
+                    <p class="mb-3 text-xs text-slate-500">Giảng viên không cho xem đáp án của bài này; bạn chỉ thấy lựa chọn của mình.</p>
+                }
+                <partial name="_QuizReview" model="Model.Review" />
+            </div>
+        }
+    </div>
+
+    <div class="space-y-4">
+        @if (s != null)
+        {
+            <div class="card-v p-5">
+                <h3 class="mb-3 text-sm font-semibold text-slate-900">Kết quả</h3>
+                @if (Model.ScoreVisible)
+                {
+                    <div class="text-3xl font-bold text-emerald-700">@s.Score?.ToString("0.##") <span class="text-base font-medium text-slate-400">/ @a.MaxScore.ToString("0.##")</span></div>
+                    @if (!string.IsNullOrWhiteSpace(s.Feedback))
+                    {
+                        <div class="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600"><div class="mb-1 text-xs font-semibold text-slate-500">Nhận xét của giảng viên</div><p class="whitespace-pre-wrap">@s.Feedback</p></div>
+                    }
+                    @if (s.GradedFileName != null)
+                    {
+                        <a asp-action="GradedFile" asp-route-id="@a.AssignmentId" class="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-100"><i data-lucide="file-check" class="w-4 h-4"></i> Tải bài đã chấm (có nét chấm)</a>
+                    }
+                }
+                else
+                {
+                    <p class="text-sm text-slate-500">Đã nộp lúc @s.SubmittedAt.ToString("dd/MM/yyyy HH:mm"). Điểm sẽ hiện khi giảng viên chấm và công bố.</p>
+                }
+                @if (s.FileName != null)
+                {
+                    <a asp-action="File" asp-route-id="@a.AssignmentId" class="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 hover:underline"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> @s.FileName</a>
+                }
+            </div>
+        }
+
+        @if (a.IsQuiz)
+        {
+            if (Model.CanSubmit)
+            {
+                <div class="card-v p-5 text-center">
+                    <i data-lucide="list-checks" class="mx-auto mb-2 h-10 w-10 text-emerald-500"></i>
+                    <h3 class="font-semibold text-slate-900">Sẵn sàng làm bài?</h3>
+                    <p class="mb-4 text-xs text-slate-500">@Model.QuestionCount câu · chỉ được nộp 1 lần · chấm điểm ngay sau khi nộp.</p>
+                    <a asp-action="Quiz" asp-route-id="@a.AssignmentId" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-600"><i data-lucide="play" class="w-4 h-4"></i> Bắt đầu làm bài</a>
+                </div>
+            }
+        }
+        else if (Model.CanSubmit)
+        {
+            <div class="card-v p-5">
+                <h3 class="mb-3 text-sm font-semibold text-slate-900">@(s == null ? "Nộp bài" : "Nộp lại bài")</h3>
+                <form asp-action="SubmitEssay" method="post" enctype="multipart/form-data" class="space-y-3">
+                    <input type="hidden" name="AssignmentId" value="@a.AssignmentId" />
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-slate-600" for="File">File bài làm (PDF ≤ 5MB)</label>
+                        <input id="File" name="File" type="file" accept=".pdf,application/pdf" required="@(s == null)" class="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1.5 file:text-emerald-700" />
+                        @if (s != null) { <p class="mt-1 text-[11px] text-slate-400">Bỏ trống nếu chỉ muốn sửa ghi chú.</p> }
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-slate-600" for="Note">Ghi chú cho giảng viên</label>
+                        <textarea id="Note" name="Note" rows="4" maxlength="2000" class="@input">@Model.Form.Note</textarea>
+                    </div>
+                    <button class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600"><i data-lucide="upload" class="w-4 h-4"></i> @(s == null ? "Nộp bài" : "Nộp lại")</button>
+                </form>
+            </div>
+        }
+        else if (s == null)
+        {
+            <div class="card-v p-5 text-sm text-slate-500">Bài tập đã hết hạn nộp.</div>
+        }
+    </div>
+</div>

@@ -4,6 +4,12 @@ namespace SIMS.Models;
 
 public class AttendanceFormViewModel
 {
+    [StringLength(100)]
+    public string? Search { get; set; }
+    [RegularExpression("^(|open|done)$")]
+    public string? Status { get; set; }
+    public bool AllClasses { get; set; }
+
     [Display(Name = "Lớp học")]
     [Range(1, int.MaxValue, ErrorMessage = "Chọn lớp học hợp lệ.")]
     public int ClassRoomId { get; set; }

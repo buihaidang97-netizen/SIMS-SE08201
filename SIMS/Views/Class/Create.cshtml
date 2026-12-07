@@ -1,0 +1,49 @@
+@model ClassFormViewModel
+@{
+    ViewData["Title"] = "Mở lớp mới";
+}
+@* Từ màn ≥ 1024px trang vừa 1 màn hình: nút ở góc trên phải, 2 khung chiếm phần còn lại và tự cuộn bên trong.
+   144px = header + khoảng đệm của _Layout. Màn hẹp hơn: 2 khung xếp chồng, cuộn trang bình thường. *@
+<form asp-action="Create" method="post" id="classForm" class="flex flex-col lg:h-[calc(100dvh-144px)]">
+    <div class="mb-3 flex shrink-0 items-center justify-between gap-3">
+        <a asp-action="Index" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Danh sách lớp học
+        </a>
+        <div class="flex items-center gap-2">
+            <a asp-action="Index" class="rounded-xl px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100 transition-colors">Hủy</a>
+            <button type="submit" id="classSubmit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors disabled:cursor-not-allowed disabled:opacity-50">
+                <i data-lucide="save" class="w-4 h-4"></i> Mở lớp học
+            </button>
+        </div>
+    </div>
+
+    <div class="shrink-0">
+        <div asp-validation-summary="ModelOnly" class="mb-3 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 empty:hidden"></div>
+        @if (Model.Conflicts.Count > 0)
+        {
+            @* Server phát hiện trùng mà chưa xác nhận: cho phép vẫn tạo sau khi người dùng bấm xác nhận. *@
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                <span>Lịch có <b>@Model.Conflicts.Count</b> buổi trùng. Bạn vẫn có thể tạo lớp và đổi lịch các buổi này sau.</span>
+                <button type="submit" name="ConfirmConflicts" value="true" id="confirmConflicts" class="rounded-xl bg-amber-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-600">Vẫn tạo lớp</button>
+            </div>
+            <div class="max-h-32 overflow-y-auto">
+                <partial name="_Conflicts" model="Model.Conflicts" />
+            </div>
+        }
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-5">
+        <div class="card-v space-y-4 p-6 lg:col-span-2 lg:min-h-0 lg:overflow-y-auto">
+            <h2 class="text-base font-semibold text-slate-900">Thông tin lớp học</h2>
+            <partial name="_InfoFields" model="Model" />
+        </div>
+        <div class="card-v flex flex-col p-6 lg:col-span-3 lg:min-h-0 lg:overflow-y-auto">
+            <partial name="_Timetable" model="Model" />
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/class-form.js" asp-append-version="true"></script>
+    <script>if (window.lucide) lucide.createIcons();</script>
+}

@@ -2,50 +2,38 @@
 @model NotificationsViewModel
 @{
     ViewData["Title"] = "Thông báo";
+    ViewData["PrototypeUi"] = true;
+    ViewData["Breadcrumb"] = "Sinh viên";
     var inbox = Model.Inbox;
     var vietnamOffset = TimeSpan.FromHours(7);
 }
+@section PageActions {
+    <form asp-action="MarkAllRead" method="post" class="notification-read-form">
+        <partial name="_ReadContext" model="inbox" />
+        <button type="submit" class="prototype-button" disabled="@(inbox.UnreadCount == 0)" data-busy-label="Đang cập nhật…">
+            <i data-lucide="check-check" aria-hidden="true"></i><span data-button-label>Đánh dấu tất cả đã đọc</span>
+        </button>
+    </form>
+}
 <link rel="stylesheet" href="~/css/notifications.css" asp-append-version="true" />
-
 <div class="notifications-page">
-    <div class="notifications-heading">
-        <div>
-            <p class="notifications-breadcrumb">Sinh viên / Thông tin</p>
-            <h2>Thông báo</h2>
-            <p>Bạn có <strong data-unread-count>@inbox.UnreadCount</strong> thông báo chưa đọc.</p>
-        </div>
-        <form asp-action="MarkAllRead" method="post" class="notification-read-form">
-            <input type="hidden" name="unreadOnly" value="@inbox.UnreadOnly.ToString().ToLowerInvariant()" />
-            <input type="hidden" name="page" value="@inbox.Page" />
-            <button type="submit" class="notification-button notification-button-secondary" disabled="@(inbox.UnreadCount == 0)" data-busy-label="Đang cập nhật…">
-                <i data-lucide="check-check" aria-hidden="true"></i><span data-button-label>Đánh dấu tất cả đã đọc</span>
-            </button>
+    @if (TempData["NotificationMessage"] is string message) { <div class="notification-feedback" role="status">@message</div> }
+    <div class="notifications-filter card-v">
+        <form asp-action="Index" method="get" class="notification-search-form" aria-label="Tìm và lọc thông báo">
+            <div class="notification-filter-field"><label for="notification-search" class="prototype-sr-only">Tiêu đề thông báo</label><input id="notification-search" type="search" name="search" value="@inbox.Search" maxlength="100" placeholder="Tìm tiêu đề thông báo…" /></div>
+            <div class="notification-filter-field notification-status-filter"><label for="notification-filter-status" class="prototype-sr-only">Trạng thái</label><select id="notification-filter-status" name="status" data-auto-filter><option value="">Tất cả trạng thái</option><option value="unread" selected="@(inbox.Status == "unread")">Chưa đọc</option><option value="read" selected="@(inbox.Status == "read")">Đã đọc</option></select></div>
+            <button type="submit" class="notification-button notification-button-soft"><i data-lucide="search" aria-hidden="true"></i>Lọc</button>
+            <a asp-action="Index" class="notification-button notification-button-secondary"><i data-lucide="rotate-ccw" aria-hidden="true"></i>Đặt lại</a>
         </form>
     </div>
-
-    @if (TempData["NotificationMessage"] is string message)
-    {
-        <div class="notification-feedback" role="status">@message</div>
-    }
-
-    <div class="notifications-filter card-v">
-        <nav class="notification-tabs" aria-label="Lọc thông báo">
-            <a asp-action="Index" class="notification-tab @(!inbox.UnreadOnly ? "is-active" : "")" aria-current="@(!inbox.UnreadOnly ? "page" : null)">Tất cả <span>@inbox.TotalCount</span></a>
-            <a asp-action="Index" asp-route-unreadOnly="true" class="notification-tab @(inbox.UnreadOnly ? "is-active" : "")" aria-current="@(inbox.UnreadOnly ? "page" : null)">Chưa đọc <span>@inbox.UnreadCount</span></a>
-        </nav>
-        <span class="notification-timezone">Thời gian theo giờ Việt Nam</span>
-    </div>
-
+    <p class="prototype-list-summary"><span class="notification-result-count" role="status">@inbox.FilteredCount thông báo phù hợp</span> · <strong data-unread-count>@inbox.UnreadCount</strong> chưa đọc / @inbox.TotalCount thông báo</p>
     @if (inbox.Items.Count == 0)
     {
         <section class="notification-empty card-v" aria-live="polite">
             <span class="notification-empty-icon"><i data-lucide="@(inbox.UnreadOnly ? "check-check" : "bell")" aria-hidden="true"></i></span>
-            <h3>@(inbox.UnreadOnly && inbox.TotalCount > 0 ? "Bạn đã đọc hết thông báo" : "Bạn chưa có thông báo")</h3>
-            <p>@(inbox.UnreadOnly && inbox.TotalCount > 0 ? "Bạn có thể xem lại các thông báo trong mục Tất cả." : "Thông báo lớp, thông báo hệ thống, bài tập và nhắc hạn được gửi đến bạn sẽ xuất hiện tại đây.")</p>
-            @if (inbox.UnreadOnly)
-            {
-                <a asp-action="Index" class="notification-button notification-button-secondary">Xem tất cả thông báo</a>
-            }
+            <h3>@(inbox.Search.Length > 0 || inbox.Status == "read" ? "Không có thông báo phù hợp" : inbox.UnreadOnly && inbox.TotalCount > 0 ? "Bạn đã đọc hết thông báo" : "Bạn chưa có thông báo")</h3>
+            <p>@(inbox.Search.Length > 0 || inbox.Status == "read" ? "Thử đổi từ khóa, trạng thái hoặc đặt lại bộ lọc." : inbox.UnreadOnly && inbox.TotalCount > 0 ? "Bạn có thể xem lại các thông báo trong mục Tất cả." : "Thông báo lớp, thông báo hệ thống, bài tập và nhắc hạn được gửi đến bạn sẽ xuất hiện tại đây.")</p>
+            @if (inbox.UnreadOnly) { <a asp-action="Index" class="notification-button notification-button-secondary">Xem tất cả thông báo</a> }
         </section>
     }
     else
@@ -65,48 +53,37 @@
                 };
                 <article class="notification-card card-v @(unread ? "is-unread" : "")" data-notification-id="@item.NotificationId">
                     <span class="notification-icon"><i data-lucide="@(isReminder ? "clock" : "bell")" aria-hidden="true"></i></span>
-                    <div class="notification-content">
-                        <div class="notification-card-heading">
+                    <details class="notification-content">
+                        <summary aria-label="Xem thông báo: @item.Title">
+                            <div class="notification-summary-top"><h3>@item.Title</h3><span class="notification-state @(unread ? "is-new" : "")">@(unread ? "Mới" : "Đã đọc")</span></div>
+                            <div class="notification-summary-meta"><span class="notification-scope">@item.ClassCode</span>@if (item.SenderName != null) { <span>· @item.SenderName</span> }<span>·</span><time datetime="@item.CreatedAt.ToString("O")" title="@item.CreatedAt.ToOffset(vietnamOffset).ToString("dd/MM/yyyy HH:mm")">@NotificationDisplay.RelativeTime(item.CreatedAt)</time><i class="prototype-chevron" data-lucide="chevron-down" aria-hidden="true"></i></div>
+                        </summary>
+                        <div class="notification-expanded">
                             <span class="notification-kind">@kindLabel</span>
-                            <span class="notification-state @(unread ? "is-new" : "")">@(unread ? "Chưa đọc" : "Đã đọc")</span>
+                            @if (item.Body != null) { <p class="notification-body" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;line-height:1.7">@item.Body</p> }
+                            @if (item.DueAt is DateTimeOffset dueAt) { <p class="notification-deadline"><i data-lucide="calendar-clock" aria-hidden="true"></i>Hạn nộp: <time datetime="@dueAt.ToString("O")">@dueAt.ToOffset(vietnamOffset).ToString("dd/MM/yyyy HH:mm")</time></p> }
+                            <p class="notification-date">Nhận lúc <time datetime="@item.CreatedAt.ToString("O")">@item.CreatedAt.ToOffset(vietnamOffset).ToString("dd/MM/yyyy HH:mm")</time></p>
+                            @if (unread)
+                            {
+                                <form asp-action="@(item.AnnouncementId == null ? "MarkRead" : "MarkAnnouncementRead")" method="post" class="notification-read-form notification-item-action">
+                                    <input type="hidden" name="notificationId" value="@item.NotificationId" />
+                                    @if (item.AnnouncementId != null) { <input type="hidden" name="announcementId" value="@item.AnnouncementId" /> }
+                                    <partial name="_ReadContext" model="inbox" />
+                                    <button type="submit" class="notification-button notification-button-soft" data-busy-label="Đang cập nhật…" aria-label="Đánh dấu đã đọc: @item.Title"><i data-lucide="check" aria-hidden="true"></i><span data-button-label>Đánh dấu đã đọc</span></button>
+                                </form>
+                            }
                         </div>
-                        <h3>@item.Title</h3>
-                        <p class="notification-class">@(item.AnnouncementId == null ? "Lớp" : "Phạm vi") <strong>@item.ClassCode</strong></p>
-                        @if (item.Body != null) { <p class="notification-body" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px;line-height:1.7">@item.Body</p> }
-                        @if (item.SenderName != null) { <p class="notification-class">Người gửi: @item.SenderName</p> }
-                        @if (item.DueAt is DateTimeOffset dueAt) { <p class="notification-deadline"><i data-lucide="calendar-clock" aria-hidden="true"></i>Hạn nộp: <time datetime="@dueAt.ToString("O")">@dueAt.ToOffset(vietnamOffset).ToString("dd/MM/yyyy HH:mm")</time></p> }
-                        <p class="notification-date">Nhận lúc <time datetime="@item.CreatedAt.ToString("O")">@item.CreatedAt.ToOffset(vietnamOffset).ToString("dd/MM/yyyy HH:mm")</time></p>
-                    </div>
-                    @if (unread)
-                    {
-                        <form asp-action="@(item.AnnouncementId == null ? "MarkRead" : "MarkAnnouncementRead")" method="post" class="notification-read-form notification-item-action">
-                            <input type="hidden" name="notificationId" value="@item.NotificationId" />
-                            @if (item.AnnouncementId != null) { <input type="hidden" name="announcementId" value="@item.AnnouncementId" /> }
-                            <input type="hidden" name="unreadOnly" value="@inbox.UnreadOnly.ToString().ToLowerInvariant()" />
-                            <input type="hidden" name="page" value="@inbox.Page" />
-                            <button type="submit" class="notification-button notification-button-soft" data-busy-label="Đang cập nhật…" aria-label="Đánh dấu đã đọc: @item.Title"><i data-lucide="check" aria-hidden="true"></i><span data-button-label>Đánh dấu đã đọc</span></button>
-                        </form>
-                    }
+                    </details>
                 </article>
             }
         </div>
-
         <nav class="notification-pagination" aria-label="Phân trang thông báo">
             <span>Trang @inbox.Page / @inbox.TotalPages · @inbox.FilteredCount thông báo</span>
             <div>
-                @if (inbox.Page > 1)
-                {
-                    <a asp-action="Index" asp-route-unreadOnly="@inbox.UnreadOnly" asp-route-page="@(inbox.Page - 1)" class="notification-button notification-button-secondary"><i data-lucide="arrow-left" aria-hidden="true"></i>Trước</a>
-                }
-                @if (inbox.Page < inbox.TotalPages)
-                {
-                    <a asp-action="Index" asp-route-unreadOnly="@inbox.UnreadOnly" asp-route-page="@(inbox.Page + 1)" class="notification-button notification-button-secondary">Sau<i data-lucide="arrow-right" aria-hidden="true"></i></a>
-                }
+                @if (inbox.Page > 1) { <a asp-action="Index" asp-route-status="@inbox.Status" asp-route-search="@inbox.Search" asp-route-page="@(inbox.Page - 1)" class="notification-button notification-button-secondary"><i data-lucide="arrow-left" aria-hidden="true"></i>Trước</a> }
+                @if (inbox.Page < inbox.TotalPages) { <a asp-action="Index" asp-route-status="@inbox.Status" asp-route-search="@inbox.Search" asp-route-page="@(inbox.Page + 1)" class="notification-button notification-button-secondary">Sau<i data-lucide="arrow-right" aria-hidden="true"></i></a> }
             </div>
         </nav>
     }
 </div>
-
-@section Scripts {
-    <script src="~/js/notifications.js" asp-append-version="true"></script>
-}
+@section Scripts { <script src="~/js/notifications.js" asp-append-version="true"></script> }

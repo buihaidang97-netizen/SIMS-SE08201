@@ -1,0 +1,19 @@
+@* Banner thông báo dùng chung cho các trang lớp học (TempData Success / Warning / Error). *@
+@if (TempData["Success"] is string ok)
+{
+    <div class="mb-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+        <i data-lucide="check-circle-2" class="w-4 h-4"></i> @ok
+    </div>
+}
+@if (TempData["Warning"] is string warn)
+{
+    <div class="mb-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+        <i data-lucide="alert-triangle" class="w-4 h-4"></i> @warn
+    </div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="mb-3 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+        <i data-lucide="alert-circle" class="w-4 h-4"></i> @err
+    </div>
+}

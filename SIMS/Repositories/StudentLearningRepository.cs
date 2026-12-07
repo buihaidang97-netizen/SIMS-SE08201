@@ -10,6 +10,11 @@ public sealed class StudentLearningRepository(SimsDbContext db) : IStudentLearni
     public Task<string?> GetRoleAsync(int actor, CancellationToken cancellationToken)
         => db.Users.AsNoTracking().Where(user => user.UserId == actor).Select(user => user.Role).SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<StudentScheduleSlotDto>> GetSlotsAsync(CancellationToken cancellationToken)
+        => await db.Slots.AsNoTracking().OrderBy(slot => slot.SlotNumber)
+            .Select(slot => new StudentScheduleSlotDto(slot.SlotNumber, slot.StartTime, slot.EndTime))
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<StudentSessionDto>> GetSessionsAsync(int student, CancellationToken cancellationToken)
     {
         var rows = await (from session in db.ClassSessions.AsNoTracking()
@@ -27,7 +32,7 @@ public sealed class StudentLearningRepository(SimsDbContext db) : IStudentLearni
                           select new StudentSessionDto(session.SessionId, room.ClassId, room.Code, subject.Name,
                               teacher == null ? "Chưa phân công" : teacher.FullName, session.Date, session.SlotNumber,
                               session.StartTime, session.EndTime, session.Room, mark == null ? null : mark.Status,
-                              mark == null ? null : mark.Note, enrolled))
+                              mark == null ? null : mark.Note, enrolled) { AttendanceTime = mark == null ? null : mark.AttendanceTime })
             .ToListAsync(cancellationToken);
         return rows;
     }

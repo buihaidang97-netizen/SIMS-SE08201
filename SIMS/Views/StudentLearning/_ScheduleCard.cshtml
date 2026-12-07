@@ -2,8 +2,22 @@
 @{
     var today = ViewData["ScheduleToday"] is DateOnly date ? date : DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).DateTime);
     var status = Model.Status ?? (Model.Day == today ? "T" : Model.Day > today ? "F" : "");
-    var label = status switch { "T" => "Hôm nay · Chờ điểm danh", "F" => "Sắp diễn ra", _ => Model.StatusLabel };
+    var label = status switch { "T" => "Hôm nay", "F" => "Sắp diễn ra", _ => Model.StatusLabel };
+    var icon = status switch { "P" => "check", "L" => "clock", "A" => "x", _ => "circle" };
 }
-<a asp-action="History" asp-route-classId="@Model.ClassId" class="timetable-card card-status-@status">
-    <strong>@Model.ClassCode</strong><span>@Model.Subject</span><small>@Model.Day.ToString("dd/MM/yyyy") · @Model.ScheduleLabel</small><small><i data-lucide="building-2" aria-hidden="true"></i>@(string.IsNullOrWhiteSpace(Model.Room) ? "Chưa có phòng" : $"Phòng {Model.Room}")</small><small><i data-lucide="user" aria-hidden="true"></i>@Model.Teacher</small><span class="learning-status status-@status">@label</span>
+<a asp-action="History" asp-route-classId="@Model.ClassId" class="timetable-card card-status-@status" title="@Model.ClassCode · @Model.Subject · @Model.Day.ToString("dd/MM/yyyy") · @Model.ScheduleLabel">
+    <strong>@Model.ClassCode</strong>
+    <span class="prototype-course-name">@Model.Subject</span>
+    @if (Model.StartTime is TimeOnly start && Model.EndTime is TimeOnly end)
+    {
+        <small class="prototype-session-time"><i data-lucide="clock" aria-hidden="true"></i>@start.ToString("HH:mm") – @end.ToString("HH:mm")</small>
+    }
+    <small><i data-lucide="building-2" aria-hidden="true"></i>@(string.IsNullOrWhiteSpace(Model.Room) ? "Chưa có phòng" : $"Phòng: {Model.Room}")</small>
+    <small><i data-lucide="user" aria-hidden="true"></i><span class="prototype-teacher-name" title="@Model.Teacher">@Model.Teacher</span></small>
+    <span class="learning-status status-@status">
+        <span class="prototype-status-label"><i data-lucide="@icon" aria-hidden="true"></i>@label</span>
+        @if (Model.Status is "P" or "L" && Model.AttendanceTime is DateTime markedAt) { <time class="prototype-attendance-time" datetime="@markedAt.ToString("s")">@markedAt.ToString("HH:mm")</time> }
+        else if (Model.Status == "A") { <span class="prototype-attendance-time">Không ĐD</span> }
+        else if (Model.Status == null) { <span class="prototype-attendance-time">Chờ ĐD</span> }
+    </span>
 </a>

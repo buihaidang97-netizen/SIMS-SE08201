@@ -18,8 +18,18 @@ public sealed class StudentNotificationService : IStudentNotificationService
 
     /// <summary>Chỉ sinh viên hiện tại được đọc hộp thư của mình; phân trang cố định 20 thông báo.</summary>
     public Task<NotificationResult<NotificationInboxDto>> GetInboxAsync(int actorUserId, bool unreadOnly, int page, CancellationToken cancellationToken = default)
-        => ExecuteAsync<NotificationInboxDto>(actorUserId, async () => new(NotificationResultCode.Success,
-            await _repository.GetInboxAsync(actorUserId, unreadOnly, Math.Max(1, page), 20, cancellationToken)), cancellationToken);
+        => GetInboxAsync(actorUserId, null, unreadOnly ? "unread" : "", page, cancellationToken);
+
+    /// <summary>Tìm tiêu đề và lọc trạng thái trên hộp thư riêng; giữ số đếm toàn hộp thư khi phân trang kết quả.</summary>
+    public Task<NotificationResult<NotificationInboxDto>> GetInboxAsync(int actorUserId, string? search, string? status, int page, CancellationToken cancellationToken = default)
+        => ExecuteAsync<NotificationInboxDto>(actorUserId, async () =>
+        {
+            search = (search ?? "").Trim();
+            status ??= "";
+            if (search.Length > 100 || status is not ("" or "unread" or "read")) return new(NotificationResultCode.NotFound);
+            return new(NotificationResultCode.Success,
+                await _repository.GetInboxAsync(actorUserId, search, status, Math.Max(1, page), 20, cancellationToken));
+        }, cancellationToken);
 
     /// <summary>Đánh dấu đúng thông báo của người đăng nhập; thao tác lặp không đổi thời điểm đã đọc.</summary>
     public Task<NotificationResult<bool>> MarkReadAsync(int actorUserId, long notificationId, CancellationToken cancellationToken = default)

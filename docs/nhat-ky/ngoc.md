@@ -2,6 +2,48 @@
 
 <!-- Thêm mục mới lên trên cùng. Xem mẫu trong README.md cùng thư mục. -->
 
+## 2026-12-07 — Đóng gói và đưa bản prototype mới lên nhánh Ngọc
+
+- Theo yêu cầu người dùng, đóng gói trên `feat/ngoc-attendance`, tách commit sửa giờ ca, UI/bộ lọc và tài liệu. Thân commit/PR giải thích thay đổi, ảnh hưởng file chung và kiểm chứng; không đưa dữ liệu LocalDB hoặc file cá nhân vào Git.
+- Fetch xác nhận origin/main vẫn `8db8eae`, các thay đổi khớp bản đã kiểm tra **554/554**. PR đợt cũ #2/#3 đã merge; gói này chỉ gồm thay đổi mới so với main.
+- Chỉ push nhánh Ngọc và tạo PR để Hiếu review/Đăng nghiệm thu; không approve, merge hoặc bật auto-merge. Quy trình hiện tại ở tài liệu18; các ghi chú “chưa commit/push” bên dưới là mốc lịch sử trước lần đóng gói này.
+
+## 2026-12-07 — Sửa lệch giờ ca trước khi đóng gói
+
+- Bỏ giờ ca cố định từ prototype; thêm DTO/Repository đọc `slots`, Service đưa cấu hình vào lịch Student. Dùng giờ của buổi trong tuần hoặc cấu hình khi hàng trống, giữ sáu hàng ca và hiển thị giờ riêng trên thẻ.
+- Giữ giờ buổi cũ khi cấu hình thay đổi; nhiều khung giờ thì ghi “Giờ theo từng buổi”, thiếu dữ liệu ghi rõ thay vì gán giờ mẫu. Không đổi lịch/seed/schema/Program hoặc dữ liệu đã ghép.
+- Bốn ca SQL/HTTP tái hiện lỗi trên bản cũ và đạt sau sửa; toàn solution Release **554/554 đạt**, 0 fail/skip/cảnh báo compile. Chrome thực tế xác nhận đủ sáu ca và tuần trống, 320/375/414/768/1440px không tràn trang, 0 lỗi JS; đã xem ảnh desktop/mobile.
+- Đã chạy lại UI mặc định ở localhost:5053; ca 1 đúng 07:30–09:30. Cập nhật tài liệu15/17, bằng chứng `.local-review/slot-time-fix-20261207/`. Đã đọc quy ước03/04 trước đóng gói; chưa commit/push.
+
+## 2026-12-07 — Ghép dữ liệu cũ và seed mới trong SIMS
+
+- Điều chỉnh theo yêu cầu người dùng: bản chuyển sang seed mới trước đó chưa ghép dữ liệu cũ. Đối chiếu mã tài khoản/lớp/buổi và quan hệ, không có xung đột định danh. Ghép vào SIMS 5 thông báo/16 người nhận, metadata tài khoản gốc và một kết quả điểm danh đã chỉnh; giữ phòng/ca/giờ mới thay vì ghi đè bằng null cũ.
+- Dùng baseline từ backup seed để nhận diện chỉnh sửa mới; có transaction, khóa, rollback và xác minh toàn bộ khóa/giá trị cũ không-null. Hash SHA256 theo bảng xác nhận dữ liệu mới ngoài phạm vi ghép không bị thay đổi. Thử ghép trên bản sao, thử chạy lại không tạo trùng và từ chối xung đột trước khi áp dụng thật.
+- CHECKDB/CHECKCONSTRAINTS đạt; 0 FK/check không trusted hoặc bị tắt. Chạy lại UI mặc định, kiểm tra bảy màn qua ba role HTTP 200; An thấy lại 3 thông báo, Nga thấy kết quả L đã lưu trước đây. Không thay source ứng dụng hoặc schema; không chạy lại 550 test source của lượt trước.
+- Sao lưu trước/sau COPY_ONLY/CHECKSUM và VERIFYONLY đạt; giữ database lưu trữ cũ. Chỉ dọn đúng hai DB thử, có kiểm tra đường dẫn trong workspace và không cưỡng bức ngắt kết nối. Script/log/backup tại `.local-review/data-merge-20261207/`. Cập nhật tài liệu15; chưa commit/push.
+
+## 2026-12-07 — Chuyển SIMS sang dữ liệu seed mới trên main
+
+- Theo yêu cầu lấy dữ liệu mới, fetch xác nhận origin/main vẫn `8db8eae`. Dùng DbSeeder/HieuSeeder hiện có: 15 tài khoản, 16 lớp, 30 buổi, 15 phòng, 6 ca, 15 học liệu, 15 câu hỏi; không có dump SQL thành viên hoặc thông báo mẫu mới.
+- Sao lưu COPY_ONLY/CHECKSUM cả SIMS cũ và database seed mới, RESTORE VERIFYONLY đạt. Giữ database cũ thành `SIMS_Legacy_20261207_141908`, chuyển database seed mới thành `SIMS` mặc định; không xóa database hoặc ghép dữ liệu cũ vào bộ seed mới. Xác nhận bản lưu trữ còn 15 attendance/5 announcements/16 recipients.
+- Dừng đúng tiến trình preview đã tạo trong phiên, khởi động lại ứng dụng với cấu hình connection mặc định: migration báo đã cập nhật đủ, không còn lỗi bảng trùng. Đăng nhập thật và kiểm tra bảy màn qua ba role đạt 7/7 HTTP 200, tải UI mới; đã mở trình duyệt lại. Không thay appsettings, Program hay code nghiệp vụ cho việc chuyển dữ liệu.
+- Backup/log/HTTP và kế hoạch tại `.local-review/data-main-20261207/`, cập nhật tài liệu15. Không chạy lại toàn bộ 550 test vì lượt này chuyển database, không sửa source ứng dụng; kết quả 550 ở mục trước giữ theo lịch sử. Chưa commit/push.
+
+## 2026-12-07 — Đồng bộ giao diện bảy màn với prototype mới
+
+- Gộp breadcrumb/tiêu đề/action vào topbar, chỉnh khoảng cách/cỡ chữ/thẻ/nút qua ba role. Chỉ bật layout mới cho bảy màn của Ngọc; phiếu điểm danh gọn hơn, vẫn giữ các thao tác lưu/tải lại và cảnh báo chưa lưu.
+- Form Admin theo Tiêu đề → Phạm vi → Nội dung, thông báo Teacher/Admin và hộp thư Student dùng thẻ gọn mở nội dung theo nhu cầu. Giữ thao tác đọc một/tất cả, thu hồi, tổng số/chưa đọc và ngữ cảnh bộ lọc.
+- Lịch sử Student có icon thống kê/pill theo tuần; lịch thêm chọn năm ISO/tuần tự điều hướng và giờ điểm danh P/L của chính sinh viên từ DB. Đồng hồ/dải ca hiện tại dùng thời gian thật; không tạo giờ mẫu hay thêm khóa lưu.
+- Kiểm chứng **550/550 solution** và **68/68 demo** đạt, 0 fail/skip/cảnh báo compile. Chrome kiểm tra mở thẻ/đọc, chọn năm/tuần và responsive; chụp bảy màn với prototype ở desktop/mobile. Bằng chứng `.local-review/prototype-redesign-results/`, `.local-review/prototype-redesign-ui/`, `.local-review/role-ui-audit/artifacts-after/comparison.html`.
+- Cập nhật tài liệu15/17. Host/DB kiểm thử riêng; không khởi động SIMS chính, không chạy migration/schema mới, chưa commit/push. DashboardController và PROJECT_CONTEXT cũ giữ nguyên.
+
+## 2026-12-07 — Hoàn thiện bộ lọc theo prototype mới
+
+- Bổ sung tìm kiếm/lọc trạng thái điểm danh Teacher, tìm thông báo đã gửi Teacher/Admin kèm phạm vi, tìm tiêu đề và lọc Đã đọc trong hộp thư Student; đủ nút Đặt lại và trạng thái không có kết quả.
+- GET giữ bộ lọc trên URL, Back/reload/phân trang và sau POST; thông báo lọc trước khi phân trang, chỉ lấy dữ liệu sở hữu/chưa thu hồi. Số thứ tự buổi và tổng số/chưa đọc của toàn hộp thư giữ đúng ý nghĩa. Không sửa Program, DbContext hoặc schema.
+- Kiểm chứng **549/549 test đạt**, 0 fail/skip/cảnh báo; thêm 6 ca SQL/HTTP và 1 ca Chrome qua ba vai trò, bốn màn và 1440/320/375/414/768px. Có TRX và tám ảnh ở `.local-review/prototype-filters-results/` và `.local-review/prototype-filters-ui/`; đã xem ảnh desktop/mobile.
+- Chỉ ghi dữ liệu trong database test GUID riêng, không chạy migration/khởi động SIMS chính. Cập nhật tài liệu15/17; chưa commit/push. Báo cáo P6/M4/D2 và ghép nguồn bài tập vẫn là công việc riêng.
+
 Các mục theo ngày lưu lịch sử thực hiện; ghi chú “chưa có/chưa làm” ở mục cũ không phải trạng thái hiện tại. Xem mục mới nhất và docs/README.md để xác định việc còn lại.
 
 ## 2026-12-06 — Đóng gói toàn bộ đợt2–7 theo yêu cầu người dùng

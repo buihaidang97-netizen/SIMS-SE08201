@@ -16,7 +16,7 @@
             <h2>Buổi @sessionNumber — @selectedClass?.ClassCode</h2>
             <p>@selectedClass?.SubjectName</p>
         </div>
-        <a asp-action="Index" asp-route-classRoomId="@Model.ClassRoomId" class="attendance-button attendance-button-secondary" data-attendance-navigation>
+        <a asp-action="Index" asp-route-classRoomId="@(Model.AllClasses ? null : Model.ClassRoomId)" asp-route-search="@Model.Search" asp-route-status="@Model.Status" class="attendance-button attendance-button-secondary" data-attendance-navigation>
             <i data-lucide="arrow-left" aria-hidden="true"></i>Danh sách buổi học
         </a>
     </div>
@@ -40,6 +40,9 @@
         <form id="attendance-form" asp-action="@(Model.IsPreview ? "Check" : "Save")" method="post" data-validated="@previewValidated.ToString().ToLowerInvariant()">
             <input asp-for="ClassRoomId" type="hidden" id="attendance-save-class" />
             <input asp-for="ClassSessionId" type="hidden" id="attendance-save-session" />
+            <input asp-for="Search" type="hidden" />
+            <input asp-for="Status" type="hidden" />
+            <input asp-for="AllClasses" type="hidden" />
 
             <div class="attendance-sheet-toolbar card-v">
                 <div class="attendance-sheet-context">
@@ -66,7 +69,7 @@
             }
 
             <section class="attendance-sheet card-v" aria-label="Phiếu điểm danh">
-                <div class="attendance-totals" aria-live="polite" aria-atomic="true">
+                <div class="attendance-totals prototype-sr-only" aria-live="polite" aria-atomic="true">
                     <span class="attendance-pill attendance-pill-present">Có mặt <strong data-total="P">@Model.Students.Count(item => item.Status == "P")</strong></span>
                     <span class="attendance-pill attendance-pill-late">Muộn <strong data-total="L">@Model.Students.Count(item => item.Status == "L")</strong></span>
                     <span class="attendance-pill attendance-pill-absent">Vắng <strong data-total="A">@Model.Students.Count(item => item.Status == "A")</strong></span>
@@ -103,7 +106,7 @@
                                 </td>
                                 <td class="attendance-note-cell">
                                     <label asp-for="Students[i].Note" class="attendance-note-label">Ghi chú của @Model.Students[i].FullName (không bắt buộc, tối đa 500 ký tự)</label>
-                                    <textarea asp-for="Students[i].Note" rows="2" maxlength="500" class="attendance-note" placeholder="Ghi chú lý do…" aria-describedby="attendance-note-error-@i"></textarea>
+                                    <textarea asp-for="Students[i].Note" rows="1" maxlength="500" class="attendance-note" placeholder="Ghi chú lý do…" aria-describedby="attendance-note-error-@i"></textarea>
                                     <span asp-validation-for="Students[i].Note" id="attendance-note-error-@i" class="attendance-field-error"></span>
                                 </td>
                             </tr>
@@ -118,7 +121,7 @@
                     <span class="attendance-unsaved" hidden>Có thay đổi chưa lưu</span>
                 </div>
                 <div class="attendance-action-buttons">
-                    <a asp-action="Index" asp-route-classRoomId="@Model.ClassRoomId" asp-route-classSessionId="@Model.ClassSessionId" class="attendance-button attendance-button-secondary" data-attendance-navigation>@(Model.IsPreview ? "Nạp lại mẫu" : "Tải lại dữ liệu")</a>
+                    <a asp-action="Index" asp-route-classRoomId="@Model.ClassRoomId" asp-route-classSessionId="@Model.ClassSessionId" asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-allClasses="@Model.AllClasses" class="attendance-button attendance-button-secondary" data-attendance-navigation>@(Model.IsPreview ? "Nạp lại mẫu" : "Tải lại dữ liệu")</a>
                     <button type="submit" class="attendance-button attendance-button-primary" data-idle-label="@(Model.IsPreview ? "Kiểm tra điểm danh" : "Lưu điểm danh")" data-busy-label="@(Model.IsPreview ? "Đang kiểm tra…" : "Đang lưu…")"><i data-lucide="save" aria-hidden="true"></i><span data-submit-label>@(Model.IsPreview ? "Kiểm tra điểm danh" : "Lưu điểm danh")</span></button>
                 </div>
             </div>

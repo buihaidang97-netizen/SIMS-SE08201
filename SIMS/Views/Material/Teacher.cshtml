@@ -1,0 +1,79 @@
+@model TeacherMaterialsViewModel
+@{
+    ViewData["Title"] = "Học liệu";
+    const string input = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none";
+    var subjects = Model.Classes.GroupBy(c => c.SubjectId).Select(g => g.First()).OrderBy(c => c.SubjectCode).ToList();
+}
+<partial name="~/Views/Class/_Messages.cshtml" />
+
+<div class="mb-4">
+    <h2 class="text-lg font-bold text-slate-900">Học liệu</h2>
+    <p class="text-sm text-slate-500">Học liệu đăng theo môn — mọi lớp của môn đều thấy. Bạn đã đăng @Model.Items.Count tài liệu@(Model.Search != null || Model.SubjectId != null ? " phù hợp bộ lọc" : "").</p>
+</div>
+
+<div class="grid gap-4 lg:grid-cols-3">
+    <div class="card-v h-fit p-5">
+        <h3 class="mb-3 text-sm font-semibold text-slate-900">Đăng học liệu mới</h3>
+        @if (Model.Classes.Count == 0)
+        {
+            <p class="text-sm text-slate-500">Bạn chưa được phân công lớp nào nên chưa đăng được học liệu.</p>
+        }
+        else
+        {
+            <form asp-action="Upload" method="post" enctype="multipart/form-data" class="space-y-3">
+                <div>
+                    <label class="mb-1 block text-xs font-semibold text-slate-600" for="Upload_ClassId">Lớp / môn</label>
+                    <select id="Upload_ClassId" name="Upload.ClassId" class="@input" required>
+                        <option value="">-- Chọn lớp --</option>
+                        @foreach (var c in Model.Classes) { <option value="@c.ClassId">@c.Label</option> }
+                    </select>
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs font-semibold text-slate-600" for="Upload_Title">Tiêu đề</label>
+                    <input id="Upload_Title" name="Upload.Title" maxlength="191" required class="@input" placeholder="VD: Slide chương 2" />
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs font-semibold text-slate-600" for="Upload_Description">Mô tả</label>
+                    <textarea id="Upload_Description" name="Upload.Description" rows="3" maxlength="1000" class="@input"></textarea>
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs font-semibold text-slate-600" for="Upload_File">File (PDF, Word, PowerPoint, Excel, ZIP, TXT ≤ 20MB)</label>
+                    <input id="Upload_File" name="Upload.File" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.txt" class="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1.5 file:text-emerald-700" />
+                </div>
+                <button class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600"><i data-lucide="upload" class="w-4 h-4"></i> Đăng tải</button>
+            </form>
+        }
+    </div>
+
+    <div class="lg:col-span-2">
+        <form method="get" class="mb-3 flex flex-wrap items-center gap-2">
+            <input name="search" value="@Model.Search" placeholder="Tìm tiêu đề, mô tả..." class="w-56 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" />
+            <select name="subjectId" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+                <option value="">Tất cả môn</option>
+                @foreach (var s in subjects) { <option value="@s.SubjectId" selected="@(Model.SubjectId == s.SubjectId)">@s.SubjectCode — @s.SubjectName</option> }
+            </select>
+            <button class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100">Lọc</button>
+        </form>
+        @if (Model.Items.Count == 0)
+        {
+            <div class="card-v p-8 text-center text-sm text-slate-400">Chưa có học liệu.</div>
+        }
+        <div class="space-y-2">
+            @foreach (var m in Model.Items)
+            {
+                <div class="card-v flex items-center gap-3 p-4">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-[10px] font-bold text-emerald-700">@m.FileType</div>
+                    <div class="min-w-0 flex-1">
+                        <div class="truncate font-medium text-slate-900">@m.Title</div>
+                        <div class="truncate text-xs text-slate-500">@m.SubjectCode — @m.SubjectName · @m.FileName</div>
+                        @if (!string.IsNullOrWhiteSpace(m.Description)) { <div class="mt-0.5 line-clamp-2 text-xs text-slate-500">@m.Description</div> }
+                    </div>
+                    <a asp-action="Download" asp-route-id="@m.MaterialId" class="rounded-lg border border-emerald-200 p-2 text-emerald-700 hover:bg-emerald-50" title="Tải về"><i data-lucide="download" class="w-4 h-4"></i></a>
+                    <form asp-action="Delete" asp-route-id="@m.MaterialId" method="post" data-confirm="Xóa học liệu @m.Title?" onsubmit="return confirm(this.dataset.confirm);">
+                        <button class="rounded-lg border border-rose-200 p-2 text-rose-600 hover:bg-rose-50" title="Xóa"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>

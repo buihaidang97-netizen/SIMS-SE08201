@@ -2,6 +2,40 @@
 
 <!-- Thêm mục mới lên trên cùng. Xem mẫu trong README.md cùng thư mục. -->
 
+## 2026-12-07 (lớp học – điều chỉnh)
+- Làm gì: trang Mở lớp bỏ ô Sức chứa/Học kỳ/Trạng thái; trạng thái lớp tự chuyển theo ngày; bảng xem nhanh lịch học thẳng cột; gợi ý ô nhập ngắn gọn (b1b3a96, 74c4206).
+- Làm thế nào: `ClassStatusRules` tính Chưa mở / Đang học / Đã đóng theo ngày bắt đầu – buổi cuối mỗi lần đọc; sức chứa lấy theo phòng (mặc định 40), học kỳ suy từ ngày bắt đầu. Trang Sửa giữ Sức chứa + Học kỳ.
+- Test: thêm 11 test `ClassStatusRulesTests`, cập nhật unit/integration/E2E; toàn bộ 543/543 xanh.
+
+## 2026-12-07 (lớp học)
+- Làm gì: Quản lý Lớp học cho Admin (nhánh `feat/hieu-class-management`): danh sách, mở lớp với thời khóa biểu, sửa, chi tiết, đổi lịch từng buổi + gửi thông báo, xóa.
+- Làm thế nào: `ClassScheduleGenerator` sinh buổi từ các ô Thứ + Ca đã chọn (15 buổi + 2 ô/tuần = 7 tuần rưỡi); `ClassService` chặn trùng phòng/trùng GV (không lưu gì khi trùng), chọn Ngành trước rồi Môn phải thuộc ngành, GV phải TEACHER + Active, sức chứa ≥ SV đang học, xóa chỉ khi lớp chưa có dữ liệu (gợi ý Đóng lớp), đổi lịch khóa buổi đã điểm danh/lớp đóng và gửi thông báo qua `IAnnouncementService` của Ngọc. Buổi học luôn lưu đủ 2 bộ cột lịch cho module điểm danh. Thời khóa biểu (`class-form.js`) tải ô bận qua `GET /Class/Busy`, bấm ô tự điền đủ số buổi; cảnh báo (không chặn) khi lớp đông hơn phòng. Đụng file chung: 2 dòng DI `Program.cs`, 1 link menu Admin (giữ menu GV). `HieuSeeder` thêm lớp demo `H-CLS01`. (69cdeb5 → 60c38eb)
+- Test: Unit 92 (generator 12, service 43, controller 24, ViewModel 13) + 2 test seeder; Integration 6 (SQL thật); E2E 1 (đăng nhập → mở lớp bằng thời khóa biểu → sửa → đổi lịch → xóa). Toàn bộ 527/527 xanh.
+- Vướng / còn lại: GV chưa có hộp thư nên đổi lịch chỉ báo SV; màn "Lớp phụ trách" của GV và xếp SV vào lớp làm đợt sau.
+
+## 2026-12-07 (test 3 tầng Chuyên ngành + Môn học)
+- Làm gì: viết lại test 2 chức năng theo kim tự tháp Unit/Integration/E2E (nhánh `test/hieu-major-subject-tests`), mỗi chức năng 1 thư mục trong từng tầng: `Unit/Majors|Subjects`, `Integration/Majors|Subjects`, `E2E/Majors|Subjects`; hạ tầng riêng ở `Helpers/Hieu/`.
+- Làm thế nào: Unit (81) tập trung Service với fake repository viết tay, thêm Controller (fake service) và ViewModel (DataAnnotations). Integration (9) dùng `WebApplicationFactory<Program>` chạy Program.cs thật trên DB SQL `SIMS_HieuTests_<GUID>` tự xóa: transaction `majors_subjects`, FK, collation, phân quyền, antiforgery. E2E (2) Playwright trên Kestrel thật + Edge có sẵn: thêm/sửa/xóa ngành, thêm môn có ngành + tiên quyết. Đụng `SIMS.Tests.csproj`: thêm 2 gói Mvc.Testing, Playwright. (5d7b763 → f910768)
+- Test: toàn bộ 421/421 xanh; Integration + E2E chạy lại 3 lần ổn định; DB `SIMS` thật không bị ghi.
+- Vướng / còn lại: tỷ lệ hiện ~88/10/2; khi thêm Lớp học/Ghi danh làm theo cùng khuôn.
+
+## 2026-12-07 (môn học – điều chỉnh)
+- Làm gì: bỏ giới hạn tín chỉ 1–6; môn tiên quyết chuyển thành **thông tin tham khảo**, không ràng buộc (3546bee, 459d82a).
+- Làm thế nào: tín chỉ chỉ cần > 0. Ô/cột tiên quyết vẫn có (ghi chú "chỉ để tham khảo khi xếp lớp"); bỏ kiểm tra vòng và bỏ chặn xóa: xóa môn thì gỡ tham chiếu ở môn khác. Chỉ bỏ Id không tồn tại hoặc trỏ vào chính nó (tránh lỗi FK). Xóa chỉ bị chặn khi môn đã mở lớp hoặc có học liệu.
+- Test: 18 test `SubjectServiceTests`, toàn bộ 344/344 xanh; thử app trên DB tạm (10 tín chỉ, tiên quyết hiển thị, vòng được chấp nhận).
+- Vướng / còn lại: quy tắc ghi danh số 3 (đủ tiên quyết) không còn là ràng buộc; khi xếp lớp chỉ hiển thị môn tiên quyết để người xếp tham khảo.
+
+## 2026-12-07 (môn học)
+- Làm gì: Quản lý Môn học cho Admin (nhánh `feat/hieu-subject-management`): `SubjectRepository`, `SubjectService`, `Admin/SubjectController`, Views/Subject theo màn `admin-subjects`/`admin-subject-form`, thêm ô môn tiên quyết.
+- Làm thế nào: mã in hoa không trùng, ngành phải tồn tại, tiên quyết phải tồn tại, khác chính nó và không tạo vòng (đi ngược chuỗi `PrerequisiteId`). Chặn xóa môn đã mở lớp, có học liệu hoặc là tiên quyết. `Subject.MajorId` là nguồn chính, repository giữ đúng 1 dòng `majors_subjects` khớp nó (transaction trên SQL Server). Đụng file chung: 2 dòng DI `Program.cs`, 1 link `_Layout.cshtml`, bỏ `ModulesController.Subjects()`. (dfb1bbf → 7305d00)
+- Test: 16 test `SubjectServiceTests` + 1 test phân quyền. Thử app trên DB tạm: thêm/sửa đổi ngành (link chuyển theo), trùng mã, tín chỉ 7, tiên quyết là chính nó, vòng SUB01↔SUB06, xóa bị chặn, xóa thành công kèm link, Student/khách bị chặn.
+- Vướng / còn lại: sẽ conflict nhỏ với nhánh Chuyên ngành (PR #5) ở menu và `ModulesController` khi cả hai vào `main`.
+## 2026-12-07 (seed dữ liệu thành viên)
+- Làm gì: hạ tầng seed theo thành viên (nhánh `chore/hieu-seeder-framework`): `ISeeder`, `SeederRunner`, `HieuSeeder` mẫu, tài liệu 19.
+- Làm thế nào: `SeederRunner` tìm mọi class `ISeeder` bằng reflection, chạy theo `Order` sau `DbSeeder` (chỉ Development); seeder lỗi chỉ ghi log. `HieuSeeder` thêm ngành `H-SE`, `H-AI` và 5 môn có chuỗi tiên quyết, kiểm tra theo Code nên chạy lại không trùng. Đụng `Program.cs`: thêm 3 dòng sau `DbSeeder.Seed`. (4916a3e → 14e1a82)
+- Test: 5 test `SeederRunnerTests`; chạy app 2 lần trên DB tạm: lần 2 không thêm bản ghi nào.
+- Vướng / còn lại: cần cả nhóm đồng ý quy ước Order/tiền tố trong tài liệu 19.
+
 ## 2026-12-07
 - Làm gì: Quản lý Chuyên ngành cho Admin (nhánh `feat/hieu-major-management`): `MajorRepository`, `MajorService`, `Admin/MajorController`, Views/Major (danh sách, thêm, sửa, xóa) theo màn `admin-majors`/`admin-major-form` của prototype.
 - Làm thế nào: Service chuẩn hóa mã (trim + in hoa), chặn mã trùng (khi sửa bỏ qua chính nó), chặn xóa ngành còn môn/SV/lớp/thông báo tham chiếu (FK Restrict) và trả `MajorResult` thay vì ném lỗi. Danh sách đếm số môn và số SV (chỉ role STUDENT). Đụng file chung: thêm 2 dòng DI trong `Program.cs`, đổi link menu trong `_Layout.cshtml`, bỏ placeholder `ModulesController.Majors()`. (34693fb → 68e9cae)

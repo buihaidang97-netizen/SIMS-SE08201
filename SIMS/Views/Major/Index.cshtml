@@ -2,19 +2,21 @@
 @{
     ViewData["Title"] = "Chuyên ngành";
 }
+@* Trang danh sách vừa 1 màn hình: chỉ bảng cuộn, tiêu đề cột được ghim. 104px/144px = header + khoảng đệm của _Layout (mobile/desktop). *@
+<div class="flex h-[calc(100dvh-104px)] flex-col md:h-[calc(100dvh-144px)]">
 @if (TempData["Success"] is string ok)
 {
-    <div class="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+    <div class="mb-4 flex shrink-0 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
         <i data-lucide="check-circle-2" class="w-4 h-4"></i> @ok
     </div>
 }
 @if (TempData["Error"] is string err)
 {
-    <div class="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+    <div class="mb-4 flex shrink-0 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
         <i data-lucide="alert-circle" class="w-4 h-4"></i> @err
     </div>
 }
-<div class="flex items-center justify-between gap-3 mb-5">
+<div class="mb-5 flex shrink-0 items-center justify-between gap-3">
     <div>
         <h2 class="text-lg font-bold text-slate-900">Chuyên ngành</h2>
         <p class="text-sm text-slate-500">@Model.Count chuyên ngành trong hệ thống</p>
@@ -24,16 +26,16 @@
     </a>
 </div>
 
-<div class="card-v overflow-hidden">
+<div class="card-v min-h-0 flex-1 overflow-auto">
     <table class="w-full text-sm">
         <thead>
-            <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400 border-b border-slate-100">
-                <th class="px-5 py-3">Mã</th>
-                <th class="px-5 py-3">Tên chuyên ngành</th>
-                <th class="px-5 py-3">Mô tả</th>
-                <th class="px-5 py-3">Số môn</th>
-                <th class="px-5 py-3">Sinh viên</th>
-                <th class="px-5 py-3"></th>
+            <tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-400">
+                <th class="sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-5 py-3">Mã</th>
+                <th class="sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-5 py-3">Tên chuyên ngành</th>
+                <th class="sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-5 py-3">Mô tả</th>
+                <th class="sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-5 py-3">Số môn</th>
+                <th class="sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-5 py-3">Sinh viên</th>
+                <th class="sticky top-0 z-10 whitespace-nowrap bg-white shadow-[inset_0_-1px_0_#e2e8f0] px-5 py-3"></th>
             </tr>
         </thead>
         <tbody class="divide-y divide-slate-50">
@@ -53,11 +55,11 @@
                     <td class="px-5 py-3 tabular-nums text-slate-600">@m.StudentCount SV</td>
                     <td class="px-5 py-3">
                         <div class="flex items-center justify-end gap-1.5">
-                            <a asp-action="Edit" asp-route-id="@m.MajorId" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                            <a asp-action="Edit" asp-route-id="@m.MajorId" class="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">
                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Sửa
                             </a>
                             <form asp-action="Delete" asp-route-id="@m.MajorId" method="post" data-confirm="Xóa chuyên ngành @m.Code – @m.Name?" onsubmit="return confirm(this.dataset.confirm);" class="inline">
-                                <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors">
+                                <button type="submit" class="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa
                                 </button>
                             </form>
@@ -67,6 +69,7 @@
             }
         </tbody>
     </table>
+</div>
 </div>
 
 @section Scripts {

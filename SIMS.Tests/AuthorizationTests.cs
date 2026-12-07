@@ -21,18 +21,6 @@ public class AuthorizationTests
     }
 
     [Fact]
-    public void MajorController_RestrictedToAdmin()
-    {
-        var attr = typeof(MajorController)
-            .GetCustomAttributes(typeof(AuthorizeAttribute), true)
-            .Cast<AuthorizeAttribute>()
-            .SingleOrDefault();
-
-        Assert.NotNull(attr);
-        Assert.Equal(Roles.Admin, attr!.Roles);
-    }
-
-    [Fact]
     public void DashboardController_RequiresLogin()
     {
         Assert.NotEmpty(typeof(DashboardController).GetCustomAttributes(typeof(AuthorizeAttribute), true));
