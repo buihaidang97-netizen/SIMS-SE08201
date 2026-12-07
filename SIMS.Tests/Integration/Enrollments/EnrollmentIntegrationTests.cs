@@ -75,6 +75,9 @@ public sealed class EnrollmentIntegrationTests : IClassFixture<HieuWebAppFactory
         Assert.Contains("Đã xếp 2 sinh viên vào lớp.", html);
         Assert.Contains($"[{other.StudentCode}] {other.FullName}: khác ngành với lớp", html);
         Assert.Contains("Sinh viên trong lớp (2)", html);
+        await using var check = _factory.CreateDbContext();
+        var major = await check.Majors.SingleAsync(m => m.MajorId == cls.MajorId);
+        Assert.Contains($"Ngành {major.Code} - {major.Name}", html);
     }
 
     [Fact]

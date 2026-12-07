@@ -44,7 +44,7 @@
     <div class="card-v flex flex-wrap items-start justify-between gap-4 p-5">
         <div>
             <h2 class="text-xl font-extrabold text-slate-900"><span class="font-mono">@d.Code</span>@(string.IsNullOrEmpty(d.Name) ? "" : " — " + d.Name)</h2>
-            <p class="mt-1 text-sm text-slate-600"><span class="font-mono">@d.SubjectCode</span> — @d.SubjectName · Ngành @d.MajorName</p>
+            <p class="mt-1 text-sm text-slate-600"><span class="font-mono">@d.SubjectCode</span> — @d.SubjectName · Ngành @(d.MajorCode == null ? d.MajorName : $"{d.MajorCode} - {d.MajorName}")</p>
             <p class="mt-1.5 text-xs text-slate-500">
                 Giảng viên: <b class="text-slate-800">@(d.TeacherName ?? "Chưa phân công")</b>
                 · Thời gian: <b>@(d.StartDate?.ToString("dd/MM/yyyy") ?? "—") → @(d.EndDate?.ToString("dd/MM/yyyy") ?? "—")</b>
@@ -61,9 +61,9 @@
     </div>
 
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        @* Sinh viên trong lớp *@
-        <div class="card-v overflow-hidden">
-            <div class="border-b border-slate-100 px-5 py-3">
+        @* Sinh viên trong lớp – desktop: khung cao cố định bằng khung xếp SV, danh sách cuộn bên trong *@
+        <div class="card-v flex flex-col overflow-hidden lg:h-[420px]" id="studentPanel">
+            <div class="shrink-0 border-b border-slate-100 px-5 py-3">
                 <h3 class="text-base font-semibold text-slate-900">Sinh viên trong lớp (@d.Students.Count)</h3>
                 @if (d.Students.Count > 0)
                 {
@@ -79,7 +79,7 @@
             {
                 <p class="px-5 py-6 text-center text-sm text-slate-400">Chưa có sinh viên nào trong lớp.</p>
             }
-            <div id="studentList" class="max-h-[420px] overflow-y-auto">
+            <div id="studentList" class="max-h-[420px] min-h-0 overflow-y-auto lg:max-h-none lg:flex-1">
                 @foreach (var sv in d.Students)
                 {
                     <div class="student-row flex items-center justify-between gap-3 border-t border-slate-50 px-5 py-3 first:border-t-0" data-search="@($"{sv.StudentCode} {sv.FullName} {sv.Email}".ToLowerInvariant())">

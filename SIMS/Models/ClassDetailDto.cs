@@ -16,4 +16,5 @@ public sealed record ClassDetailDto(
     DateTime? EndDate,
     int TotalSessions,
     IReadOnlyList<ClassStudentDto> Students,
-    IReadOnlyList<ClassSessionDto> Sessions);
+    IReadOnlyList<ClassSessionDto> Sessions,
+    string? MajorCode = null);

@@ -4,8 +4,9 @@
     var p = Model.Enroll;
 }
 @* Khối "Xếp sinh viên vào lớp" (prototype admin-class-show). Lọc = GET lại trang chi tiết; xếp lớp = POST Enrollment/Enroll. *@
-<div class="card-v flex flex-col overflow-hidden" id="enrollPanel">
-    <div class="flex items-center justify-between border-b border-slate-100 px-5 py-3">
+@* Desktop: khung cao cố định (không co theo số SV), danh sách co giãn + cuộn, nút luôn neo sát đáy. *@
+<div class="card-v flex flex-col overflow-hidden lg:h-[420px]" id="enrollPanel">
+    <div class="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-3">
         <h3 class="text-base font-semibold text-slate-900">Xếp sinh viên vào lớp</h3>
         @if (p.CanEnroll)
         {
@@ -15,15 +16,15 @@
 
     @if (!p.CanEnroll)
     {
-        <div class="flex flex-col items-center justify-center gap-2 px-5 py-10 text-center">
+        <div class="flex flex-1 flex-col items-center justify-center gap-2 px-5 py-10 text-center">
             <i data-lucide="lock" class="h-8 w-8 text-slate-300"></i>
             <p class="text-sm text-slate-500">Lớp đã kết thúc, không thể xếp thêm sinh viên.</p>
         </div>
     }
     else
     {
-        <div class="p-4">
-            <form asp-action="Details" asp-route-id="@d.ClassId" method="get" class="mb-3 flex gap-2" id="enrollFilter">
+        <div class="flex min-h-0 flex-1 flex-col p-4">
+            <form asp-action="Details" asp-route-id="@d.ClassId" method="get" class="mb-3 flex shrink-0 gap-2" id="enrollFilter">
                 <div class="relative flex-1">
                     <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
                     <label for="enrollSearch" class="sr-only">Tìm sinh viên để xếp vào lớp</label>
@@ -40,12 +41,12 @@
                 </select>
             </form>
 
-            <form asp-controller="Enrollment" asp-action="Enroll" method="post" id="enrollForm">
+            <form asp-controller="Enrollment" asp-action="Enroll" method="post" id="enrollForm" class="flex min-h-0 flex-1 flex-col">
                 <input type="hidden" name="classId" value="@d.ClassId" />
                 <input type="hidden" name="q" value="@p.Search" />
                 <input type="hidden" name="major" value="@p.MajorFilter" />
 
-                <div class="mb-3 max-h-[210px] overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/60 px-2 py-1">
+                <div class="mb-3 max-h-[210px] min-h-0 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50/60 px-2 py-1 lg:max-h-none lg:flex-1">
                     @if (p.Students.Count == 0)
                     {
                         <p class="py-4 text-center text-sm text-slate-400">Không có sinh viên phù hợp.</p>
@@ -62,10 +63,10 @@
                 </div>
                 @if (p.Total > p.Students.Count)
                 {
-                    <p class="-mt-1 mb-3 text-xs text-slate-400">Đang hiện @p.Students.Count/@p.Total sinh viên – nhập từ khóa để thu hẹp.</p>
+                    <p class="-mt-1 mb-3 shrink-0 text-xs text-slate-400">Đang hiện @p.Students.Count/@p.Total sinh viên – nhập từ khóa để thu hẹp.</p>
                 }
 
-                <div class="flex items-center justify-between gap-3">
+                <div class="mt-auto flex shrink-0 items-center justify-between gap-3">
                     <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
                         <input type="checkbox" id="enrollSelectAll" class="h-4 w-4 accent-emerald-600" disabled="@(p.Students.Count == 0)" /> Chọn tất cả
                     </label>
