@@ -2,6 +2,11 @@
 
 <!-- Thêm mục mới lên trên cùng. Xem mẫu trong README.md cùng thư mục. -->
 
+## 2026-12-08 (lớp phụ trách – chuyển điểm danh sang trang của Ngọc)
+- Làm gì: trang chi tiết Lớp phụ trách chỉ hiển thị thông tin như prototype; bấm buổi học (Điểm danh / Xem-Sửa / Chi tiết) sang trang Điểm danh của Ngọc. Sửa trang của Ngọc (đã báo Ngọc): vừa 1 màn hình, nút "Lưu điểm danh" góc phải thanh tiêu đề, chỉ bảng cuộn, chọn trạng thái không tải lại, tô dòng đã đổi + đếm thay đổi, bấm Lưu gửi 1 lần rồi chỉ làm mới phiếu; "Quay lại lớp" về đúng lớp (`returnUrl`, chỉ URL nội bộ). Sửa test host của Ngọc: thêm 2 dòng DI Dashboard (3 test lỗi sẵn trên `main` sau PR #14).
+- Làm thế nào: bỏ điểm danh trong trang lớp (Board/SaveAttendance, `_Board`, `teacher-class.js`). Trang của Ngọc không đổi service/dữ liệu (vẫn `IAttendanceService.SaveAsync`); `attendance.js` gửi form bằng fetch, server trả trang (thành công sau redirect hoặc lỗi kiểm tra) → thay riêng phiếu. Giữ markup mà test của Ngọc dựa vào.
+- Test: Unit 20; Integration 4 (luồng chi tiết lớp → phiếu → lưu → quay lại lớp trên SQL thật, returnUrl ngoài bị bỏ qua, antiforgery); E2E 1 luồng đầy đủ từ đăng nhập. Toàn bộ 696/696 xanh.
+
 ## 2026-12-07 (lớp phụ trách – giảng viên)
 - Làm gì: màn "Lớp phụ trách" cho Giảng viên (nhánh `feat/hieu-teacher-classes`): danh sách lớp mình dạy (lọc từ khóa + ngành, trạng thái, lịch, tiến độ, sĩ số) và trang chi tiết vừa 1 màn hình có điểm danh ngay trong trang (nút "Lưu điểm danh" góc phải, chỉ bảng cuộn).
 - Làm thế nào: `TeacherClassRepository` chỉ đọc; `TeacherClassService` tính trạng thái buổi Past/Today/Upcoming, chuyên cần = (P+L)/đã điểm danh, buổi mặc định (hôm nay → buổi gần nhất đã qua → buổi đầu). **Phiếu điểm danh đọc/ghi hoàn toàn qua `IAttendanceService` của Ngọc** (đủ danh sách SV, mã P/L/A, ghi chú do Ngọc chuẩn hóa, không mở giao dịch lồng) nên dữ liệu bảng `attendances` cùng một dạng với màn điểm danh của Ngọc; buổi sắp tới chỉ xem. `teacher-class.js`: chọn trạng thái/ghi chú không tải lại trang, gom thay đổi, chỉ gửi 1 lần khi bấm Lưu (fetch + antiforgery) rồi thay partial `_Board` đã làm mới; đổi buổi cũng bằng fetch. Nút trạng thái dùng lại CSS `attendance.css` của Ngọc. Hàm dùng chung `ScheduleSummary`. Đụng file chung: 2 dòng DI `Program.cs`, menu GV trong `_Layout.cshtml`, bỏ `ModulesController.Classes()`.
