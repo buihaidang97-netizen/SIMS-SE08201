@@ -19,22 +19,44 @@ public class UsersController : Controller
         _majors = majors;
     }
 
+    // Chỉ hiển thị tài khoản ĐÃ TRONG HỆ THỐNG (Active / Inactive — cơ chế Khóa / Mở khóa).
     public async Task<IActionResult> Index(string? q, string? role, string? status, int? majorId)
     {
+        var safeStatus = status is UserStatuses.Active or UserStatuses.Inactive ? status : null;
         var vm = new UserListViewModel
         {
-            Users = await _users.SearchAsync(q, role, status, majorId),
+            Users = await _users.SearchAsync(q, role, safeStatus, majorId, UserStatuses.InSystem),
             Majors = await _majors.GetAllAsync(),
             Query = q,
             Role = role,
-            Status = status,
-            MajorId = majorId
+            Status = safeStatus,
+            MajorId = majorId,
+            PendingCount = await _users.CountByStatusAsync(UserStatuses.Pending)
+        };
+        return View(vm);
+    }
+
+    // Danh sách đăng ký CHƯA VÀO HỆ THỐNG (Pending / Rejected — cơ chế Phê duyệt / Từ chối / Xóa đơn).
+    public async Task<IActionResult> Pending(string? q, string? status, int? majorId)
+    {
+        var safeStatus = status is UserStatuses.Pending or UserStatuses.Rejected ? status : null;
+        var vm = new UserListViewModel
+        {
+            Users = await _users.SearchAsync(q, null, safeStatus, majorId, UserStatuses.RegistrationQueue),
+            Majors = await _majors.GetAllAsync(),
+            Query = q,
+            Status = safeStatus,
+            MajorId = majorId,
+            PendingCount = await _users.CountByStatusAsync(UserStatuses.Pending)
         };
         return View(vm);
     }
 
     [HttpGet]
-    public IActionResult Create() => View(new UserFormViewModel());
+    public async Task<IActionResult> Create() => View(new UserFormViewModel
+    {
+        Majors = await _majors.GetAllAsync()
+    });
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -42,14 +64,20 @@ public class UsersController : Controller
     {
         if (string.IsNullOrWhiteSpace(form.Password))
             ModelState.AddModelError(nameof(form.Password), "Nhập mật khẩu");
-        if (!ModelState.IsValid) return View(form);
+        if (!ModelState.IsValid)
+        {
+            form.Majors = await _majors.GetAllAsync();
+            return View(form);
+        }
 
         var user = new User
         {
             FullName = form.FullName,
             Email = form.Email,
             Role = form.Role,
-            StudentCode = form.StudentCode
+            StudentCode = form.StudentCode,
+            MajorId = form.Role == Roles.Student ? form.MajorId : null,
+            Phone = string.IsNullOrWhiteSpace(form.Phone) ? null : form.Phone.Trim()
         };
 
         try
@@ -62,6 +90,7 @@ public class UsersController : Controller
                 ? nameof(form.StudentCode)
                 : nameof(form.Email);
             ModelState.AddModelError(field, ex.Message);
+            form.Majors = await _majors.GetAllAsync();
             return View(form);
         }
 
@@ -80,7 +109,10 @@ public class UsersController : Controller
             FullName = user.FullName,
             Email = user.Email,
             Role = user.Role,
-            StudentCode = user.StudentCode
+            StudentCode = user.StudentCode,
+            MajorId = user.MajorId,
+            Phone = user.Phone,
+            Majors = await _majors.GetAllAsync()
         });
     }
 
@@ -88,7 +120,11 @@ public class UsersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(UserFormViewModel form)
     {
-        if (!ModelState.IsValid) return View(form);
+        if (!ModelState.IsValid)
+        {
+            form.Majors = await _majors.GetAllAsync();
+            return View(form);
+        }
 
         var user = await _users.GetByIdAsync(form.UserId);
         if (user == null) return NotFound();
@@ -97,6 +133,8 @@ public class UsersController : Controller
         user.Email = form.Email;
         user.Role = form.Role;
         user.StudentCode = form.StudentCode;
+        user.MajorId = form.Role == Roles.Student ? form.MajorId : null;
+        user.Phone = string.IsNullOrWhiteSpace(form.Phone) ? null : form.Phone.Trim();
         try
         {
             await _users.UpdateAsync(user, form.Password);
@@ -107,32 +145,42 @@ public class UsersController : Controller
                 ? nameof(form.StudentCode)
                 : nameof(form.Email);
             ModelState.AddModelError(field, ex.Message);
+            form.Majors = await _majors.GetAllAsync();
             return View(form);
         }
 
-        return RedirectToAction(nameof(Index));
+        TempData["Ok"] = "Đã cập nhật thông tin người dùng.";
+        return user.Status is UserStatuses.Pending or UserStatuses.Rejected
+            ? RedirectToAction(nameof(Pending))
+            : RedirectToAction(nameof(Index));
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetStatus(int id, string status)
+    public async Task<IActionResult> SetStatus(int id, string status, string? returnTo = null)
     {
+        var targetAction = string.Equals(returnTo, nameof(Pending), StringComparison.OrdinalIgnoreCase)
+            ? nameof(Pending)
+            : nameof(Index);
+
         if (id == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!) && status != UserStatuses.Active)
         {
             TempData["Error"] = "Không thể khóa hoặc từ chối tài khoản đang đăng nhập.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(targetAction);
         }
 
         if (await _users.SetStatusAsync(id, status))
         {
             TempData["Ok"] = status switch
             {
-                UserStatuses.Active => "Đã kích hoạt tài khoản.",
-                UserStatuses.Rejected => "Đã từ chối xác nhận tài khoản.",
-                _ => "Đã chuyển tài khoản sang trạng thái chờ xác nhận."
+                UserStatuses.Active when targetAction == nameof(Pending) => "Đã phê duyệt tài khoản và chuyển vào hệ thống.",
+                UserStatuses.Active => "Đã mở khóa tài khoản.",
+                UserStatuses.Inactive => "Đã khóa tài khoản.",
+                UserStatuses.Rejected => "Đã từ chối đơn đăng ký (tài khoản sẽ tự động xóa sau 7 ngày).",
+                _ => "Đã cập nhật trạng thái tài khoản."
             };
         }
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(targetAction);
     }
 
     [HttpPost]
@@ -152,23 +200,29 @@ public class UsersController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, string? returnTo = null)
     {
+        var targetAction = string.Equals(returnTo, nameof(Pending), StringComparison.OrdinalIgnoreCase)
+            ? nameof(Pending)
+            : nameof(Index);
+
         if (id == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!))
         {
             TempData["Error"] = "Không thể xóa tài khoản đang đăng nhập.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(targetAction);
         }
 
         try
         {
             await _users.DeleteAsync(id);
-            TempData["Ok"] = "Đã xóa tài khoản.";
+            TempData["Ok"] = targetAction == nameof(Pending)
+                ? "Đã xóa đơn đăng ký. Sinh viên có thể đăng ký lại bằng email/MSSV này."
+                : "Đã xóa tài khoản.";
         }
         catch (InvalidOperationException ex)
         {
             TempData["Error"] = ex.Message;
         }
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(targetAction);
     }
 }

@@ -23,9 +23,17 @@ public class UserRepository : IUserRepository
     public Task<List<User>> GetAllAsync() =>
         _db.Users.OrderBy(u => u.UserId).ToListAsync();
 
-    public Task<List<User>> SearchAsync(string? query, string? role, string? status, int? majorId)
+    public Task<List<User>> SearchAsync(
+        string? query,
+        string? role,
+        string? status,
+        int? majorId,
+        IReadOnlyCollection<string>? allowedStatuses = null)
     {
         var q = _db.Users.AsNoTracking().AsQueryable();
+
+        if (allowedStatuses != null && allowedStatuses.Count > 0)
+            q = q.Where(u => allowedStatuses.Contains(u.Status));
 
         if (!string.IsNullOrWhiteSpace(query))
         {
@@ -46,6 +54,33 @@ public class UserRepository : IUserRepository
             q = q.Where(u => u.MajorId == majorId.Value);
 
         return q.OrderBy(u => u.UserId).ToListAsync();
+    }
+
+    public Task<int> CountByStatusAsync(string status) =>
+        _db.Users.AsNoTracking().CountAsync(u => u.Status == status);
+
+    public async Task<int> DeleteExpiredRejectedAsync(DateTime cutoff)
+    {
+        var expired = await _db.Users
+            .Where(u => UserStatuses.RegistrationQueue.Contains(u.Status) && (u.UpdatedAt ?? u.CreatedAt) <= cutoff)
+            .ToListAsync();
+        if (expired.Count == 0) return 0;
+
+        var removed = 0;
+        foreach (var user in expired)
+        {
+            _db.Users.Remove(user);
+            try
+            {
+                await _db.SaveChangesAsync();
+                removed++;
+            }
+            catch (DbUpdateException)
+            {
+                _db.Entry(user).State = EntityState.Unchanged;
+            }
+        }
+        return removed;
     }
 
     public Task<bool> EmailExistsAsync(string email, int? excludeUserId = null) =>

@@ -106,7 +106,7 @@ public class UserServiceTests : IDisposable
         var user = await _service.ProvisionExternalAsync("google@sims.edu", "Google User");
 
         Assert.Equal(Roles.Student, user.Role);
-        Assert.Equal(UserStatuses.Inactive, user.Status);
+        Assert.Equal(UserStatuses.Pending, user.Status);
         Assert.Equal("Google User", user.FullName);
         Assert.NotNull(await _service.GetByEmailAsync("google@sims.edu"));
     }
@@ -150,17 +150,21 @@ public class UserServiceTests : IDisposable
             DateOfBirth = new DateTime(2005, 1, 1),
             Gender = 1,
             StudentCode = "BH00123",
+            MajorId = 1,
             Role = Roles.Student
         };
 
         Assert.True(_service.IsProfileComplete(user));
+
+        user.MajorId = null;
+        Assert.False(_service.IsProfileComplete(user));
     }
 
     [Fact]
     public async Task ToggleStatus_SwitchesBetweenInactiveAndActive()
     {
         var user = await _service.ProvisionExternalAsync("pending@sims.edu", "Pending Student");
-        Assert.Equal(UserStatuses.Inactive, user.Status);
+        Assert.Equal(UserStatuses.Pending, user.Status);
 
         Assert.True(await _service.ToggleStatusAsync(user.UserId));
         Assert.Equal(UserStatuses.Active, (await _service.GetByIdAsync(user.UserId))!.Status);
@@ -216,6 +220,60 @@ public class UserServiceTests : IDisposable
         var byFilter = await _service.SearchAsync(null, Roles.Student, UserStatuses.Inactive, m1.MajorId);
         Assert.Single(byFilter);
         Assert.Equal("binh@sims.edu", byFilter[0].Email);
+    }
+
+    [Fact]
+    public async Task Search_SeparatesInSystemAndRegistrationQueue()
+    {
+        await _service.CreateAsync(new User { Email = "active@sims.edu", FullName = "A", Status = UserStatuses.Active }, "123456");
+        await _service.CreateAsync(new User { Email = "locked@sims.edu", FullName = "L", Status = UserStatuses.Inactive }, "123456");
+        await _service.CreateAsync(new User { Email = "pending@sims.edu", FullName = "P", Status = UserStatuses.Pending }, "123456");
+        await _service.CreateAsync(new User { Email = "rejected@sims.edu", FullName = "R", Status = UserStatuses.Rejected }, "123456");
+
+        var inSystem = await _service.SearchAsync(null, null, null, null, UserStatuses.InSystem);
+        var queue = await _service.SearchAsync(null, null, null, null, UserStatuses.RegistrationQueue);
+
+        Assert.Equal(2, inSystem.Count);
+        Assert.All(inSystem, u => Assert.Contains(u.Status, UserStatuses.InSystem));
+        Assert.Equal(2, queue.Count);
+        Assert.All(queue, u => Assert.Contains(u.Status, UserStatuses.RegistrationQueue));
+    }
+
+    [Fact]
+    public async Task PurgeExpiredRejected_DeletesOnlyExpiredPendingOrRejected()
+    {
+        var oldRejected = new User
+        {
+            Email = "old@sims.edu", FullName = "Old", Status = UserStatuses.Rejected,
+            CreatedAt = DateTime.Now.AddDays(-10), UpdatedAt = DateTime.Now.AddDays(-8)
+        };
+        var oldPending = new User
+        {
+            Email = "oldpending@sims.edu", FullName = "Old Pending", Status = UserStatuses.Pending,
+            CreatedAt = DateTime.Now.AddDays(-9)
+        };
+        var recentPending = new User
+        {
+            Email = "new@sims.edu", FullName = "New", Status = UserStatuses.Pending,
+            CreatedAt = DateTime.Now.AddDays(-2)
+        };
+        var oldLocked = new User
+        {
+            Email = "locked@sims.edu", FullName = "Locked", Status = UserStatuses.Inactive,
+            CreatedAt = DateTime.Now.AddDays(-30), UpdatedAt = DateTime.Now.AddDays(-30)
+        };
+        await _service.CreateAsync(oldRejected, "123456");
+        await _service.CreateAsync(oldPending, "123456");
+        await _service.CreateAsync(recentPending, "123456");
+        await _service.CreateAsync(oldLocked, "123456");
+
+        var removed = await _service.PurgeExpiredRejectedAsync(7);
+
+        Assert.Equal(2, removed);
+        Assert.Null(await _service.GetByEmailAsync("old@sims.edu"));
+        Assert.Null(await _service.GetByEmailAsync("oldpending@sims.edu"));
+        Assert.NotNull(await _service.GetByEmailAsync("new@sims.edu"));
+        Assert.NotNull(await _service.GetByEmailAsync("locked@sims.edu"));
     }
 
     public void Dispose()

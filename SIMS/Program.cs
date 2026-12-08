@@ -103,6 +103,7 @@ builder.Services.AddScoped<ISubmissionService, SubmissionService>();
 builder.Services.AddScoped<IMaterialService, MaterialService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddHostedService<DeadlineReminderWorker>();
+builder.Services.AddHostedService<RejectedUserCleanupService>();
 builder.Services.AddOptions<DeadlineReminderOptions>()
     .Bind(builder.Configuration.GetSection("Notifications:DeadlineReminders"))
     .Validate(options => options.PollInterval >= TimeSpan.FromSeconds(5) && options.PollInterval <= TimeSpan.FromMinutes(5),

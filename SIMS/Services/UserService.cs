@@ -30,8 +30,19 @@ public class UserService : IUserService, IAuthUserService, IProfileService
     public Task<List<User>> GetAllAsync() => _users.GetAllAsync();
 
     /// <summary>Tìm kiếm người dùng theo tên/email/MSSV và lọc theo vai trò, trạng thái, chuyên ngành.</summary>
-    public Task<List<User>> SearchAsync(string? query, string? role, string? status, int? majorId) =>
-        _users.SearchAsync(query, role, status, majorId);
+    public Task<List<User>> SearchAsync(
+        string? query,
+        string? role,
+        string? status,
+        int? majorId,
+        IReadOnlyCollection<string>? allowedStatuses = null) =>
+        _users.SearchAsync(query, role, status, majorId, allowedStatuses);
+
+    public Task<int> CountByStatusAsync(string status) => _users.CountByStatusAsync(status);
+
+    /// <summary>Tự động xóa các đơn đăng ký chưa duyệt (Pending) hoặc bị từ chối (Rejected) quá số ngày lưu giữ.</summary>
+    public Task<int> PurgeExpiredRejectedAsync(int retentionDays = 7) =>
+        _users.DeleteExpiredRejectedAsync(DateTime.Now.AddDays(-Math.Max(1, retentionDays)));
 
     public Task<User?> GetByIdAsync(int id) => _users.GetByIdAsync(id);
 
@@ -107,8 +118,8 @@ public class UserService : IUserService, IAuthUserService, IProfileService
             Email = email,
             FullName = string.IsNullOrWhiteSpace(fullName) ? email : fullName,
             Role = Roles.Student,
-            // Sinh viên tự đăng ký qua Google cần Admin kích hoạt trước khi sử dụng.
-            Status = UserStatuses.Inactive,
+            // Sinh viên tự đăng ký qua Google nằm ở hàng chờ phê duyệt (Pending) cho tới khi Admin duyệt.
+            Status = UserStatuses.Pending,
             // Tài khoản social không dùng mật khẩu — đặt hash ngẫu nhiên để không ai login bằng password.
             HashPassword = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N"))
         };
@@ -141,7 +152,7 @@ public class UserService : IUserService, IAuthUserService, IProfileService
         return true;
     }
 
-    /// <summary>Kiểm tra người dùng đã đủ họ tên, SĐT, ngày sinh, giới tính, địa chỉ (và MSSV nếu là sinh viên).</summary>
+    /// <summary>Kiểm tra người dùng đã đủ họ tên, SĐT, ngày sinh, giới tính, địa chỉ (và MSSV + chuyên ngành nếu là sinh viên).</summary>
     public bool IsProfileComplete(User user)
     {
         if (string.IsNullOrWhiteSpace(user.FullName)
@@ -151,7 +162,7 @@ public class UserService : IUserService, IAuthUserService, IProfileService
             || !user.Gender.HasValue)
             return false;
 
-        if (user.Role == Roles.Student && string.IsNullOrWhiteSpace(user.StudentCode))
+        if (user.Role == Roles.Student && (string.IsNullOrWhiteSpace(user.StudentCode) || !user.MajorId.HasValue))
             return false;
 
         return true;

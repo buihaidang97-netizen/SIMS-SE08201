@@ -63,12 +63,14 @@ public class DangSeeder : ISeeder
             ("demo.sv04@sims.edu", "Đỗ Thảo Vy", Roles.Student, UserStatuses.Active, "BH90004", 1),
             ("demo.sv05@sims.edu", "Bùi Anh Khoa", Roles.Student, UserStatuses.Active, "BH90005", 1),
             ("demo.sv06@sims.edu", "Hoàng Ngọc Anh", Roles.Student, UserStatuses.Active, "BH90006", 2),
-            // 4 Sinh viên Inactive (Chờ duyệt) để demo duyệt/từ chối
-            ("demo.pending1@sims.edu", "Trương Văn Đạt", Roles.Student, UserStatuses.Inactive, "BH90007", 0),
-            ("demo.pending2@sims.edu", "Lý Thị Mai Phương", Roles.Student, UserStatuses.Inactive, "BH90008", 1),
-            ("demo.pending3@sims.edu", "Ngô Quang Khải", Roles.Student, UserStatuses.Inactive, "BH90009", 3),
-            ("demo.pending4@sims.edu", "Đặng Bảo Trâm", Roles.Student, UserStatuses.Inactive, "BH90010", 4),
-            // 2 Sinh viên Rejected để demo bộ lọc Từ chối
+            // 4 Sinh viên Pending (Chờ phê duyệt) để demo tab Phê duyệt đăng ký
+            ("demo.pending1@sims.edu", "Trương Văn Đạt", Roles.Student, UserStatuses.Pending, "BH90007", 0),
+            ("demo.pending2@sims.edu", "Lý Thị Mai Phương", Roles.Student, UserStatuses.Pending, "BH90008", 1),
+            ("demo.pending3@sims.edu", "Ngô Quang Khải", Roles.Student, UserStatuses.Pending, "BH90009", 3),
+            ("demo.pending4@sims.edu", "Đặng Bảo Trâm", Roles.Student, UserStatuses.Pending, "BH90010", 4),
+            // 1 Sinh viên Inactive (Đã khóa trong hệ thống) để demo nút Mở khóa ở /Users
+            ("demo.locked1@sims.edu", "Nguyễn Thành Công", Roles.Student, UserStatuses.Inactive, "BH90013", 1),
+            // 2 Sinh viên Rejected để demo tự xóa sau 7 ngày ở /Users/Pending
             ("demo.rejected1@sims.edu", "Phan Hữu Nghĩa", Roles.Student, UserStatuses.Rejected, "BH90011", 2),
             ("demo.rejected2@sims.edu", "Võ Thanh Trúc", Roles.Student, UserStatuses.Rejected, "BH90012", 3)
         };
