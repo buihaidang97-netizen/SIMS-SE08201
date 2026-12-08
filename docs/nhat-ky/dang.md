@@ -34,3 +34,11 @@
   - Tách tab & trang `/Users/Pending` (`Views/Users/Pending.cshtml`) cho `Pending` / `Rejected` (Phê duyệt, Từ chối, Sửa, Xóa đơn); `/Users` chỉ hiển thị `Active` / `Inactive` (Khóa / Mở khóa).
   - Thêm `RejectedUserCleanupService` (`BackgroundService`) chạy nền tự xóa `Pending` / `Rejected` quá 7 ngày, tuyệt đối không chạm vào `Active` / `Inactive`; cập nhật 3 trạng thái riêng trên `Views/Login/AccountStatus.cshtml`.
 - Kết quả: 397/397 unit test xanh, 14/14 kịch bản HTTP E2E trên `http://localhost:5080` đạt 100%, cập nhật PR #14 chờ review.
+
+## 2026-12-08 (Giao diện sổ tay lò xo lật trang 60fps & 2 linh vật bò)
+- Làm gì: thiết kế lại trang Đăng nhập / Đăng ký (`Views/Login/Auth.cshtml`) theo phong cách sổ tay lò xo mở đôi với hiệu ứng lật góc chéo mượt 60fps và 2 linh vật bò chibi khác biểu cảm cho từng mặt.
+- Làm thế nào:
+  - Dựng bố cục sổ tay lò xo (`book-cover`, xấp giấy xếp lớp, dải ruy-băng, 11 vòng lò xo kim loại, nền xanh bạc hà kèm nét vẽ minh họa).
+  - Cài hiệu ứng lật góc chéo bằng Canvas (`#curlCanvas`) kết hợp `clip-path` động (hỗ trợ cả bấm nút lẫn kéo tay) để giữ nguyên nội dung sắc nét, không ẩn chữ, không ngược chữ.
+  - Thêm 2 ảnh PNG tách nền trong suốt: `SIMS/wwwroot/images/sims-cow-mascot.png` (bò nháy mắt ôm sách cho mặt Đăng nhập) và `SIMS/wwwroot/images/sims-cow-wave.png` (bò mắt mở to vẫy tay cầm bút chì cho mặt Đăng ký).
+- Kết quả: `dotnet build` 0 lỗi, kiểm tra thực tế trên `http://localhost:5080/Login` đạt HTTP 200 cho cả trang và 2 ảnh linh vật, mở PR chờ review.
