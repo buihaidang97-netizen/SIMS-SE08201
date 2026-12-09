@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SIMS.Interfaces;
+using SIMS.Repositories;
 using SIMS.Services;
 
 namespace SIMS.Tests.Helpers;
@@ -10,6 +11,8 @@ internal static class PasswordLoginTestServices
     public static IServiceCollection AddPasswordLoginForTests(this IServiceCollection services)
     {
         services.AddHttpContextAccessor();
+        services.AddScoped<IMajorRepository, MajorRepository>();
+        services.AddScoped<IMajorService, MajorService>();
         services.AddScoped<UserService>();
         services.AddScoped<IUserService>(provider => provider.GetRequiredService<UserService>());
         services.AddScoped<IAuthUserService>(provider => provider.GetRequiredService<UserService>());
