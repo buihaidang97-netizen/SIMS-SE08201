@@ -235,7 +235,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 - **Test:** test nội dung thông báo (tiêu đề, định dạng ngày, ca/phòng) và test "gửi lỗi trả `false`, lịch vẫn lưu".
 - **Thử tay:** đổi lịch lớp **có** sinh viên → có thông báo, nội dung đúng; lớp **chưa có** sinh viên → thông báo "chưa gửi được" như cũ.
 - **Rủi ro:** thấp – trung bình.
-- Checklist: [ ] Tạo notifier + DI · [ ] Service gọi notifier · [ ] Test nội dung + test lỗi gửi · [ ] G1–G6
+- Checklist: [x] Tạo notifier + DI · [x] Service gọi notifier · [x] Test nội dung + test lỗi gửi · [x] G1–G6 (797/797; thử tay thông báo gộp vào bước thử tay cuối Phần 3)
 
 ### C-6. Tách phần tra cứu Room/Slot/User khỏi `IClassRepository`
 
@@ -277,7 +277,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 | C-2 | ✅ | refactor(class): hằng EnrollmentStatuses.Active | 788/788 | Hằng nằm trong `Enrollment.cs`; chỉ `ClassRepository` + mặc định entity dùng. `EnrollmentRepository`, `TeacherClassRepository`, `EnrollmentService` vẫn có hằng riêng (ngoài phạm vi, để người phụ trách quyết định) |
 | C-3 | ✅ | refactor(class): service tính ngày lớp khi đổi lịch | 792/792 | +4 test unit (đầu sớm hơn / cuối muộn hơn / giữa giữ nguyên / cuối rút lại) + 1 assertion Integration trên DB thật; repository ghi session và ngày lớp trong **một** giao dịch/SaveChanges |
 | C-4 | ✅ | refactor(class): tách IClassSessionService | 792/792 | `ClassService` 311 → 236 dòng, không còn phụ thuộc `IAnnouncementService`/`ILogger`; test đổi lịch chuyển nguyên sang `ClassSessionServiceTests` (tổng không đổi); DI + Integration/E2E khởi động app đạt |
-| C-5 | ⬜ | | | |
+| C-5 | ✅ | refactor(class): tách RescheduleNotifier | 797/797 | +5 test nội dung thông báo (đủ ca/phòng, lịch cũ thiếu ca, thiếu phòng, bị từ chối, ném lỗi); `ClassSessionService` chỉ còn 3 phụ thuộc (repo, notifier, clock) |
 | C-6 | ⬜ | | | |
 | Tổng hợp | ⬜ | | | |
 

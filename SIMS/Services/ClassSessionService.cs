@@ -7,16 +7,14 @@ namespace SIMS.Services;
 public class ClassSessionService : IClassSessionService
 {
     private readonly IClassRepository _repo;
-    private readonly IAnnouncementService _announcements;
+    private readonly IRescheduleNotifier _notifier;
     private readonly TimeProvider _clock;
-    private readonly ILogger<ClassSessionService> _logger;
 
-    public ClassSessionService(IClassRepository repo, IAnnouncementService announcements, TimeProvider clock, ILogger<ClassSessionService> logger)
+    public ClassSessionService(IClassRepository repo, IRescheduleNotifier notifier, TimeProvider clock)
     {
         _repo = repo;
-        _announcements = announcements;
+        _notifier = notifier;
         _clock = clock;
-        _logger = logger;
     }
 
     private DateTime Today => _clock.GetLocalNow().Date;
@@ -64,34 +62,7 @@ public class ClassSessionService : IClassSessionService
         dates.Add(newDate);
         await _repo.RescheduleAsync(session.SessionId, newDate, slot, room, dates.Min(), dates.Max());
 
-        var sent = await NotifyStudentsAsync(actorUserId, session, newDate, slot, room, reason);
+        var sent = await _notifier.NotifyAsync(actorUserId, session, newDate, slot, room, reason);
         return new ClassOperationResult(ClassResult.Success, session.ClassId, NotificationSent: sent);
-    }
-
-    private async Task<bool> NotifyStudentsAsync(int actorUserId, ClassSessionEditDto session, DateTime newDate, Slot slot, Room room, string reason)
-    {
-        var oldText = session.SlotNumber == null
-            ? session.Date.ToString("dd/MM/yyyy")
-            : $"{session.Date:dd/MM/yyyy} (Ca {session.SlotNumber}{(session.RoomName == null ? "" : ", phòng " + session.RoomName)})";
-        var form = new AnnouncementFormViewModel
-        {
-            Title = $"Đổi lịch buổi {session.Number} lớp {session.ClassCode}",
-            Body = $"Buổi {session.Number} của lớp {session.ClassCode} chuyển từ {oldText} sang {newDate:dd/MM/yyyy} "
-                   + $"({slot.Label} {slot.StartTime:HH\\:mm}–{slot.EndTime:HH\\:mm}, phòng {room.Name}). Lý do: {reason}.",
-            Audience = "Class",
-            TargetId = session.ClassId
-        };
-
-        try
-        {
-            var result = await _announcements.SendAsync(actorUserId, admin: true, form);
-            return result.Succeeded;
-        }
-        catch (Exception ex)
-        {
-            // Lịch đã đổi xong; lỗi gửi thông báo không được làm mất thay đổi đó.
-            _logger.LogWarning(ex, "Không gửi được thông báo đổi lịch buổi {SessionId}", session.SessionId);
-            return false;
-        }
     }
 }

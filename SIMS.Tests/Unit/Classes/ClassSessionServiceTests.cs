@@ -16,8 +16,8 @@ public sealed class ClassSessionServiceTests
 
     public ClassSessionServiceTests()
     {
-        _service = new ClassSessionService(_repo, _announcements, new FixedTimeProvider(new DateTimeOffset(Today.AddHours(9), TimeSpan.Zero)),
-            NullLogger<ClassSessionService>.Instance);
+        _service = new ClassSessionService(_repo, new RescheduleNotifier(_announcements, NullLogger<RescheduleNotifier>.Instance),
+            new FixedTimeProvider(new DateTimeOffset(Today.AddHours(9), TimeSpan.Zero)));
     }
 
     private ClassRoom ExistingClass(int? teacherId = 100) => _repo.SeedClass("SE1801", teacherId, Today.AddDays(10), slot: 1, roomId: 1);
