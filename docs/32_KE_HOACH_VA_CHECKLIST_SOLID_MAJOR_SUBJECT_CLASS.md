@@ -211,7 +211,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 - **Test thêm:** đổi buổi đầu lùi ra trước → `StartDate` đổi; đổi buổi cuối ra sau → `EndDate` đổi; đổi buổi giữa → ngày lớp không đổi.
 - **Thử tay:** đổi lịch một buổi, mở lại chi tiết lớp: ngày bắt đầu/kết thúc và trạng thái đúng, thông báo vẫn gửi.
 - **Rủi ro:** trung bình (đụng tính nguyên tử). Nếu không giữ được trong một giao dịch thì **dừng**, không ép làm.
-- Checklist: [ ] Thêm truy vấn · [ ] Service tính · [ ] Repository ghi trong 1 giao dịch · [ ] 3 test ca biên · [ ] G1–G6
+- Checklist: [x] Thêm truy vấn `GetOtherSessionDatesAsync` · [x] Service tính min/max · [x] Repository ghi trong 1 giao dịch (còn 1 `SaveChanges` thay vì 2) · [x] 4 test ca biên + assertion Integration · [x] G1–G6 (792/792)
 
 ### C-4. Tách `IClassSessionService` khỏi `IClassService`
 
@@ -275,7 +275,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 | S-4 | ✅ | refactor(subject): gỡ GetAllAsync không dùng | 788/788 | Gỡ khỏi 2 interface, service, repository, 2 fake; xóa đúng 1 test `GetAll_ReturnsListFromRepository` (789 → 788, có chủ đích) |
 | C-1 | ✅ | refactor(class): dùng DbTransaction | 788/788 | Bỏ bản `InTransactionAsync` riêng |
 | C-2 | ✅ | refactor(class): hằng EnrollmentStatuses.Active | 788/788 | Hằng nằm trong `Enrollment.cs`; chỉ `ClassRepository` + mặc định entity dùng. `EnrollmentRepository`, `TeacherClassRepository`, `EnrollmentService` vẫn có hằng riêng (ngoài phạm vi, để người phụ trách quyết định) |
-| C-3 | ⬜ | | | |
+| C-3 | ✅ | refactor(class): service tính ngày lớp khi đổi lịch | 792/792 | +4 test unit (đầu sớm hơn / cuối muộn hơn / giữa giữ nguyên / cuối rút lại) + 1 assertion Integration trên DB thật; repository ghi session và ngày lớp trong **một** giao dịch/SaveChanges |
 | C-4 | ⬜ | | | |
 | C-5 | ⬜ | | | |
 | C-6 | ⬜ | | | |

@@ -407,6 +407,57 @@ public sealed class ClassServiceTests
         Assert.Contains("Bảo trì", _announcements.LastForm.Body);
     }
 
+    // Ngày lớp do service tính lại: lớp có 3 buổi (Today+10, +17, +24).
+    private (ClassRoom Class, int First, int Middle, int Last) ClassWithThreeSessions()
+    {
+        var c = ExistingClass();
+        _repo.Sessions.Add(new ClassSession { SessionId = 101, ClassId = c.ClassId, Date = Today.AddDays(17), SlotNumber = 1, RoomId = 1, Room = "P101" });
+        _repo.Sessions.Add(new ClassSession { SessionId = 102, ClassId = c.ClassId, Date = Today.AddDays(24), SlotNumber = 1, RoomId = 1, Room = "P101" });
+        c.StartDate = Today.AddDays(10);
+        c.EndDate = Today.AddDays(24);
+        return (c, SessionOf(c), 101, 102);
+    }
+
+    [Fact]
+    public async Task Reschedule_FirstSessionMovedEarlier_UpdatesClassStartDate()
+    {
+        var (c, first, _, _) = ClassWithThreeSessions();
+
+        await _service.RescheduleAsync(1, Move(first, Today.AddDays(8), slot: 3, roomId: 2));
+
+        Assert.Equal((Today.AddDays(8), Today.AddDays(24)), (c.StartDate!.Value, c.EndDate!.Value));
+    }
+
+    [Fact]
+    public async Task Reschedule_LastSessionMovedLater_UpdatesClassEndDate()
+    {
+        var (c, _, _, last) = ClassWithThreeSessions();
+
+        await _service.RescheduleAsync(1, Move(last, Today.AddDays(31), slot: 3, roomId: 2));
+
+        Assert.Equal((Today.AddDays(10), Today.AddDays(31)), (c.StartDate!.Value, c.EndDate!.Value));
+    }
+
+    [Fact]
+    public async Task Reschedule_MiddleSessionMovedInsideRange_KeepsClassDates()
+    {
+        var (c, _, middle, _) = ClassWithThreeSessions();
+
+        await _service.RescheduleAsync(1, Move(middle, Today.AddDays(20), slot: 3, roomId: 2));
+
+        Assert.Equal((Today.AddDays(10), Today.AddDays(24)), (c.StartDate!.Value, c.EndDate!.Value));
+    }
+
+    [Fact]
+    public async Task Reschedule_LastSessionMovedEarlier_ShrinksClassEndDate()
+    {
+        var (c, _, _, last) = ClassWithThreeSessions();
+
+        await _service.RescheduleAsync(1, Move(last, Today.AddDays(12), slot: 3, roomId: 2));
+
+        Assert.Equal((Today.AddDays(10), Today.AddDays(17)), (c.StartDate!.Value, c.EndDate!.Value));
+    }
+
     [Fact]
     public async Task Reschedule_UnknownSession_ReturnsNotFound()
     {

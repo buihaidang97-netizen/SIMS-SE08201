@@ -235,7 +235,10 @@ public class ClassService : IClassService
         if (conflicts.Count > 0)
             return new ClassOperationResult(ClassResult.ScheduleConflict, session.ClassId, conflicts);
 
-        await _repo.RescheduleAsync(session.SessionId, newDate, slot, room);
+        // Ngày lớp = buổi đầu và buổi cuối sau khi đổi: quy tắc nghiệp vụ nên service tự tính.
+        var dates = await _repo.GetOtherSessionDatesAsync(session.ClassId, session.SessionId);
+        dates.Add(newDate);
+        await _repo.RescheduleAsync(session.SessionId, newDate, slot, room, dates.Min(), dates.Max());
 
         var sent = await NotifyStudentsAsync(actorUserId, session, newDate, slot, room, reason);
         return new ClassOperationResult(ClassResult.Success, session.ClassId, NotificationSent: sent);

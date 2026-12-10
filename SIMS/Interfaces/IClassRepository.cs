@@ -31,5 +31,8 @@ public interface IClassRepository
     Task DeleteAsync(ClassRoom classRoom);
 
     Task<ClassSessionEditDto?> GetSessionEditAsync(int sessionId);
-    Task RescheduleAsync(int sessionId, DateTime newDate, Slot slot, Room room);
+    /// <summary>Ngày của các buổi khác trong lớp (không tính buổi <paramref name="excludeSessionId"/>).</summary>
+    Task<List<DateTime>> GetOtherSessionDatesAsync(int classId, int excludeSessionId);
+    /// <summary>Ghi ca/phòng/ngày mới của buổi và ngày bắt đầu/kết thúc mới của lớp trong cùng một giao dịch.</summary>
+    Task RescheduleAsync(int sessionId, DateTime newDate, Slot slot, Room room, DateTime classStartDate, DateTime classEndDate);
 }

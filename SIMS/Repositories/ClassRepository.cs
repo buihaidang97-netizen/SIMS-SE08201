@@ -214,8 +214,15 @@ public class ClassRepository : IClassRepository
                 row.RoomId, row.Room, row.Status, row.HasAttendance);
     }
 
-    // Cập nhật đủ 2 bộ cột lịch (SlotId/RoomId và SlotNumber/StartTime/EndTime/Room) và ngày bắt đầu/kết thúc lớp.
-    public Task RescheduleAsync(int sessionId, DateTime newDate, Slot slot, Room room) => DbTransaction.RunAsync(_db, async () =>
+    public Task<List<DateTime>> GetOtherSessionDatesAsync(int classId, int excludeSessionId) =>
+        _db.ClassSessions.AsNoTracking()
+            .Where(s => s.ClassId == classId && s.SessionId != excludeSessionId)
+            .Select(s => s.Date)
+            .ToListAsync();
+
+    // Cập nhật đủ 2 bộ cột lịch (SlotId/RoomId và SlotNumber/StartTime/EndTime/Room) và ngày bắt đầu/kết thúc lớp
+    // do service tính; repository chỉ ghi, không tự quyết ngày của lớp.
+    public Task RescheduleAsync(int sessionId, DateTime newDate, Slot slot, Room room, DateTime classStartDate, DateTime classEndDate) => DbTransaction.RunAsync(_db, async () =>
     {
         var session = await _db.ClassSessions.FirstAsync(s => s.SessionId == sessionId);
         session.Date = newDate.Date;
@@ -225,12 +232,10 @@ public class ClassRepository : IClassRepository
         session.EndTime = slot.EndTime;
         session.RoomId = room.RoomId;
         session.Room = room.Name;
-        await _db.SaveChangesAsync();
 
         var classRoom = await _db.ClassRooms.FirstAsync(c => c.ClassId == session.ClassId);
-        var dates = await _db.ClassSessions.Where(s => s.ClassId == session.ClassId).Select(s => s.Date).ToListAsync();
-        classRoom.StartDate = dates.Min();
-        classRoom.EndDate = dates.Max();
+        classRoom.StartDate = classStartDate;
+        classRoom.EndDate = classEndDate;
         await _db.SaveChangesAsync();
     });
 }

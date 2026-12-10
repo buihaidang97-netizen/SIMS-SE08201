@@ -186,6 +186,9 @@ public sealed class ClassIntegrationTests : IClassFixture<HieuWebAppFactory>
         var slot5 = await check.Slots.SingleAsync(s => s.SlotNumber == 5);
         Assert.Equal((new DateTime(2027, 5, 5), slot5.SlotId, 5, slot5.StartTime, newRoomId, "P304"),
             (session.Date, session.SlotId!.Value, session.SlotNumber!.Value, session.StartTime!.Value, session.RoomId!.Value, session.Room!));
+        // Ngày lớp do service tính lại từ các buổi sau khi đổi (buổi 1: 03/05 → 05/05, buổi 2 vẫn 10/05).
+        var classRoom = await check.ClassRooms.SingleAsync(c => c.ClassId == created.ClassId);
+        Assert.Equal((new DateTime(2027, 5, 5), new DateTime(2027, 5, 10)), (classRoom.StartDate!.Value.Date, classRoom.EndDate!.Value.Date));
         var announcement = await check.Announcements.SingleAsync(a => a.ClassId == created.ClassId);
         Assert.Contains("Đổi lịch buổi 1", announcement.Title);
         Assert.True(await check.AnnouncementRecipients.AnyAsync(r => r.AnnouncementId == announcement.AnnouncementId && r.StudentId == studentId));
