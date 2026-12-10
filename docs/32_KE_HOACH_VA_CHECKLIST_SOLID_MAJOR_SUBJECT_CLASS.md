@@ -163,7 +163,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 - **Test đối chiếu thêm:** viết test với các ca biên: lớp đủ ngày (đang trong khoảng / vừa hết hôm qua / bắt đầu ngày mai), lớp thiếu ngày (theo trạng thái lưu), môn không có lớp.
 - **Thử tay:** so số `ClassCount`, `ActiveClassCount`, chip "Đang dạy" / "Chưa có lớp" với **số liệu mốc ở bước 0.5** – phải khớp tuyệt đối.
 - **Rủi ro:** trung bình. Nếu số liệu lệch, dừng và revert.
-- Checklist: [ ] Đổi interface + repository · [ ] Service tính · [ ] Cập nhật fake + test · [ ] Test ca biên · [ ] Số liệu khớp mốc · [ ] G1–G6
+- Checklist: [x] Đổi interface + repository (`GetListWithClassCountsAsync()` không còn tham số ngày, thêm `GetClassSpansAsync()`, record `SubjectClassSpan`) · [x] Service tính bằng `ClassStatusRules.Compute` · [x] Cập nhật fake + test · [x] Test ca biên (hôm nay/hôm qua/ngày mai, thiếu ngày theo trạng thái lưu) · [ ] Đối chiếu chip trên giao diện với số liệu mốc (chờ người dùng) · [x] G1–G6 bằng test tự động (789/789)
 
 ### S-4. Bỏ `GetAllAsync` không còn dùng
 
@@ -271,7 +271,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 | M-2 (tùy chọn) | ➖ | — | — | Bỏ: chỉ 3–4 giá trị, `switch` hiện tại dễ đọc hơn bảng quy tắc; không đáng rủi ro/phức tạp thêm |
 | S-1 | ✅ | refactor(subject): helper giao dịch dùng chung | 781/781 | `DbTransaction.RunAsync`; `SubjectRepository` dùng, bản riêng đã xóa. Thử tay không cần tách riêng: test Integration + SQL Server phủ thêm/sửa/xóa và `majors_subjects` |
 | S-2 | ✅ | refactor(subject): bắt buộc TimeProvider | 781/781 | Chỉ 1 test cần đổi cách khởi tạo; DI đã có sẵn (`Program.cs:55`), E2E khởi động app đạt |
-| S-3 | ⬜ | | | |
+| S-3 | ✅ | refactor(subject): service tính lớp đang học | 789/789 | +8 test (ca biên ngày, lớp thiếu ngày, nhiều môn); test Integration SQL `SubjectPage_TeachingAndNoClassesChips_UseSqlClassCountsByDate` đạt. Chờ bạn đối chiếu chip trên giao diện ở cổng cuối Phần 2 |
 | S-4 | ⬜ | | | |
 | C-1 | ⬜ | | | |
 | C-2 | ⬜ | | | |
