@@ -171,7 +171,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 - **Việc:** xóa khỏi hai interface, service, repository, fake; xóa test chỉ kiểm phương thức đó (đây là xóa test **có chủ đích** vì chức năng bị gỡ – ghi rõ trong commit và trong báo cáo, kèm số test giảm).
 - **Kiểm tra trước khi xóa:** `Grep` lại toàn solution kể cả `.cshtml` để chắc không còn chỗ gọi.
 - **Rủi ro:** thấp.
-- Checklist: [ ] Grep xác nhận không còn nơi gọi · [ ] Xóa · [ ] Ghi chú số test giảm · [ ] G1–G6 (G3: chấp nhận tổng giảm đúng bằng số test gỡ, ghi lại)
+- Checklist: [x] Grep xác nhận không còn nơi gọi (code, `.cshtml`, test) · [x] Xóa · [x] Ghi chú số test giảm (−1) · [x] G1–G6 (788/788)
 
 ### Cổng cuối Phần 2 (bắt buộc trước khi sang Class)
 
@@ -272,7 +272,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 | S-1 | ✅ | refactor(subject): helper giao dịch dùng chung | 781/781 | `DbTransaction.RunAsync`; `SubjectRepository` dùng, bản riêng đã xóa. Thử tay không cần tách riêng: test Integration + SQL Server phủ thêm/sửa/xóa và `majors_subjects` |
 | S-2 | ✅ | refactor(subject): bắt buộc TimeProvider | 781/781 | Chỉ 1 test cần đổi cách khởi tạo; DI đã có sẵn (`Program.cs:55`), E2E khởi động app đạt |
 | S-3 | ✅ | refactor(subject): service tính lớp đang học | 789/789 | +8 test (ca biên ngày, lớp thiếu ngày, nhiều môn); test Integration SQL `SubjectPage_TeachingAndNoClassesChips_UseSqlClassCountsByDate` đạt. Chờ bạn đối chiếu chip trên giao diện ở cổng cuối Phần 2 |
-| S-4 | ⬜ | | | |
+| S-4 | ✅ | refactor(subject): gỡ GetAllAsync không dùng | 788/788 | Gỡ khỏi 2 interface, service, repository, 2 fake; xóa đúng 1 test `GetAll_ReturnsListFromRepository` (789 → 788, có chủ đích) |
 | C-1 | ⬜ | | | |
 | C-2 | ⬜ | | | |
 | C-3 | ⬜ | | | |

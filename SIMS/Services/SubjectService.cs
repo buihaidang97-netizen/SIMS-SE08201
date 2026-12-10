@@ -58,9 +58,6 @@ public class SubjectService : ISubjectService
         _ => true
     };
 
-    /// <summary>Danh sách môn học sắp theo mã, kèm tên ngành.</summary>
-    public Task<List<SubjectListItemDto>> GetAllAsync() => _repo.GetAllAsync();
-
     public Task<Subject?> GetByIdAsync(int id) => _repo.GetByIdAsync(id);
 
     public Task<List<SubjectOptionDto>> GetMajorOptionsAsync() => _repo.GetMajorOptionsAsync();

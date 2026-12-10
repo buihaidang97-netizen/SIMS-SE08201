@@ -21,14 +21,6 @@ public sealed class SubjectServiceTests
     // ---- Đọc dữ liệu ----
 
     [Fact]
-    public async Task GetAll_ReturnsListFromRepository()
-    {
-        _repo.ListResult = [new SubjectListItemDto(1, "WEB301", "Web", null, 3, "CNTT", null)];
-
-        Assert.Same(_repo.ListResult, await _service.GetAllAsync());
-    }
-
-    [Fact]
     public async Task GetById_ExistingAndUnknown()
     {
         var web = _repo.Seed("WEB301");

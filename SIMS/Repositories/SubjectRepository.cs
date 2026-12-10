@@ -17,15 +17,6 @@ public class SubjectRepository : ISubjectRepository
         _db = db;
     }
 
-    public Task<List<SubjectListItemDto>> GetAllAsync() =>
-        (from s in _db.Subjects.AsNoTracking()
-         join m in _db.Majors.AsNoTracking() on s.MajorId equals m.MajorId
-         join p in _db.Subjects.AsNoTracking() on s.PrerequisiteId equals (int?)p.SubjectId into prereq
-         from p in prereq.DefaultIfEmpty()
-         orderby s.Code
-         select new SubjectListItemDto(s.SubjectId, s.Code, s.Name, s.Description, s.Credits, m.Name, p == null ? null : p.Code))
-        .ToListAsync();
-
     public Task<List<SubjectListItemDto>> GetListWithClassCountsAsync() =>
         (from s in _db.Subjects.AsNoTracking()
          join m in _db.Majors.AsNoTracking() on s.MajorId equals m.MajorId

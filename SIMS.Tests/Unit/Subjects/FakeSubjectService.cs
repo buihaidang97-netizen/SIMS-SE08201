@@ -19,7 +19,6 @@ internal sealed class FakeSubjectService : ISubjectService
     public int? LastOptionsExcludeId { get; private set; }
     public int WriteCalls { get; private set; }
 
-    public Task<List<SubjectListItemDto>> GetAllAsync() => Task.FromResult(List);
 
     public SubjectListViewModel ListPage { get; set; } = new([], null, null, null, SubjectQuickFilter.All,
         new Dictionary<SubjectQuickFilter, int>(), [], [], 0);

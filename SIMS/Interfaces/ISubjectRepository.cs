@@ -5,8 +5,7 @@ namespace SIMS.Interfaces;
 
 public interface ISubjectRepository
 {
-    Task<List<SubjectListItemDto>> GetAllAsync();
-    /// <summary>Như GetAllAsync, kèm MajorId và số lớp (chưa tính số lớp đang học – xem GetClassSpansAsync).</summary>
+    /// <summary>Danh sách môn kèm tên ngành, mã môn tiên quyết, MajorId và số lớp (chưa tính số lớp đang học – xem GetClassSpansAsync).</summary>
     Task<List<SubjectListItemDto>> GetListWithClassCountsAsync();
     /// <summary>Ngày bắt đầu/kết thúc và trạng thái đã lưu của mọi lớp, để service tính lớp đang học.</summary>
     Task<List<SubjectClassSpan>> GetClassSpansAsync();
