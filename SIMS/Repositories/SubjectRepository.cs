@@ -81,7 +81,7 @@ public class SubjectRepository : ISubjectRepository
         await _db.ClassRooms.AnyAsync(c => c.SubjectId == subjectId)
         || await _db.Materials.AnyAsync(m => m.SubjectId == subjectId);
 
-    public Task AddAsync(Subject subject) => InTransactionAsync(async () =>
+    public Task AddAsync(Subject subject) => DbTransaction.RunAsync(_db, async () =>
     {
         _db.Subjects.Add(subject);
         await _db.SaveChangesAsync();
@@ -90,7 +90,7 @@ public class SubjectRepository : ISubjectRepository
         await _db.SaveChangesAsync();
     });
 
-    public Task UpdateAsync(Subject subject, int previousMajorId) => InTransactionAsync(async () =>
+    public Task UpdateAsync(Subject subject, int previousMajorId) => DbTransaction.RunAsync(_db, async () =>
     {
         _db.Subjects.Update(subject);
 
@@ -110,7 +110,7 @@ public class SubjectRepository : ISubjectRepository
         await _db.SaveChangesAsync();
     });
 
-    public Task DeleteAsync(Subject subject) => InTransactionAsync(async () =>
+    public Task DeleteAsync(Subject subject) => DbTransaction.RunAsync(_db, async () =>
     {
         var links = await _db.MajorSubjects.Where(ms => ms.SubjectId == subject.SubjectId).ToListAsync();
         _db.MajorSubjects.RemoveRange(links);
@@ -124,19 +124,4 @@ public class SubjectRepository : ISubjectRepository
         _db.Subjects.Remove(subject);
         await _db.SaveChangesAsync();
     });
-
-    // SQL Server: bọc trong giao dịch để môn và majors_subjects luôn khớp.
-    // InMemory (unit test) không hỗ trợ giao dịch nên chạy thẳng.
-    private async Task InTransactionAsync(Func<Task> work)
-    {
-        if (!_db.Database.IsRelational())
-        {
-            await work();
-            return;
-        }
-
-        await using var transaction = await _db.Database.BeginTransactionAsync();
-        await work();
-        await transaction.CommitAsync();
-    }
 }

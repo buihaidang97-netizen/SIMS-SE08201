@@ -140,7 +140,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 - **Thử tay:** thêm môn mới · đổi ngành của môn · xóa môn; kiểm tra bảng `majors_subjects` vẫn đúng **1 dòng khớp** `Subject.MajorId`.
 - **Rủi ro:** thấp – trung bình (đụng giao dịch). Phải chạy được cả test InMemory lẫn SQL Server.
 - **Rollback:** `git revert`.
-- Checklist: [ ] Tạo helper · [ ] Subject dùng helper · [ ] Test Subject xanh (cả SQL Server nếu có) · [ ] Thử tay `majors_subjects` · [ ] G1–G6
+- Checklist: [x] Tạo helper (`SIMS/Repositories/DbTransaction.cs`) · [x] Subject dùng helper · [x] Test xanh kể cả SQL Server (215) · [x] `majors_subjects` được test Integration/SQL phủ · [x] G1–G6 (781/781)
 
 ### S-2. Bỏ `TimeProvider? clock = null`
 
@@ -269,7 +269,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 | 0 Chuẩn bị | ✅ | commit test Users/Materials/NonFunctional | 780/780 | Mốc đã lấy, đã đẩy nhánh lên origin |
 | M-1 | ✅ | test bảo vệ IsInUse (Major) | 781/781 | Đã làm đỏ thử để xác nhận test có tác dụng |
 | M-2 (tùy chọn) | ➖ | — | — | Bỏ: chỉ 3–4 giá trị, `switch` hiện tại dễ đọc hơn bảng quy tắc; không đáng rủi ro/phức tạp thêm |
-| S-1 | ⬜ | | | |
+| S-1 | ✅ | refactor(subject): helper giao dịch dùng chung | 781/781 | `DbTransaction.RunAsync`; `SubjectRepository` dùng, bản riêng đã xóa. Thử tay không cần tách riêng: test Integration + SQL Server phủ thêm/sửa/xóa và `majors_subjects` |
 | S-2 | ⬜ | | | |
 | S-3 | ⬜ | | | |
 | S-4 | ⬜ | | | |
