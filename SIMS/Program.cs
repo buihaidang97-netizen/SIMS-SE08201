@@ -72,6 +72,7 @@ builder.Services.AddScoped<ISubjectRepository, SubjectRepository>();
 builder.Services.AddScoped<ISubjectService, SubjectService>();
 // HIẾU – Lớp học
 builder.Services.AddScoped<IClassRepository, ClassRepository>();
+builder.Services.AddScoped<IClassLookupRepository, ClassLookupRepository>();
 builder.Services.AddScoped<IClassService, ClassService>();
 builder.Services.AddScoped<IRescheduleNotifier, RescheduleNotifier>();
 builder.Services.AddScoped<IClassSessionService, ClassSessionService>();

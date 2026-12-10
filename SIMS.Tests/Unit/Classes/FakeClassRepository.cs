@@ -5,7 +5,7 @@ using SIMS.SimsDB.Entities;
 namespace SIMS.Tests.Unit.Classes;
 
 /// <summary>Repository giả trong RAM để test ClassService độc lập với database.</summary>
-internal sealed class FakeClassRepository : IClassRepository
+internal sealed class FakeClassRepository : IClassRepository, IClassLookupRepository
 {
     public List<ClassRoom> Classes { get; } = [];
     public List<ClassSession> Sessions { get; } = [];

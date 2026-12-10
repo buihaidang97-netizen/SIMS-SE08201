@@ -4,7 +4,7 @@
 > Nguyên tắc: làm **từng bước nhỏ**, bước nào **xanh toàn bộ test + thử tay đạt** mới được commit và sang bước tiếp theo. Một bước đỏ thì dừng, không làm bước sau.
 > Liên quan: bản đánh giá SOLID ở [31_NHAP_P2_MUC_V_DANH_GIA_SOLID.md](31_NHAP_P2_MUC_V_DANH_GIA_SOLID.md).
 
-**Trạng thái chung:** ⬜ Chưa bắt đầu  ·  Nhánh làm việc: `refactor/solid-major-subject-class`
+**Trạng thái chung:** ✅ Code xong cả 3 phần (797/797 test) · còn thử tay cuối Phần 3 và bước tổng hợp báo cáo  ·  Nhánh làm việc: `refactor/solid-major-subject-class`
 
 ---
 
@@ -243,15 +243,15 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 - **Việc:** **trước tiên** `Grep` xem đã có repository nào cung cấp Room/Slot/User dùng lại được (tránh tạo thừa). Nếu chưa có: tạo `IScheduleLookupRepository` (Room, Slot, giảng viên); `ClassService`/`ClassSessionService` nhận thêm interface này.
 - **Rủi ro:** trung bình (đổi constructor, ảnh hưởng nhiều test dựng service thủ công: `ClassServiceTests`, `ClassListFilterTests`, `ClassSessionServiceTests`).
 - **Điều kiện dừng:** nếu số file test phải sửa vượt xa dự kiến, **dừng và hỏi** có nên giữ nguyên và ghi "Partially (ISP)" trong báo cáo.
-- Checklist: [ ] Grep kiểm tra repository có sẵn · [ ] Quyết định tạo/dùng lại · [ ] Tách interface + repository · [ ] Cập nhật constructor/test · [ ] G1–G6
+- Checklist: [x] Grep kiểm tra repository có sẵn · [x] Quyết định tạo mới · [x] Tách interface + repository + DI · [x] Cập nhật constructor/test (3 file) · [x] G1–G6 (797/797)
 
 ### Cổng cuối Phần 3
 
-- [ ] Toàn bộ test xanh (E2E + SQL Server nếu có), tổng ≥ mốc (ngoại trừ test gỡ có chủ đích ở S-4)
+- [x] Toàn bộ test xanh (E2E + SQL Server), 797 = 780 mốc + 1 (M-1) + 8 (S-3) − 1 (S-4) + 4 (C-3) + 5 (C-5)
 - [ ] Thử tay Class đầy đủ: danh sách + chip + lọc · mở lớp (trùng/không trùng lịch, xác nhận tạo dù trùng) · sửa lớp (đổi GV, hạ sức chứa dưới số SV bị chặn) · xóa lớp (chặn khi có dữ liệu) · đổi lịch buổi · ghi danh trong chi tiết lớp
-- [ ] `ClassService` không còn `RescheduleAsync`, `GetSessionAsync`, `NotifyStudentsAsync`
-- [ ] `ClassRepository` không còn tự tính ngày lớp
-- [ ] Báo cáo ngắn: số test, commit, mục dừng/bỏ (nếu có)
+- [x] `ClassService` không còn `RescheduleAsync`, `GetSessionAsync`, `NotifyStudentsAsync` (311 → 236 dòng)
+- [x] `ClassRepository` không còn tự tính ngày lớp
+- [x] Báo cáo ngắn: số test, commit, mục dừng/bỏ (không có bước nào dừng)
 
 ---
 
@@ -278,7 +278,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 | C-3 | ✅ | refactor(class): service tính ngày lớp khi đổi lịch | 792/792 | +4 test unit (đầu sớm hơn / cuối muộn hơn / giữa giữ nguyên / cuối rút lại) + 1 assertion Integration trên DB thật; repository ghi session và ngày lớp trong **một** giao dịch/SaveChanges |
 | C-4 | ✅ | refactor(class): tách IClassSessionService | 792/792 | `ClassService` 311 → 236 dòng, không còn phụ thuộc `IAnnouncementService`/`ILogger`; test đổi lịch chuyển nguyên sang `ClassSessionServiceTests` (tổng không đổi); DI + Integration/E2E khởi động app đạt |
 | C-5 | ✅ | refactor(class): tách RescheduleNotifier | 797/797 | +5 test nội dung thông báo (đủ ca/phòng, lịch cũ thiếu ca, thiếu phòng, bị từ chối, ném lỗi); `ClassSessionService` chỉ còn 3 phụ thuộc (repo, notifier, clock) |
-| C-6 | ⬜ | | | |
+| C-6 | ✅ | refactor(class): IClassLookupRepository | 797/797 | Grep xác nhận chưa có repository nào cung cấp Room/Slot/User cho lớp (`StudentLearningRepository.GetSlotsAsync` trả DTO khác) → tạo mới; `IClassRepository` bớt 4 phương thức tra cứu; chỉ 3 file test phải đổi constructor |
 | Tổng hợp | ⬜ | | | |
 
 Ký hiệu: ⬜ chưa làm · 🟨 đang làm · ✅ xong (đủ G1–G6) · ⛔ dừng (ghi lý do) · ➖ bỏ có chủ đích (ghi lý do)

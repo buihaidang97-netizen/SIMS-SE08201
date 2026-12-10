@@ -13,10 +13,6 @@ public interface IClassRepository
     Task<bool> CodeExistsAsync(string code, int excludeClassId = 0);
     Task<bool> MajorExistsAsync(int majorId);
     Task<int?> GetSubjectMajorIdAsync(int subjectId);
-    Task<User?> GetUserAsync(int userId);
-    Task<Room?> GetRoomAsync(int roomId);
-    Task<Slot?> GetSlotAsync(int slotNumber);
-    Task<List<Slot>> GetSlotsAsync();
 
     /// <summary>Buổi của lớp khác trong khoảng ngày trùng phòng hoặc trùng giảng viên.</summary>
     Task<List<ScheduleConflictDto>> GetBusyAsync(int? roomId, int? teacherId, DateTime from, DateTime to,

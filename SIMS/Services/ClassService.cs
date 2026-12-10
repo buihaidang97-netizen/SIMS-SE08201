@@ -10,11 +10,13 @@ public class ClassService : IClassService
     private const int MaxBusyRangeDays = 400;
 
     private readonly IClassRepository _repo;
+    private readonly IClassLookupRepository _lookup;
     private readonly TimeProvider _clock;
 
-    public ClassService(IClassRepository repo, TimeProvider clock)
+    public ClassService(IClassRepository repo, IClassLookupRepository lookup, TimeProvider clock)
     {
         _repo = repo;
+        _lookup = lookup;
         _clock = clock;
     }
 
@@ -99,11 +101,11 @@ public class ClassService : IClassService
         if (invalid != null)
             return ClassOperationResult.Fail(invalid.Value);
 
-        var room = await _repo.GetRoomAsync(schedule.RoomId);
+        var room = await _lookup.GetRoomAsync(schedule.RoomId);
         if (room == null || !ClassScheduleGenerator.IsValid(schedule.Picks, schedule.TotalSessions))
             return ClassOperationResult.Fail(ClassResult.InvalidSchedule);
 
-        var slots = (await _repo.GetSlotsAsync()).ToDictionary(s => s.SlotNumber);
+        var slots = (await _lookup.GetSlotsAsync()).ToDictionary(s => s.SlotNumber);
         if (schedule.Picks.Any(p => !slots.ContainsKey(p.SlotNumber)))
             return ClassOperationResult.Fail(ClassResult.InvalidSchedule);
 
@@ -210,7 +212,7 @@ public class ClassService : IClassService
 
         if (info.TeacherId is int teacherId)
         {
-            var teacher = await _repo.GetUserAsync(teacherId);
+            var teacher = await _lookup.GetUserAsync(teacherId);
             if (teacher == null || teacher.Role != Roles.Teacher || teacher.Status != UserStatuses.Active)
                 return ClassResult.InvalidTeacher;
         }

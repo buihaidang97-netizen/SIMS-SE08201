@@ -15,7 +15,7 @@ public sealed class ClassServiceTests
 
     public ClassServiceTests()
     {
-        _service = new ClassService(_repo, new FixedTimeProvider(new DateTimeOffset(Today.AddHours(9), TimeSpan.Zero)));
+        _service = new ClassService(_repo, _repo, new FixedTimeProvider(new DateTimeOffset(Today.AddHours(9), TimeSpan.Zero)));
     }
 
     private static ClassRoom Info(string code = "SE1801", int majorId = 1, int subjectId = 10, int? teacherId = 100, int capacity = 30) =>

@@ -110,14 +110,6 @@ public class ClassRepository : IClassRepository
     public Task<int?> GetSubjectMajorIdAsync(int subjectId) =>
         _db.Subjects.Where(s => s.SubjectId == subjectId).Select(s => (int?)s.MajorId).FirstOrDefaultAsync();
 
-    public Task<User?> GetUserAsync(int userId) => _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId);
-
-    public Task<Room?> GetRoomAsync(int roomId) => _db.Rooms.AsNoTracking().FirstOrDefaultAsync(r => r.RoomId == roomId);
-
-    public Task<Slot?> GetSlotAsync(int slotNumber) => _db.Slots.AsNoTracking().FirstOrDefaultAsync(s => s.SlotNumber == slotNumber);
-
-    public Task<List<Slot>> GetSlotsAsync() => _db.Slots.AsNoTracking().OrderBy(s => s.SlotNumber).ToListAsync();
-
     public async Task<List<ScheduleConflictDto>> GetBusyAsync(int? roomId, int? teacherId, DateTime from, DateTime to,
         int? excludeClassId = null, int? excludeSessionId = null)
     {

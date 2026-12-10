@@ -16,7 +16,7 @@ public sealed class ClassSessionServiceTests
 
     public ClassSessionServiceTests()
     {
-        _service = new ClassSessionService(_repo, new RescheduleNotifier(_announcements, NullLogger<RescheduleNotifier>.Instance),
+        _service = new ClassSessionService(_repo, _repo, new RescheduleNotifier(_announcements, NullLogger<RescheduleNotifier>.Instance),
             new FixedTimeProvider(new DateTimeOffset(Today.AddHours(9), TimeSpan.Zero)));
     }
 

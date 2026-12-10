@@ -7,12 +7,14 @@ namespace SIMS.Services;
 public class ClassSessionService : IClassSessionService
 {
     private readonly IClassRepository _repo;
+    private readonly IClassLookupRepository _lookup;
     private readonly IRescheduleNotifier _notifier;
     private readonly TimeProvider _clock;
 
-    public ClassSessionService(IClassRepository repo, IRescheduleNotifier notifier, TimeProvider clock)
+    public ClassSessionService(IClassRepository repo, IClassLookupRepository lookup, IRescheduleNotifier notifier, TimeProvider clock)
     {
         _repo = repo;
+        _lookup = lookup;
         _notifier = notifier;
         _clock = clock;
     }
@@ -45,8 +47,8 @@ public class ClassSessionService : IClassSessionService
             return new ClassOperationResult(ClassResult.SessionLocked, session.ClassId);
 
         var reason = (request.Reason ?? "").Trim();
-        var slot = await _repo.GetSlotAsync(request.SlotNumber);
-        var room = await _repo.GetRoomAsync(request.RoomId);
+        var slot = await _lookup.GetSlotAsync(request.SlotNumber);
+        var room = await _lookup.GetRoomAsync(request.RoomId);
         if (reason.Length == 0 || slot == null || room == null)
             return new ClassOperationResult(ClassResult.InvalidSchedule, session.ClassId);
 
