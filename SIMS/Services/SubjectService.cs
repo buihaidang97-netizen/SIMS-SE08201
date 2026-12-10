@@ -9,11 +9,10 @@ public class SubjectService : ISubjectService
     private readonly ISubjectRepository _repo;
     private readonly TimeProvider _clock;
 
-    // clock tùy chọn để chỗ tạo service thủ công (test cũ) vẫn chạy; DI truyền TimeProvider đã đăng ký.
-    public SubjectService(ISubjectRepository repo, TimeProvider? clock = null)
+    public SubjectService(ISubjectRepository repo, TimeProvider clock)
     {
         _repo = repo;
-        _clock = clock ?? TimeProvider.System;
+        _clock = clock;
     }
 
     /// <summary>

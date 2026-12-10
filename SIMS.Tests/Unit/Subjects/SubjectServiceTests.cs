@@ -1,6 +1,7 @@
 using SIMS.Models;
 using SIMS.Services;
 using SIMS.SimsDB.Entities;
+using SIMS.Tests.Unit.Classes;
 
 namespace SIMS.Tests.Unit.Subjects;
 
@@ -11,7 +12,7 @@ public sealed class SubjectServiceTests
 
     public SubjectServiceTests()
     {
-        _service = new SubjectService(_repo);
+        _service = new SubjectService(_repo, new FixedTimeProvider(new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero)));
     }
 
     private static Subject NewSubject(string code = "WEB301", int majorId = 1, int credits = 3, int? prerequisiteId = null) =>

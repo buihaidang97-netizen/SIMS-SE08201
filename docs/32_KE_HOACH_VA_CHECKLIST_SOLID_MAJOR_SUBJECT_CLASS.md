@@ -149,7 +149,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 - **Chỗ cần sửa (đã quét):** `SubjectServiceTests.cs:14` (`new SubjectService(_repo)`) → truyền `FixedTimeProvider`. `SubjectListFilterTests.cs:24` đã truyền đúng. DI trong `Program.cs:72` tự cấp `TimeProvider` (đã đăng ký) – **kiểm tra lại** bằng cách chạy app.
 - **Thử tay:** mở trang Môn học, chip "Đang dạy" vẫn đúng số mốc.
 - **Rủi ro:** rất thấp.
-- Checklist: [ ] Sửa service · [ ] Sửa test khởi tạo · [ ] App khởi động bình thường (DI) · [ ] G1–G6
+- Checklist: [x] Sửa service · [x] Sửa test khởi tạo (`SubjectServiceTests`) · [x] App khởi động bình thường (Integration/E2E chạy app thật) · [x] G1–G6
 
 ### S-3. Đưa quy tắc "lớp đang học" ra khỏi repository ⚠️ bước dễ lệch số liệu nhất
 
@@ -270,7 +270,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 | M-1 | ✅ | test bảo vệ IsInUse (Major) | 781/781 | Đã làm đỏ thử để xác nhận test có tác dụng |
 | M-2 (tùy chọn) | ➖ | — | — | Bỏ: chỉ 3–4 giá trị, `switch` hiện tại dễ đọc hơn bảng quy tắc; không đáng rủi ro/phức tạp thêm |
 | S-1 | ✅ | refactor(subject): helper giao dịch dùng chung | 781/781 | `DbTransaction.RunAsync`; `SubjectRepository` dùng, bản riêng đã xóa. Thử tay không cần tách riêng: test Integration + SQL Server phủ thêm/sửa/xóa và `majors_subjects` |
-| S-2 | ⬜ | | | |
+| S-2 | ✅ | refactor(subject): bắt buộc TimeProvider | 781/781 | Chỉ 1 test cần đổi cách khởi tạo; DI đã có sẵn (`Program.cs:55`), E2E khởi động app đạt |
 | S-3 | ⬜ | | | |
 | S-4 | ⬜ | | | |
 | C-1 | ⬜ | | | |
