@@ -94,43 +94,4 @@ public sealed class SubjectListFilterTests
         Assert.Equal(4, page.Rows.Count);
         Assert.Equal(((int?)null, (int?)null, SubjectQuickFilter.All, (string?)null), (page.MajorFilter, page.CreditsFilter, page.QuickFilter, page.Search));
     }
-
-    // ---- Số lớp đang học do service tính từ ngày + trạng thái đã lưu ----
-
-    [Theory]
-    [InlineData("2026-12-08", "2026-12-20", 1)] // bắt đầu hôm nay
-    [InlineData("2026-11-01", "2026-12-08", 1)] // kết thúc hôm nay
-    [InlineData("2026-11-01", "2026-12-07", 0)] // vừa hết hôm qua
-    [InlineData("2026-12-09", "2026-12-20", 0)] // bắt đầu ngày mai
-    public async Task ActiveClassCount_UsesDatesAroundToday(string start, string end, int expectedActive)
-    {
-        _repo.ClassSpans = [Span(12, start, end)];
-
-        var row = (await _service.GetListAsync(null)).Rows.Single(r => r.SubjectId == 12);
-
-        Assert.Equal(expectedActive, row.ActiveClassCount);
-    }
-
-    [Theory]
-    [InlineData(ClassStatusRules.Ongoing, 1)]
-    [InlineData(ClassStatusRules.NotStarted, 0)]
-    [InlineData(ClassStatusRules.Closed, 0)]
-    public async Task ActiveClassCount_ClassWithoutDates_UsesStoredStatus(int storedStatus, int expectedActive)
-    {
-        _repo.ClassSpans = [new SubjectClassSpan(12, null, null, storedStatus)];
-
-        var row = (await _service.GetListAsync(null)).Rows.Single(r => r.SubjectId == 12);
-
-        Assert.Equal(expectedActive, row.ActiveClassCount);
-    }
-
-    [Fact]
-    public async Task ActiveClassCount_SubjectWithoutClasses_IsZero_AndCountsEachSubjectSeparately()
-    {
-        _repo.ClassSpans = [Span(10, "2026-12-01", "2026-12-30"), Span(10, "2026-12-05", "2026-12-30"), Span(11, "2026-12-01", "2026-12-30")];
-
-        var rows = (await _service.GetListAsync(null)).Rows.ToDictionary(r => r.SubjectId, r => r.ActiveClassCount);
-
-        Assert.Equal((2, 1, 0, 0), (rows[10], rows[11], rows[12], rows[13]));
-    }
 }

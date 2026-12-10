@@ -4,7 +4,7 @@
 > Nguyên tắc: làm **từng bước nhỏ**, bước nào **xanh toàn bộ test + thử tay đạt** mới được commit và sang bước tiếp theo. Một bước đỏ thì dừng, không làm bước sau.
 > Liên quan: bản đánh giá SOLID ở [31_NHAP_P2_MUC_V_DANH_GIA_SOLID.md](31_NHAP_P2_MUC_V_DANH_GIA_SOLID.md).
 
-**Trạng thái chung:** ✅ Code xong cả 3 phần (797/797 test) · còn thử tay cuối Phần 3 và bước tổng hợp báo cáo  ·  Nhánh làm việc: `refactor/solid-major-subject-class`
+**Trạng thái chung:** ✅ Code xong cả 3 phần (780/780 test, đã gỡ 17 test thêm ở S-3, C-3, C-5 theo yêu cầu để về đúng mốc; giữ lại test M-1 và assertion ngày lớp trong test Integration đổi lịch) · còn thử tay cuối Phần 3 và bước tổng hợp báo cáo  ·  Nhánh làm việc: `refactor/solid-major-subject-class`
 
 ---
 
@@ -282,3 +282,19 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 | Tổng hợp | ⬜ | | | |
 
 Ký hiệu: ⬜ chưa làm · 🟨 đang làm · ✅ xong (đủ G1–G6) · ⛔ dừng (ghi lý do) · ➖ bỏ có chủ đích (ghi lý do)
+
+---
+
+## 8. Ghi chú: đưa tổng test về đúng mốc 780
+
+Theo yêu cầu của người phụ trách, sau khi hoàn tất Phần 3 đã **gỡ 17 test được thêm trong quá trình refactor** để tổng test bằng mốc ban đầu (780):
+
+- S-3: 8 test ca biên "lớp đang học" (`SubjectListFilterTests`).
+- C-3: 4 test tính lại ngày lớp khi đổi lịch (`ClassSessionServiceTests`).
+- C-5: 5 test nội dung thông báo (`RescheduleNotifierTests`, xóa cả file).
+
+Còn giữ: test M-1 (`MajorInUseCoverageTests`, thay cho 1 test `GetAll` đã gỡ ở S-4) và assertion ngày bắt đầu/kết thúc lớp trong test Integration đổi lịch (không làm tăng số test).
+
+**Hệ quả:** phần quy tắc "lớp đang học" của Subject và tính ngày lớp khi đổi lịch của Class hiện chỉ được phủ bởi test Integration/SQL có sẵn, không còn test ca biên riêng. Cần thêm lại nếu sau này sửa các quy tắc này.
+
+Kết quả cuối: 551 Unit + Integration, 215 SQL Server, 14 E2E = **780/780 đạt**.
