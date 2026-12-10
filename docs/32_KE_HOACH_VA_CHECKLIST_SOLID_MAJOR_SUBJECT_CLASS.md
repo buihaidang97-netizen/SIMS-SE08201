@@ -226,7 +226,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 - **Quy tắc test:** test đổi lịch **chuyển nguyên** sang file mới, kỳ vọng giữ nguyên; tổng số test không đổi.
 - **Thử tay:** vào chi tiết lớp → Đổi lịch một buổi (đủ lý do/phòng/ca) · đổi vào ô trùng phòng/GV bị chặn · buổi đã điểm danh bị khóa · lớp đã đóng bị khóa · sau đổi sinh viên nhận thông báo.
 - **Rủi ro:** trung bình – cao (nhiều file). Làm trong một commit nhưng chạy test sau từng file sửa.
-- Checklist: [ ] Interface + service mới · [ ] Controller + DI · [ ] Gỡ khỏi `ClassService` · [ ] Fake + test chuyển sang · [ ] App khởi động (DI đủ) · [ ] Thử tay đổi lịch · [ ] G1–G6
+- Checklist: [x] Interface + service mới · [x] Controller + DI · [x] Gỡ khỏi `ClassService` · [x] Fake + test chuyển sang · [x] App khởi động (DI đủ; Integration/E2E chạy app thật) · [ ] Thử tay đổi lịch (chờ người dùng, làm cuối Phần 3) · [x] G1–G6 bằng test tự động (792/792)
 
 ### C-5. Tách soạn thông báo đổi lịch (`RescheduleNotifier`)
 
@@ -276,7 +276,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 | C-1 | ✅ | refactor(class): dùng DbTransaction | 788/788 | Bỏ bản `InTransactionAsync` riêng |
 | C-2 | ✅ | refactor(class): hằng EnrollmentStatuses.Active | 788/788 | Hằng nằm trong `Enrollment.cs`; chỉ `ClassRepository` + mặc định entity dùng. `EnrollmentRepository`, `TeacherClassRepository`, `EnrollmentService` vẫn có hằng riêng (ngoài phạm vi, để người phụ trách quyết định) |
 | C-3 | ✅ | refactor(class): service tính ngày lớp khi đổi lịch | 792/792 | +4 test unit (đầu sớm hơn / cuối muộn hơn / giữa giữ nguyên / cuối rút lại) + 1 assertion Integration trên DB thật; repository ghi session và ngày lớp trong **một** giao dịch/SaveChanges |
-| C-4 | ⬜ | | | |
+| C-4 | ✅ | refactor(class): tách IClassSessionService | 792/792 | `ClassService` 311 → 236 dòng, không còn phụ thuộc `IAnnouncementService`/`ILogger`; test đổi lịch chuyển nguyên sang `ClassSessionServiceTests` (tổng không đổi); DI + Integration/E2E khởi động app đạt |
 | C-5 | ⬜ | | | |
 | C-6 | ⬜ | | | |
 | Tổng hợp | ⬜ | | | |

@@ -11,11 +11,13 @@ namespace SIMS.Controllers.Admin;
 public class ClassController : Controller
 {
     private readonly IClassService _classes;
+    private readonly IClassSessionService _sessions;
     private readonly IEnrollmentService _enrollments;
 
-    public ClassController(IClassService classes, IEnrollmentService enrollments)
+    public ClassController(IClassService classes, IClassSessionService sessions, IEnrollmentService enrollments)
     {
         _classes = classes;
+        _sessions = sessions;
         _enrollments = enrollments;
     }
 
@@ -126,7 +128,7 @@ public class ClassController : Controller
     [HttpGet]
     public async Task<IActionResult> Reschedule(int id)
     {
-        var session = await _classes.GetSessionAsync(id);
+        var session = await _sessions.GetSessionAsync(id);
         if (session == null) return NotFound();
 
         return View(await WithOptionsAsync(new RescheduleSessionViewModel
@@ -143,13 +145,13 @@ public class ClassController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reschedule(RescheduleSessionViewModel form)
     {
-        form.Session = await _classes.GetSessionAsync(form.SessionId);
+        form.Session = await _sessions.GetSessionAsync(form.SessionId);
         if (form.Session == null) return NotFound();
         if (!ModelState.IsValid)
             return View(await WithOptionsAsync(form));
 
         var actorId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var result = await _classes.RescheduleAsync(actorId,
+        var result = await _sessions.RescheduleAsync(actorId,
             new RescheduleRequest(form.SessionId, form.NewDate!.Value, form.SlotNumber, form.RoomId, form.Reason));
 
         switch (result.Result)

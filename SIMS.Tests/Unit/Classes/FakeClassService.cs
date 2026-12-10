@@ -10,7 +10,6 @@ internal sealed class FakeClassService : IClassService
     public List<ClassListItemDto> List { get; set; } = [];
     public ClassDetailDto? Detail { get; set; }
     public ClassRoom? ById { get; set; }
-    public ClassSessionEditDto? Session { get; set; }
     public List<ScheduleConflictDto> Busy { get; set; } = [];
     public ClassOperationResult NextResult { get; set; } = new(ClassResult.Success, ClassId: 7);
     public ClassResult NextDeleteResult { get; set; } = ClassResult.Success;
@@ -19,8 +18,6 @@ internal sealed class FakeClassService : IClassService
     public int WriteCalls { get; private set; }
     public ClassRoom? LastInfo { get; private set; }
     public ClassScheduleRequest? LastSchedule { get; private set; }
-    public RescheduleRequest? LastReschedule { get; private set; }
-    public int? LastActor { get; private set; }
 
     public Task<List<ClassListItemDto>> GetAllAsync() => Task.FromResult(List);
 
@@ -37,7 +34,6 @@ internal sealed class FakeClassService : IClassService
     public Task<ClassRoom?> GetByIdAsync(int classId) => Task.FromResult(ById?.ClassId == classId ? ById : null);
     public Task<ClassFormOptions> GetFormOptionsAsync() => Task.FromResult(Options);
     public Task<List<ScheduleConflictDto>> GetBusyAsync(int? roomId, int? teacherId, DateTime from, DateTime to, int? excludeClassId = null) => Task.FromResult(Busy);
-    public Task<ClassSessionEditDto?> GetSessionAsync(int sessionId) => Task.FromResult(Session?.SessionId == sessionId ? Session : null);
 
     public Task<ClassOperationResult> CreateAsync(ClassRoom info, ClassScheduleRequest schedule)
     {
@@ -58,13 +54,5 @@ internal sealed class FakeClassService : IClassService
     {
         WriteCalls++;
         return Task.FromResult(NextDeleteResult);
-    }
-
-    public Task<ClassOperationResult> RescheduleAsync(int actorUserId, RescheduleRequest request)
-    {
-        WriteCalls++;
-        LastActor = actorUserId;
-        LastReschedule = request;
-        return Task.FromResult(NextResult);
     }
 }

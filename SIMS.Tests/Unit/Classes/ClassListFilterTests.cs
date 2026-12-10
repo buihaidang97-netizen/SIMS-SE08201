@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using SIMS.Models;
 using SIMS.Services;
 
@@ -25,8 +24,7 @@ public sealed class ClassListFilterTests
             // Thiếu ngày → giữ trạng thái lưu (đang học), chưa có GV.
             Row(4, "SE1803", null, students: 0, capacity: 40, null, null, stored: 1, majorId: 1, "CNTT", 10, "WEB301", "Lập trình Web", null)
         ];
-        _service = new ClassService(_repo, new FakeAnnouncementService(), new FixedTimeProvider(new DateTimeOffset(Today.AddHours(9), TimeSpan.Zero)),
-            NullLogger<ClassService>.Instance);
+        _service = new ClassService(_repo, new FixedTimeProvider(new DateTimeOffset(Today.AddHours(9), TimeSpan.Zero)));
     }
 
     private static ClassListItemDto Row(int id, string code, string? teacher, int students, int capacity, DateTime? start, DateTime? end, int stored,

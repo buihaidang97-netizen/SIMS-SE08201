@@ -13,12 +13,13 @@ namespace SIMS.Tests.Unit.Classes;
 public sealed class ClassControllerTests
 {
     private readonly FakeClassService _service = new();
+    private readonly FakeClassSessionService _sessions = new();
     private readonly FakeEnrollmentService _enrollments = new();
     private readonly ClassController _controller;
 
     public ClassControllerTests()
     {
-        _controller = new ClassController(_service, _enrollments).WithTempData();
+        _controller = new ClassController(_service, _sessions, _enrollments).WithTempData();
         _controller.ControllerContext.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, "1"), new Claim(ClaimTypes.Role, Roles.Admin)], "Test"));
     }
@@ -258,8 +259,8 @@ public sealed class ClassControllerTests
     [Fact]
     public async Task ReschedulePost_Locked_RedirectsToDetailsWithError()
     {
-        _service.Session = Session();
-        _service.NextResult = new ClassOperationResult(ClassResult.SessionLocked, 7);
+        _sessions.Session = Session();
+        _sessions.NextResult = new ClassOperationResult(ClassResult.SessionLocked, 7);
 
         var redirect = Assert.IsType<RedirectToActionResult>(await _controller.Reschedule(MoveForm()));
 
@@ -270,8 +271,8 @@ public sealed class ClassControllerTests
     [Fact]
     public async Task ReschedulePost_Conflict_ReturnsViewWithConflicts()
     {
-        _service.Session = Session();
-        _service.NextResult = new ClassOperationResult(ClassResult.ScheduleConflict, 7, [new(new DateTime(2026, 12, 18), 3, "CLS30", "Trùng phòng")]);
+        _sessions.Session = Session();
+        _sessions.NextResult = new ClassOperationResult(ClassResult.ScheduleConflict, 7, [new(new DateTime(2026, 12, 18), 3, "CLS30", "Trùng phòng")]);
 
         var view = Assert.IsType<ViewResult>(await _controller.Reschedule(MoveForm()));
 
@@ -283,13 +284,13 @@ public sealed class ClassControllerTests
     [InlineData(false, "Chưa gửi được thông báo")]
     public async Task ReschedulePost_Success_UsesLoggedInAdminAndReportsNotification(bool sent, string message)
     {
-        _service.Session = Session();
-        _service.NextResult = new ClassOperationResult(ClassResult.Success, 7, NotificationSent: sent);
+        _sessions.Session = Session();
+        _sessions.NextResult = new ClassOperationResult(ClassResult.Success, 7, NotificationSent: sent);
 
         Assert.IsType<RedirectToActionResult>(await _controller.Reschedule(MoveForm()));
 
-        Assert.Equal(1, _service.LastActor);
-        Assert.Equal((5, 3, 2), (_service.LastReschedule!.SessionId, _service.LastReschedule.SlotNumber, _service.LastReschedule.RoomId));
+        Assert.Equal(1, _sessions.LastActor);
+        Assert.Equal((5, 3, 2), (_sessions.LastReschedule!.SessionId, _sessions.LastReschedule.SlotNumber, _sessions.LastReschedule.RoomId));
         Assert.Contains(message, _controller.TempData["Success"]?.ToString());
     }
 }
