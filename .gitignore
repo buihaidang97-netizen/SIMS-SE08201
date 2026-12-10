@@ -25,3 +25,6 @@ claude.md
 
 # File người dùng tải lên khi chạy app (bài nộp, đề bài, học liệu)
 SIMS/App_Data/
+
+# Tài liệu nội bộ & nhật ký nhóm (chỉ giữ trên máy local, không công khai)
+docs/
