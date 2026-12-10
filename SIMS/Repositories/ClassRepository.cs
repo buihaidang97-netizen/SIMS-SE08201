@@ -171,7 +171,7 @@ public class ClassRepository : IClassRepository
                   where s.ClassId == classId
                   select a).AnyAsync();
 
-    public Task AddAsync(ClassRoom classRoom, IReadOnlyList<ClassSession> sessions) => InTransactionAsync(async () =>
+    public Task AddAsync(ClassRoom classRoom, IReadOnlyList<ClassSession> sessions) => DbTransaction.RunAsync(_db, async () =>
     {
         _db.ClassRooms.Add(classRoom);
         await _db.SaveChangesAsync();
@@ -188,7 +188,7 @@ public class ClassRepository : IClassRepository
         await _db.SaveChangesAsync();
     }
 
-    public Task DeleteAsync(ClassRoom classRoom) => InTransactionAsync(async () =>
+    public Task DeleteAsync(ClassRoom classRoom) => DbTransaction.RunAsync(_db, async () =>
     {
         var sessions = await _db.ClassSessions.Where(s => s.ClassId == classRoom.ClassId).ToListAsync();
         _db.ClassSessions.RemoveRange(sessions);
@@ -216,7 +216,7 @@ public class ClassRepository : IClassRepository
     }
 
     // Cập nhật đủ 2 bộ cột lịch (SlotId/RoomId và SlotNumber/StartTime/EndTime/Room) và ngày bắt đầu/kết thúc lớp.
-    public Task RescheduleAsync(int sessionId, DateTime newDate, Slot slot, Room room) => InTransactionAsync(async () =>
+    public Task RescheduleAsync(int sessionId, DateTime newDate, Slot slot, Room room) => DbTransaction.RunAsync(_db, async () =>
     {
         var session = await _db.ClassSessions.FirstAsync(s => s.SessionId == sessionId);
         session.Date = newDate.Date;
@@ -234,18 +234,4 @@ public class ClassRepository : IClassRepository
         classRoom.EndDate = dates.Max();
         await _db.SaveChangesAsync();
     });
-
-    // SQL Server: bọc trong giao dịch để lớp và các buổi luôn khớp. InMemory không hỗ trợ giao dịch nên chạy thẳng.
-    private async Task InTransactionAsync(Func<Task> work)
-    {
-        if (!_db.Database.IsRelational())
-        {
-            await work();
-            return;
-        }
-
-        await using var transaction = await _db.Database.BeginTransactionAsync();
-        await work();
-        await transaction.CommitAsync();
-    }
 }

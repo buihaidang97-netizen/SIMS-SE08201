@@ -163,7 +163,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 - **Test đối chiếu thêm:** viết test với các ca biên: lớp đủ ngày (đang trong khoảng / vừa hết hôm qua / bắt đầu ngày mai), lớp thiếu ngày (theo trạng thái lưu), môn không có lớp.
 - **Thử tay:** so số `ClassCount`, `ActiveClassCount`, chip "Đang dạy" / "Chưa có lớp" với **số liệu mốc ở bước 0.5** – phải khớp tuyệt đối.
 - **Rủi ro:** trung bình. Nếu số liệu lệch, dừng và revert.
-- Checklist: [x] Đổi interface + repository (`GetListWithClassCountsAsync()` không còn tham số ngày, thêm `GetClassSpansAsync()`, record `SubjectClassSpan`) · [x] Service tính bằng `ClassStatusRules.Compute` · [x] Cập nhật fake + test · [x] Test ca biên (hôm nay/hôm qua/ngày mai, thiếu ngày theo trạng thái lưu) · [ ] Đối chiếu chip trên giao diện với số liệu mốc (chờ người dùng) · [x] G1–G6 bằng test tự động (789/789)
+- Checklist: [x] Đổi interface + repository (`GetListWithClassCountsAsync()` không còn tham số ngày, thêm `GetClassSpansAsync()`, record `SubjectClassSpan`) · [x] Service tính bằng `ClassStatusRules.Compute` · [x] Cập nhật fake + test · [x] Test ca biên (hôm nay/hôm qua/ngày mai, thiếu ngày theo trạng thái lưu) · [x] Đối chiếu chip trên giao diện với số liệu mốc (người dùng xác nhận) · [x] G1–G6 bằng test tự động (789/789)
 
 ### S-4. Bỏ `GetAllAsync` không còn dùng
 
@@ -175,10 +175,10 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 
 ### Cổng cuối Phần 2 (bắt buộc trước khi sang Class)
 
-- [ ] Toàn bộ test xanh (tổng = mốc − số test gỡ ở S-4 + số test thêm)
-- [ ] Thử tay Subject: danh sách · lọc ngành/tín chỉ · từng chip · tìm kiếm · thêm · sửa (đổi ngành) · xóa (bị chặn khi có lớp/học liệu) · `majors_subjects` đúng
-- [ ] `SubjectRepository` không còn `using SIMS.Services` và không còn khái niệm "ngày hôm nay"
-- [ ] Báo cáo ngắn: số test, commit, kết quả đối chiếu số liệu
+- [x] Toàn bộ test xanh (788 = 780 mốc + 1 (M-1) + 8 (S-3) − 1 (S-4))
+- [x] Thử tay Subject (người dùng xác nhận ổn, 2026-12-10): danh sách · lọc ngành/tín chỉ · từng chip · tìm kiếm · thêm · sửa (đổi ngành) · xóa (bị chặn khi có lớp/học liệu) · `majors_subjects` đúng
+- [x] `SubjectRepository` không còn `using SIMS.Services` và không còn khái niệm "ngày hôm nay"
+- [x] Báo cáo ngắn: số test, commit, kết quả đối chiếu số liệu
 
 ---
 
@@ -190,7 +190,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 - **Test:** `Classes` (Unit + Integration + E2E), `Enrollments` (đụng lớp).
 - **Thử tay:** mở lớp mới (sinh buổi) · xóa lớp trống · đổi lịch một buổi.
 - **Rủi ro:** thấp.
-- Checklist: [ ] Sửa · [ ] G1–G6
+- Checklist: [x] Sửa · [x] G1–G6 (788/788)
 
 ### C-2. Gom hằng `"Active"` của ghi danh trong phạm vi Class
 
@@ -271,9 +271,9 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 | M-2 (tùy chọn) | ➖ | — | — | Bỏ: chỉ 3–4 giá trị, `switch` hiện tại dễ đọc hơn bảng quy tắc; không đáng rủi ro/phức tạp thêm |
 | S-1 | ✅ | refactor(subject): helper giao dịch dùng chung | 781/781 | `DbTransaction.RunAsync`; `SubjectRepository` dùng, bản riêng đã xóa. Thử tay không cần tách riêng: test Integration + SQL Server phủ thêm/sửa/xóa và `majors_subjects` |
 | S-2 | ✅ | refactor(subject): bắt buộc TimeProvider | 781/781 | Chỉ 1 test cần đổi cách khởi tạo; DI đã có sẵn (`Program.cs:55`), E2E khởi động app đạt |
-| S-3 | ✅ | refactor(subject): service tính lớp đang học | 789/789 | +8 test (ca biên ngày, lớp thiếu ngày, nhiều môn); test Integration SQL `SubjectPage_TeachingAndNoClassesChips_UseSqlClassCountsByDate` đạt. Chờ bạn đối chiếu chip trên giao diện ở cổng cuối Phần 2 |
+| S-3 | ✅ | refactor(subject): service tính lớp đang học | 789/789 | +8 test (ca biên ngày, lớp thiếu ngày, nhiều môn); test Integration SQL `SubjectPage_TeachingAndNoClassesChips_UseSqlClassCountsByDate` đạt. Đã được người dùng đối chiếu giao diện |
 | S-4 | ✅ | refactor(subject): gỡ GetAllAsync không dùng | 788/788 | Gỡ khỏi 2 interface, service, repository, 2 fake; xóa đúng 1 test `GetAll_ReturnsListFromRepository` (789 → 788, có chủ đích) |
-| C-1 | ⬜ | | | |
+| C-1 | ✅ | refactor(class): dùng DbTransaction | 788/788 | Bỏ bản `InTransactionAsync` riêng |
 | C-2 | ⬜ | | | |
 | C-3 | ⬜ | | | |
 | C-4 | ⬜ | | | |
