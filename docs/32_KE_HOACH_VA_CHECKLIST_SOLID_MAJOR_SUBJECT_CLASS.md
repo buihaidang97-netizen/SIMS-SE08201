@@ -198,7 +198,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 - **Việc:** tạo một hằng dùng chung (ví dụ trong lớp trạng thái ghi danh) và cho `ClassRepository` dùng. **Chỉ đổi `ClassRepository`** ở bước này; các nơi khác ghi nhận để người phụ trách module đó quyết định (tránh đụng module ngoài phạm vi).
 - **Lưu ý:** `CourseworkQueries`/`StudentLearningRepository` dùng so sánh nhị phân theo collation cho `"Active"` – **không đổi**.
 - **Rủi ro:** rất thấp.
-- Checklist: [ ] Tạo hằng · [ ] `ClassRepository` dùng · [ ] G1–G6
+- Checklist: [x] Tạo hằng · [x] `ClassRepository` dùng · [x] G1–G6 (788/788)
 
 ### C-3. Chuyển việc tính lại `StartDate/EndDate` từ repository lên service
 
@@ -274,7 +274,7 @@ Hiện trạng đã gần đạt chuẩn; phần này chủ yếu **gắn lướ
 | S-3 | ✅ | refactor(subject): service tính lớp đang học | 789/789 | +8 test (ca biên ngày, lớp thiếu ngày, nhiều môn); test Integration SQL `SubjectPage_TeachingAndNoClassesChips_UseSqlClassCountsByDate` đạt. Đã được người dùng đối chiếu giao diện |
 | S-4 | ✅ | refactor(subject): gỡ GetAllAsync không dùng | 788/788 | Gỡ khỏi 2 interface, service, repository, 2 fake; xóa đúng 1 test `GetAll_ReturnsListFromRepository` (789 → 788, có chủ đích) |
 | C-1 | ✅ | refactor(class): dùng DbTransaction | 788/788 | Bỏ bản `InTransactionAsync` riêng |
-| C-2 | ⬜ | | | |
+| C-2 | ✅ | refactor(class): hằng EnrollmentStatuses.Active | 788/788 | Hằng nằm trong `Enrollment.cs`; chỉ `ClassRepository` + mặc định entity dùng. `EnrollmentRepository`, `TeacherClassRepository`, `EnrollmentService` vẫn có hằng riêng (ngoài phạm vi, để người phụ trách quyết định) |
 | C-3 | ⬜ | | | |
 | C-4 | ⬜ | | | |
 | C-5 | ⬜ | | | |

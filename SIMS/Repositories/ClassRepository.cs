@@ -8,7 +8,6 @@ namespace SIMS.Repositories;
 
 public class ClassRepository : IClassRepository
 {
-    private const string ActiveEnrollment = "Active";
     private readonly SimsDbContext _db;
 
     public ClassRepository(SimsDbContext db)
@@ -30,7 +29,7 @@ public class ClassRepository : IClassRepository
              m == null ? "—" : m.Name,
              s.Code, s.Name,
              t == null ? null : t.FullName,
-             _db.Enrollments.Count(e => e.ClassId == c.ClassId && e.Status == ActiveEnrollment),
+             _db.Enrollments.Count(e => e.ClassId == c.ClassId && e.Status == EnrollmentStatuses.Active),
              c.Capacity, c.Semester, c.Status,
              _db.ClassSessions.Count(cs => cs.ClassId == c.ClassId && cs.Date < today),
              _db.ClassSessions.Count(cs => cs.ClassId == c.ClassId),
@@ -54,7 +53,7 @@ public class ClassRepository : IClassRepository
             return null;
 
         var students = await (from e in _db.Enrollments.AsNoTracking()
-                              where e.ClassId == classId && e.Status == ActiveEnrollment
+                              where e.ClassId == classId && e.Status == EnrollmentStatuses.Active
                               join u in _db.Users.AsNoTracking() on e.UserId equals u.UserId
                               orderby u.FullName
                               select new ClassStudentDto(u.UserId, u.StudentCode, u.FullName, u.Email))
@@ -147,7 +146,7 @@ public class ClassRepository : IClassRepository
     }
 
     public Task<int> CountActiveStudentsAsync(int classId) =>
-        _db.Enrollments.CountAsync(e => e.ClassId == classId && e.Status == ActiveEnrollment);
+        _db.Enrollments.CountAsync(e => e.ClassId == classId && e.Status == EnrollmentStatuses.Active);
 
     public async Task<List<PlannedSession>> GetSessionSlotsFromAsync(int classId, DateTime fromDate)
     {
