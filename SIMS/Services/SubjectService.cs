@@ -9,11 +9,10 @@ public class SubjectService : ISubjectService
     private readonly ISubjectRepository _repo;
     private readonly TimeProvider _clock;
 
-    // clock tùy chọn để chỗ tạo service thủ công (test cũ) vẫn chạy; DI truyền TimeProvider đã đăng ký.
-    public SubjectService(ISubjectRepository repo, TimeProvider? clock = null)
+    public SubjectService(ISubjectRepository repo, TimeProvider clock)
     {
         _repo = repo;
-        _clock = clock ?? TimeProvider.System;
+        _clock = clock;
     }
 
     /// <summary>
@@ -25,7 +24,7 @@ public class SubjectService : ISubjectService
     {
         if (!Enum.IsDefined(filter)) filter = SubjectQuickFilter.All;
         search = ListSearch.Normalize(search);
-        var all = await _repo.GetListWithClassCountsAsync(_clock.GetLocalNow().Date);
+        var all = await LoadWithActiveCountsAsync();
         var majors = await _repo.GetMajorOptionsAsync();
         var creditOptions = all.Select(s => s.Credits).Distinct().Order().ToList();
         if (major != null && majors.All(m => m.Id != major)) major = null;
@@ -39,6 +38,18 @@ public class SubjectService : ISubjectService
         return new SubjectListViewModel(rows, search, major, credits, filter, counts, majors, creditOptions, all.Count);
     }
 
+    // Lớp "đang học" tính theo cùng quy tắc ClassStatusRules mà trang Lớp học dùng.
+    private async Task<List<SubjectListItemDto>> LoadWithActiveCountsAsync()
+    {
+        var today = _clock.GetLocalNow().Date;
+        var subjects = await _repo.GetListWithClassCountsAsync();
+        var activeBySubject = (await _repo.GetClassSpansAsync())
+            .Where(c => ClassStatusRules.Compute(c.StartDate, c.EndDate, today, c.Status) == ClassStatusRules.Ongoing)
+            .GroupBy(c => c.SubjectId)
+            .ToDictionary(g => g.Key, g => g.Count());
+        return subjects.Select(s => s with { ActiveClassCount = activeBySubject.GetValueOrDefault(s.SubjectId) }).ToList();
+    }
+
     private static bool Is(SubjectListItemDto s, SubjectQuickFilter filter) => filter switch
     {
         SubjectQuickFilter.HasPrerequisite => s.PrerequisiteCode != null,
@@ -46,9 +57,6 @@ public class SubjectService : ISubjectService
         SubjectQuickFilter.Teaching => s.ActiveClassCount > 0,
         _ => true
     };
-
-    /// <summary>Danh sách môn học sắp theo mã, kèm tên ngành.</summary>
-    public Task<List<SubjectListItemDto>> GetAllAsync() => _repo.GetAllAsync();
 
     public Task<Subject?> GetByIdAsync(int id) => _repo.GetByIdAsync(id);
 

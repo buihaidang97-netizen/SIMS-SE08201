@@ -17,7 +17,4 @@ public interface IClassService
     Task<ClassOperationResult> CreateAsync(ClassRoom info, ClassScheduleRequest schedule);
     Task<ClassOperationResult> UpdateAsync(ClassRoom info);
     Task<ClassResult> DeleteAsync(int classId);
-
-    Task<ClassSessionEditDto?> GetSessionAsync(int sessionId);
-    Task<ClassOperationResult> RescheduleAsync(int actorUserId, RescheduleRequest request);
 }

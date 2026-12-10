@@ -29,13 +29,9 @@ internal sealed class FakeSubjectRepository : ISubjectRepository
         return subject;
     }
 
-    public Task<List<SubjectListItemDto>> GetAllAsync() => Task.FromResult(ListResult);
-    public DateTime? LastListToday { get; private set; }
-    public Task<List<SubjectListItemDto>> GetListWithClassCountsAsync(DateTime today)
-    {
-        LastListToday = today;
-        return Task.FromResult(ListResult);
-    }
+    public Task<List<SubjectListItemDto>> GetListWithClassCountsAsync() => Task.FromResult(ListResult);
+    public List<SubjectClassSpan> ClassSpans { get; set; } = [];
+    public Task<List<SubjectClassSpan>> GetClassSpansAsync() => Task.FromResult(ClassSpans);
     public Task<Subject?> GetByIdAsync(int id) => Task.FromResult(Subjects.FirstOrDefault(s => s.SubjectId == id));
 
     public Task<bool> CodeExistsAsync(string code, int excludeSubjectId = 0)

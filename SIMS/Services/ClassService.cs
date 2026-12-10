@@ -10,16 +10,14 @@ public class ClassService : IClassService
     private const int MaxBusyRangeDays = 400;
 
     private readonly IClassRepository _repo;
-    private readonly IAnnouncementService _announcements;
+    private readonly IClassLookupRepository _lookup;
     private readonly TimeProvider _clock;
-    private readonly ILogger<ClassService> _logger;
 
-    public ClassService(IClassRepository repo, IAnnouncementService announcements, TimeProvider clock, ILogger<ClassService> logger)
+    public ClassService(IClassRepository repo, IClassLookupRepository lookup, TimeProvider clock)
     {
         _repo = repo;
-        _announcements = announcements;
+        _lookup = lookup;
         _clock = clock;
-        _logger = logger;
     }
 
     private DateTime Today => _clock.GetLocalNow().Date;
@@ -103,11 +101,11 @@ public class ClassService : IClassService
         if (invalid != null)
             return ClassOperationResult.Fail(invalid.Value);
 
-        var room = await _repo.GetRoomAsync(schedule.RoomId);
+        var room = await _lookup.GetRoomAsync(schedule.RoomId);
         if (room == null || !ClassScheduleGenerator.IsValid(schedule.Picks, schedule.TotalSessions))
             return ClassOperationResult.Fail(ClassResult.InvalidSchedule);
 
-        var slots = (await _repo.GetSlotsAsync()).ToDictionary(s => s.SlotNumber);
+        var slots = (await _lookup.GetSlotsAsync()).ToDictionary(s => s.SlotNumber);
         if (schedule.Picks.Any(p => !slots.ContainsKey(p.SlotNumber)))
             return ClassOperationResult.Fail(ClassResult.InvalidSchedule);
 
@@ -197,50 +195,6 @@ public class ClassService : IClassService
         return ClassResult.Success;
     }
 
-    /// <summary>Buổi cần đổi lịch; trạng thái lớp tự tính theo ngày (lớp đã qua buổi cuối là Đã đóng).</summary>
-    public async Task<ClassSessionEditDto?> GetSessionAsync(int sessionId)
-    {
-        var session = await _repo.GetSessionEditAsync(sessionId);
-        if (session == null)
-            return null;
-        var classRoom = await _repo.GetByIdAsync(session.ClassId);
-        return classRoom == null ? session
-            : session with { ClassStatus = ClassStatusRules.Compute(classRoom.StartDate, classRoom.EndDate, Today, classRoom.Status) };
-    }
-
-    /// <summary>
-    /// Đổi lịch 1 buổi: không đổi buổi đã điểm danh hoặc lớp đã đóng; ca/phòng/lý do bắt buộc;
-    /// không trùng phòng/GV (trừ chính buổi đó). Sau khi đổi gửi thông báo tới SV của lớp –
-    /// gửi lỗi thì lịch vẫn giữ thay đổi.
-    /// </summary>
-    public async Task<ClassOperationResult> RescheduleAsync(int actorUserId, RescheduleRequest request)
-    {
-        var session = await GetSessionAsync(request.SessionId);
-        if (session == null)
-            return ClassOperationResult.Fail(ClassResult.NotFound);
-
-        if (session.HasAttendance || session.ClassStatus == ClassStatusRules.Closed)
-            return new ClassOperationResult(ClassResult.SessionLocked, session.ClassId);
-
-        var reason = (request.Reason ?? "").Trim();
-        var slot = await _repo.GetSlotAsync(request.SlotNumber);
-        var room = await _repo.GetRoomAsync(request.RoomId);
-        if (reason.Length == 0 || slot == null || room == null)
-            return new ClassOperationResult(ClassResult.InvalidSchedule, session.ClassId);
-
-        var classRoom = await _repo.GetByIdAsync(session.ClassId);
-        var newDate = request.NewDate.Date;
-        var busy = await _repo.GetBusyAsync(room.RoomId, classRoom?.TeacherId, newDate, newDate, excludeSessionId: session.SessionId);
-        var conflicts = busy.Where(b => b.SlotNumber == slot.SlotNumber).ToList();
-        if (conflicts.Count > 0)
-            return new ClassOperationResult(ClassResult.ScheduleConflict, session.ClassId, conflicts);
-
-        await _repo.RescheduleAsync(session.SessionId, newDate, slot, room);
-
-        var sent = await NotifyStudentsAsync(actorUserId, session, newDate, slot, room, reason);
-        return new ClassOperationResult(ClassResult.Success, session.ClassId, NotificationSent: sent);
-    }
-
     private async Task<ClassResult?> ValidateInfoAsync(ClassRoom info, int excludeClassId)
     {
         if (await _repo.CodeExistsAsync(info.Code, excludeClassId))
@@ -258,7 +212,7 @@ public class ClassService : IClassService
 
         if (info.TeacherId is int teacherId)
         {
-            var teacher = await _repo.GetUserAsync(teacherId);
+            var teacher = await _lookup.GetUserAsync(teacherId);
             if (teacher == null || teacher.Role != Roles.Teacher || teacher.Status != UserStatuses.Active)
                 return ClassResult.InvalidTeacher;
         }
@@ -273,33 +227,6 @@ public class ClassService : IClassService
         var wanted = planned.Select(p => (p.Date.Date, p.SlotNumber)).ToHashSet();
         var busy = await _repo.GetBusyAsync(roomId, teacherId, planned.Min(p => p.Date), planned.Max(p => p.Date), excludeClassId);
         return busy.Where(b => wanted.Contains((b.Date.Date, b.SlotNumber))).ToList();
-    }
-
-    private async Task<bool> NotifyStudentsAsync(int actorUserId, ClassSessionEditDto session, DateTime newDate, Slot slot, Room room, string reason)
-    {
-        var oldText = session.SlotNumber == null
-            ? session.Date.ToString("dd/MM/yyyy")
-            : $"{session.Date:dd/MM/yyyy} (Ca {session.SlotNumber}{(session.RoomName == null ? "" : ", phòng " + session.RoomName)})";
-        var form = new AnnouncementFormViewModel
-        {
-            Title = $"Đổi lịch buổi {session.Number} lớp {session.ClassCode}",
-            Body = $"Buổi {session.Number} của lớp {session.ClassCode} chuyển từ {oldText} sang {newDate:dd/MM/yyyy} "
-                   + $"({slot.Label} {slot.StartTime:HH\\:mm}–{slot.EndTime:HH\\:mm}, phòng {room.Name}). Lý do: {reason}.",
-            Audience = "Class",
-            TargetId = session.ClassId
-        };
-
-        try
-        {
-            var result = await _announcements.SendAsync(actorUserId, admin: true, form);
-            return result.Succeeded;
-        }
-        catch (Exception ex)
-        {
-            // Lịch đã đổi xong; lỗi gửi thông báo không được làm mất thay đổi đó.
-            _logger.LogWarning(ex, "Không gửi được thông báo đổi lịch buổi {SessionId}", session.SessionId);
-            return false;
-        }
     }
 
     private static void Normalize(ClassRoom info)

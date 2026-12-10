@@ -5,7 +5,7 @@ using SIMS.SimsDB.Entities;
 namespace SIMS.Tests.Unit.Classes;
 
 /// <summary>Repository giả trong RAM để test ClassService độc lập với database.</summary>
-internal sealed class FakeClassRepository : IClassRepository
+internal sealed class FakeClassRepository : IClassRepository, IClassLookupRepository
 {
     public List<ClassRoom> Classes { get; } = [];
     public List<ClassSession> Sessions { get; } = [];
@@ -143,9 +143,15 @@ internal sealed class FakeClassRepository : IClassRepository
             s.RoomId, s.Room, c.Status, SessionsWithAttendance.Contains(s.SessionId)));
     }
 
-    public Task RescheduleAsync(int sessionId, DateTime newDate, Slot slot, Room room)
+    public Task<List<DateTime>> GetOtherSessionDatesAsync(int classId, int excludeSessionId) =>
+        Task.FromResult(Sessions.Where(s => s.ClassId == classId && s.SessionId != excludeSessionId).Select(s => s.Date).ToList());
+
+    public Task RescheduleAsync(int sessionId, DateTime newDate, Slot slot, Room room, DateTime classStartDate, DateTime classEndDate)
     {
         RescheduleCalls++;
+        var classRoom = Classes.First(c => c.ClassId == Sessions.First(x => x.SessionId == sessionId).ClassId);
+        classRoom.StartDate = classStartDate;
+        classRoom.EndDate = classEndDate;
         var s = Sessions.First(x => x.SessionId == sessionId);
         s.Date = newDate;
         s.SlotId = slot.SlotId;

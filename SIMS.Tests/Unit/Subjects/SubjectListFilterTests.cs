@@ -16,18 +16,28 @@ public sealed class SubjectListFilterTests
         _repo.MajorOptionsResult = [new(1, "IT — CNTT"), new(2, "BA — QTKD")];
         _repo.ListResult =
         [
-            new SubjectListItemDto(10, "WEB301", "Lập trình Web", "ASP.NET Core MVC", 3, "CNTT", "PRG101", MajorId: 1, ClassCount: 2, ActiveClassCount: 1),
-            new SubjectListItemDto(11, "PRG101", "Lập trình cơ bản", null, 4, "CNTT", null, MajorId: 1, ClassCount: 1, ActiveClassCount: 0),
+            new SubjectListItemDto(10, "WEB301", "Lập trình Web", "ASP.NET Core MVC", 3, "CNTT", "PRG101", MajorId: 1, ClassCount: 2),
+            new SubjectListItemDto(11, "PRG101", "Lập trình cơ bản", null, 4, "CNTT", null, MajorId: 1, ClassCount: 1),
             new SubjectListItemDto(12, "MKT201", "Marketing căn bản", "Nghiên cứu thị trường", 3, "QTKD", null, MajorId: 2, ClassCount: 0),
             new SubjectListItemDto(13, "DB202", "Cơ sở dữ liệu", null, 2, "CNTT", "PRG101", MajorId: 1, ClassCount: 0)
+        ];
+        // Hôm nay (giờ máy) = 08/12/2026. WEB301: 1 lớp đang học + 1 lớp đã đóng; PRG101: 1 lớp đã đóng.
+        _repo.ClassSpans =
+        [
+            Span(10, "2026-11-01", "2026-12-31"),
+            Span(10, "2026-01-05", "2026-04-30"),
+            Span(11, "2026-01-05", "2026-04-30")
         ];
         _service = new SubjectService(_repo, new FixedTimeProvider(Now));
     }
 
+    private static SubjectClassSpan Span(int subjectId, string start, string end, int status = ClassStatusRules.NotStarted) =>
+        new(subjectId, DateTime.Parse(start), DateTime.Parse(end), status);
+
     private static string[] Codes(SubjectListViewModel page) => page.Rows.Select(s => s.Code).ToArray();
 
     [Fact]
-    public async Task NoFilter_ReturnsAllByCode_CountsOptions_AndUsesLocalToday()
+    public async Task NoFilter_ReturnsAllByCode_CountsOptions()
     {
         var page = await _service.GetListAsync(null);
 
@@ -36,7 +46,6 @@ public sealed class SubjectListFilterTests
             page.Counts[SubjectQuickFilter.NoClasses], page.Counts[SubjectQuickFilter.Teaching]));
         Assert.Equal([2, 3, 4], page.CreditOptions);
         Assert.Equal(2, page.Majors.Count);
-        Assert.Equal(new DateTime(2026, 12, 8), _repo.LastListToday);
     }
 
     [Theory]

@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using SIMS.Interfaces;
 using SIMS.Models;
 using SIMS.SimsDB;
-using SIMS.Services;
 using SIMS.SimsDB.Entities;
 
 namespace SIMS.Repositories;
@@ -18,34 +17,21 @@ public class SubjectRepository : ISubjectRepository
         _db = db;
     }
 
-    public Task<List<SubjectListItemDto>> GetAllAsync() =>
+    public Task<List<SubjectListItemDto>> GetListWithClassCountsAsync() =>
         (from s in _db.Subjects.AsNoTracking()
          join m in _db.Majors.AsNoTracking() on s.MajorId equals m.MajorId
          join p in _db.Subjects.AsNoTracking() on s.PrerequisiteId equals (int?)p.SubjectId into prereq
          from p in prereq.DefaultIfEmpty()
          orderby s.Code
-         select new SubjectListItemDto(s.SubjectId, s.Code, s.Name, s.Description, s.Credits, m.Name, p == null ? null : p.Code))
+         select new SubjectListItemDto(s.SubjectId, s.Code, s.Name, s.Description, s.Credits, m.Name, p == null ? null : p.Code,
+             s.MajorId,
+             _db.ClassRooms.Count(c => c.SubjectId == s.SubjectId)))
         .ToListAsync();
 
-    // "Đang học" giống ClassStatusRules.Compute: có đủ ngày thì theo ngày, thiếu ngày thì theo trạng thái đã lưu.
-    public Task<List<SubjectListItemDto>> GetListWithClassCountsAsync(DateTime today)
-    {
-        today = today.Date;
-        var tomorrow = today.AddDays(1);
-        return (from s in _db.Subjects.AsNoTracking()
-                join m in _db.Majors.AsNoTracking() on s.MajorId equals m.MajorId
-                join p in _db.Subjects.AsNoTracking() on s.PrerequisiteId equals (int?)p.SubjectId into prereq
-                from p in prereq.DefaultIfEmpty()
-                orderby s.Code
-                select new SubjectListItemDto(s.SubjectId, s.Code, s.Name, s.Description, s.Credits, m.Name, p == null ? null : p.Code,
-                    s.MajorId,
-                    _db.ClassRooms.Count(c => c.SubjectId == s.SubjectId),
-                    _db.ClassRooms.Count(c => c.SubjectId == s.SubjectId
-                        && (c.StartDate != null && c.EndDate != null
-                            ? c.StartDate < tomorrow && c.EndDate >= today
-                            : c.Status == ClassStatusRules.Ongoing))))
+    public Task<List<SubjectClassSpan>> GetClassSpansAsync() =>
+        _db.ClassRooms.AsNoTracking()
+            .Select(c => new SubjectClassSpan(c.SubjectId, c.StartDate, c.EndDate, c.Status))
             .ToListAsync();
-    }
 
     public Task<Subject?> GetByIdAsync(int id) =>
         _db.Subjects.FirstOrDefaultAsync(s => s.SubjectId == id);
@@ -81,7 +67,7 @@ public class SubjectRepository : ISubjectRepository
         await _db.ClassRooms.AnyAsync(c => c.SubjectId == subjectId)
         || await _db.Materials.AnyAsync(m => m.SubjectId == subjectId);
 
-    public Task AddAsync(Subject subject) => InTransactionAsync(async () =>
+    public Task AddAsync(Subject subject) => DbTransaction.RunAsync(_db, async () =>
     {
         _db.Subjects.Add(subject);
         await _db.SaveChangesAsync();
@@ -90,7 +76,7 @@ public class SubjectRepository : ISubjectRepository
         await _db.SaveChangesAsync();
     });
 
-    public Task UpdateAsync(Subject subject, int previousMajorId) => InTransactionAsync(async () =>
+    public Task UpdateAsync(Subject subject, int previousMajorId) => DbTransaction.RunAsync(_db, async () =>
     {
         _db.Subjects.Update(subject);
 
@@ -110,7 +96,7 @@ public class SubjectRepository : ISubjectRepository
         await _db.SaveChangesAsync();
     });
 
-    public Task DeleteAsync(Subject subject) => InTransactionAsync(async () =>
+    public Task DeleteAsync(Subject subject) => DbTransaction.RunAsync(_db, async () =>
     {
         var links = await _db.MajorSubjects.Where(ms => ms.SubjectId == subject.SubjectId).ToListAsync();
         _db.MajorSubjects.RemoveRange(links);
@@ -124,19 +110,4 @@ public class SubjectRepository : ISubjectRepository
         _db.Subjects.Remove(subject);
         await _db.SaveChangesAsync();
     });
-
-    // SQL Server: bọc trong giao dịch để môn và majors_subjects luôn khớp.
-    // InMemory (unit test) không hỗ trợ giao dịch nên chạy thẳng.
-    private async Task InTransactionAsync(Func<Task> work)
-    {
-        if (!_db.Database.IsRelational())
-        {
-            await work();
-            return;
-        }
-
-        await using var transaction = await _db.Database.BeginTransactionAsync();
-        await work();
-        await transaction.CommitAsync();
-    }
 }

@@ -8,7 +8,6 @@ namespace SIMS.Repositories;
 
 public class ClassRepository : IClassRepository
 {
-    private const string ActiveEnrollment = "Active";
     private readonly SimsDbContext _db;
 
     public ClassRepository(SimsDbContext db)
@@ -30,7 +29,7 @@ public class ClassRepository : IClassRepository
              m == null ? "—" : m.Name,
              s.Code, s.Name,
              t == null ? null : t.FullName,
-             _db.Enrollments.Count(e => e.ClassId == c.ClassId && e.Status == ActiveEnrollment),
+             _db.Enrollments.Count(e => e.ClassId == c.ClassId && e.Status == EnrollmentStatuses.Active),
              c.Capacity, c.Semester, c.Status,
              _db.ClassSessions.Count(cs => cs.ClassId == c.ClassId && cs.Date < today),
              _db.ClassSessions.Count(cs => cs.ClassId == c.ClassId),
@@ -54,7 +53,7 @@ public class ClassRepository : IClassRepository
             return null;
 
         var students = await (from e in _db.Enrollments.AsNoTracking()
-                              where e.ClassId == classId && e.Status == ActiveEnrollment
+                              where e.ClassId == classId && e.Status == EnrollmentStatuses.Active
                               join u in _db.Users.AsNoTracking() on e.UserId equals u.UserId
                               orderby u.FullName
                               select new ClassStudentDto(u.UserId, u.StudentCode, u.FullName, u.Email))
@@ -111,14 +110,6 @@ public class ClassRepository : IClassRepository
     public Task<int?> GetSubjectMajorIdAsync(int subjectId) =>
         _db.Subjects.Where(s => s.SubjectId == subjectId).Select(s => (int?)s.MajorId).FirstOrDefaultAsync();
 
-    public Task<User?> GetUserAsync(int userId) => _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId);
-
-    public Task<Room?> GetRoomAsync(int roomId) => _db.Rooms.AsNoTracking().FirstOrDefaultAsync(r => r.RoomId == roomId);
-
-    public Task<Slot?> GetSlotAsync(int slotNumber) => _db.Slots.AsNoTracking().FirstOrDefaultAsync(s => s.SlotNumber == slotNumber);
-
-    public Task<List<Slot>> GetSlotsAsync() => _db.Slots.AsNoTracking().OrderBy(s => s.SlotNumber).ToListAsync();
-
     public async Task<List<ScheduleConflictDto>> GetBusyAsync(int? roomId, int? teacherId, DateTime from, DateTime to,
         int? excludeClassId = null, int? excludeSessionId = null)
     {
@@ -147,7 +138,7 @@ public class ClassRepository : IClassRepository
     }
 
     public Task<int> CountActiveStudentsAsync(int classId) =>
-        _db.Enrollments.CountAsync(e => e.ClassId == classId && e.Status == ActiveEnrollment);
+        _db.Enrollments.CountAsync(e => e.ClassId == classId && e.Status == EnrollmentStatuses.Active);
 
     public async Task<List<PlannedSession>> GetSessionSlotsFromAsync(int classId, DateTime fromDate)
     {
@@ -171,7 +162,7 @@ public class ClassRepository : IClassRepository
                   where s.ClassId == classId
                   select a).AnyAsync();
 
-    public Task AddAsync(ClassRoom classRoom, IReadOnlyList<ClassSession> sessions) => InTransactionAsync(async () =>
+    public Task AddAsync(ClassRoom classRoom, IReadOnlyList<ClassSession> sessions) => DbTransaction.RunAsync(_db, async () =>
     {
         _db.ClassRooms.Add(classRoom);
         await _db.SaveChangesAsync();
@@ -188,7 +179,7 @@ public class ClassRepository : IClassRepository
         await _db.SaveChangesAsync();
     }
 
-    public Task DeleteAsync(ClassRoom classRoom) => InTransactionAsync(async () =>
+    public Task DeleteAsync(ClassRoom classRoom) => DbTransaction.RunAsync(_db, async () =>
     {
         var sessions = await _db.ClassSessions.Where(s => s.ClassId == classRoom.ClassId).ToListAsync();
         _db.ClassSessions.RemoveRange(sessions);
@@ -215,8 +206,15 @@ public class ClassRepository : IClassRepository
                 row.RoomId, row.Room, row.Status, row.HasAttendance);
     }
 
-    // Cập nhật đủ 2 bộ cột lịch (SlotId/RoomId và SlotNumber/StartTime/EndTime/Room) và ngày bắt đầu/kết thúc lớp.
-    public Task RescheduleAsync(int sessionId, DateTime newDate, Slot slot, Room room) => InTransactionAsync(async () =>
+    public Task<List<DateTime>> GetOtherSessionDatesAsync(int classId, int excludeSessionId) =>
+        _db.ClassSessions.AsNoTracking()
+            .Where(s => s.ClassId == classId && s.SessionId != excludeSessionId)
+            .Select(s => s.Date)
+            .ToListAsync();
+
+    // Cập nhật đủ 2 bộ cột lịch (SlotId/RoomId và SlotNumber/StartTime/EndTime/Room) và ngày bắt đầu/kết thúc lớp
+    // do service tính; repository chỉ ghi, không tự quyết ngày của lớp.
+    public Task RescheduleAsync(int sessionId, DateTime newDate, Slot slot, Room room, DateTime classStartDate, DateTime classEndDate) => DbTransaction.RunAsync(_db, async () =>
     {
         var session = await _db.ClassSessions.FirstAsync(s => s.SessionId == sessionId);
         session.Date = newDate.Date;
@@ -226,26 +224,10 @@ public class ClassRepository : IClassRepository
         session.EndTime = slot.EndTime;
         session.RoomId = room.RoomId;
         session.Room = room.Name;
-        await _db.SaveChangesAsync();
 
         var classRoom = await _db.ClassRooms.FirstAsync(c => c.ClassId == session.ClassId);
-        var dates = await _db.ClassSessions.Where(s => s.ClassId == session.ClassId).Select(s => s.Date).ToListAsync();
-        classRoom.StartDate = dates.Min();
-        classRoom.EndDate = dates.Max();
+        classRoom.StartDate = classStartDate;
+        classRoom.EndDate = classEndDate;
         await _db.SaveChangesAsync();
     });
-
-    // SQL Server: bọc trong giao dịch để lớp và các buổi luôn khớp. InMemory không hỗ trợ giao dịch nên chạy thẳng.
-    private async Task InTransactionAsync(Func<Task> work)
-    {
-        if (!_db.Database.IsRelational())
-        {
-            await work();
-            return;
-        }
-
-        await using var transaction = await _db.Database.BeginTransactionAsync();
-        await work();
-        await transaction.CommitAsync();
-    }
 }
