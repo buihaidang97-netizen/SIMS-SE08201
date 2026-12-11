@@ -11,5 +11,8 @@ public interface IOtpService
     int GetResendCooldownSeconds(PendingOtp pending);
     OtpViewModel BuildViewModel(PendingOtp pending);
     void Clear();
+    void MarkResetVerified(string email);
+    string? GetVerifiedResetEmail();
+    void ClearResetVerified();
 }
 

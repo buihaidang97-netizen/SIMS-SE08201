@@ -8,6 +8,7 @@ namespace SIMS.Services;
 public class OtpService : IOtpService
 {
     private const string PendingKey = "pending_otp";
+    private const string ResetOkKey = "reset_ok";
     private const int OtpLength = 6;
     private const int MaxAttempts = 5;
     private static readonly TimeSpan OtpLifetime = TimeSpan.FromMinutes(2);
@@ -15,11 +16,13 @@ public class OtpService : IOtpService
 
     private readonly IHttpContextAccessor _http;
     private readonly IEmailSender _email;
+    private readonly IPasswordHasher _hasher;
 
-    public OtpService(IHttpContextAccessor http, IEmailSender email)
+    public OtpService(IHttpContextAccessor http, IEmailSender email, IPasswordHasher? hasher = null)
     {
         _http = http;
         _email = email;
+        _hasher = hasher ?? new BCryptPasswordHasher();
     }
 
     private ISession Session => _http.HttpContext?.Session
@@ -53,7 +56,7 @@ public class OtpService : IOtpService
             LastSentAtUtc = now,
             FullName = "Người Thử",
             Phone = "0900000000",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("preview123")
+            PasswordHash = _hasher.Hash("preview123")
         };
         Save(pending);
 
@@ -120,6 +123,15 @@ public class OtpService : IOtpService
 
     /// <summary>Xóa phiên OTP khỏi Session sau khi xác minh xong hoặc hết hiệu lực.</summary>
     public void Clear() => Session.Remove(PendingKey);
+
+    /// <summary>Đánh dấu email đã xác minh OTP thành công cho luồng đặt lại mật khẩu.</summary>
+    public void MarkResetVerified(string email) => Session.SetString(ResetOkKey, email);
+
+    /// <summary>Lấy email đã xác minh OTP đặt lại mật khẩu từ Session (null nếu chưa xác minh).</summary>
+    public string? GetVerifiedResetEmail() => Session.GetString(ResetOkKey);
+
+    /// <summary>Xóa trạng thái đặt lại mật khẩu khỏi Session sau khi hoàn tất.</summary>
+    public void ClearResetVerified() => Session.Remove(ResetOkKey);
 
     private void Save(PendingOtp pending) =>
         Session.SetString(PendingKey, JsonSerializer.Serialize(pending));

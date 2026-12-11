@@ -5,6 +5,7 @@ using SIMS.SimsDB.Entities;
 
 namespace SIMS.Repositories;
 
+/// <summary>Adapter Pattern: dịch các lời gọi nghiệp vụ từ UserService sang truy vấn LINQ của EF Core trên SimsDbContext.</summary>
 public class UserRepository : IUserRepository
 {
     private readonly SimsDbContext _db;
@@ -23,6 +24,7 @@ public class UserRepository : IUserRepository
     public Task<List<User>> GetAllAsync() =>
         _db.Users.OrderBy(u => u.UserId).ToListAsync();
 
+    /// <summary>Tìm kiếm người dùng theo tên/email/MSSV và lọc theo vai trò, trạng thái, chuyên ngành (có giới hạn tập trạng thái cho phép).</summary>
     public Task<List<User>> SearchAsync(
         string? query,
         string? role,
@@ -59,6 +61,7 @@ public class UserRepository : IUserRepository
     public Task<int> CountByStatusAsync(string status) =>
         _db.Users.AsNoTracking().CountAsync(u => u.Status == status);
 
+    /// <summary>Xóa các đơn Pending/Rejected quá mốc cutoff (tuyệt đối không chạm tài khoản Active/Inactive).</summary>
     public async Task<int> DeleteExpiredRejectedAsync(DateTime cutoff)
     {
         var expired = await _db.Users

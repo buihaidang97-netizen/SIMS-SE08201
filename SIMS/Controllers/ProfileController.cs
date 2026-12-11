@@ -24,6 +24,7 @@ public class ProfileController : Controller
     private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     private bool IsOnboarding => User.HasClaim("profile_incomplete", "true");
 
+    /// <summary>Hiển thị hồ sơ cá nhân hiện tại (khóa Họ tên, MSSV, Chuyên ngành nếu sinh viên đã hoàn tất đăng ký).</summary>
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -52,6 +53,7 @@ public class ProfileController : Controller
         });
     }
 
+    /// <summary>Lưu cập nhật hồ sơ: chặn ghi đè 3 trường định danh của sinh viên phía server, gỡ cờ profile_incomplete khi hoàn tất.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index(ProfileViewModel form)
@@ -168,9 +170,11 @@ public class ProfileController : Controller
         }
     }
 
+    /// <summary>Mở trang đổi mật khẩu cá nhân.</summary>
     [HttpGet]
     public IActionResult ChangePassword() => View(new ChangePasswordViewModel());
 
+    /// <summary>Xử lý đổi mật khẩu: bắt buộc nhập đúng mật khẩu hiện tại (BCrypt) trước khi cập nhật mật khẩu mới.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangePassword(ChangePasswordViewModel form)

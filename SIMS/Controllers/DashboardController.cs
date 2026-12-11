@@ -16,6 +16,7 @@ public class DashboardController : Controller
         _dashboard = dashboard;
     }
 
+    /// <summary>Đọc UserId và Role từ Cookie đăng nhập rồi gọi DashboardService tổng hợp số liệu theo đúng vai trò.</summary>
     public async Task<IActionResult> Index()
     {
         var idText = User.FindFirstValue(ClaimTypes.NameIdentifier);

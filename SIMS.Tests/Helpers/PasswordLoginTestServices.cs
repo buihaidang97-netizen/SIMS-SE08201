@@ -11,6 +11,7 @@ internal static class PasswordLoginTestServices
     public static IServiceCollection AddPasswordLoginForTests(this IServiceCollection services)
     {
         services.AddHttpContextAccessor();
+        services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddScoped<IMajorRepository, MajorRepository>();
         services.AddScoped<IMajorService, MajorService>();
         services.AddScoped<UserService>();

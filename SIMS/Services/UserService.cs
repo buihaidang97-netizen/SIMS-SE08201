@@ -6,18 +6,20 @@ namespace SIMS.Services;
 public class UserService : IUserService, IAuthUserService, IProfileService
 {
     private readonly IUserRepository _users;
+    private readonly IPasswordHasher _hasher;
 
-    public UserService(IUserRepository users)
+    public UserService(IUserRepository users, IPasswordHasher? hasher = null)
     {
         _users = users;
+        _hasher = hasher ?? new BCryptPasswordHasher();
     }
 
-    /// <summary>Xác thực email và mật khẩu bằng BCrypt; trả về null nếu sai.</summary>
+    /// <summary>Xác thực email và mật khẩu bằng IPasswordHasher; trả về null nếu sai.</summary>
     public async Task<User?> LoginAsync(string email, string password)
     {
         var user = await _users.GetByEmailAsync(email);
         if (user == null) return null;
-        return BCrypt.Net.BCrypt.Verify(password, user.HashPassword) ? user : null;
+        return _hasher.Verify(password, user.HashPassword) ? user : null;
     }
 
     public Task<bool> EmailExistsAsync(string email) => _users.EmailExistsAsync(email);
@@ -46,9 +48,9 @@ public class UserService : IUserService, IAuthUserService, IProfileService
 
     public Task<User?> GetByIdAsync(int id) => _users.GetByIdAsync(id);
 
-    /// <summary>Tạo người dùng mới; chặn trùng email/MSSV và băm mật khẩu bằng BCrypt.</summary>
+    /// <summary>Tạo người dùng mới; chặn trùng email/MSSV và băm mật khẩu qua IPasswordHasher.</summary>
     public Task CreateAsync(User user, string password) =>
-        CreateWithHashAsync(user, BCrypt.Net.BCrypt.HashPassword(password));
+        CreateWithHashAsync(user, _hasher.Hash(password));
 
     /// <summary>Tạo người dùng mới với mật khẩu đã băm sẵn (dùng cho luồng xác minh OTP).</summary>
     public async Task CreateWithHashAsync(User user, string passwordHash)
@@ -77,7 +79,7 @@ public class UserService : IUserService, IAuthUserService, IProfileService
             throw new InvalidOperationException($"Mã sinh viên {user.StudentCode} đã được đăng ký.");
 
         if (!string.IsNullOrWhiteSpace(newPassword))
-            user.HashPassword = BCrypt.Net.BCrypt.HashPassword(newPassword);
+            user.HashPassword = _hasher.Hash(newPassword);
         user.UpdatedAt = DateTime.Now;
         await _users.UpdateAsync(user);
     }
@@ -99,10 +101,10 @@ public class UserService : IUserService, IAuthUserService, IProfileService
     public async Task<bool> ChangePasswordAsync(int id, string currentPassword, string newPassword)
     {
         var user = await _users.GetByIdAsync(id);
-        if (user == null || !BCrypt.Net.BCrypt.Verify(currentPassword, user.HashPassword))
+        if (user == null || !_hasher.Verify(currentPassword, user.HashPassword))
             return false;
 
-        user.HashPassword = BCrypt.Net.BCrypt.HashPassword(newPassword);
+        user.HashPassword = _hasher.Hash(newPassword);
         await _users.UpdateAsync(user);
         return true;
     }
@@ -121,7 +123,7 @@ public class UserService : IUserService, IAuthUserService, IProfileService
             // Sinh viên tự đăng ký qua Google nằm ở hàng chờ phê duyệt (Pending) cho tới khi Admin duyệt.
             Status = UserStatuses.Pending,
             // Tài khoản social không dùng mật khẩu — đặt hash ngẫu nhiên để không ai login bằng password.
-            HashPassword = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N"))
+            HashPassword = _hasher.Hash(Guid.NewGuid().ToString("N"))
         };
         await _users.AddAsync(user);
         return user;

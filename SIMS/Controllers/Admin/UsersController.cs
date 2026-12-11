@@ -19,7 +19,7 @@ public class UsersController : Controller
         _majors = majors;
     }
 
-    // Chỉ hiển thị tài khoản ĐÃ TRONG HỆ THỐNG (Active / Inactive — cơ chế Khóa / Mở khóa).
+    /// <summary>Hiển thị danh sách tài khoản ĐÃ TRONG HỆ THỐNG (Active / Inactive) có tìm kiếm và lọc đa tiêu chí.</summary>
     public async Task<IActionResult> Index(string? q, string? role, string? status, int? majorId)
     {
         var safeStatus = status is UserStatuses.Active or UserStatuses.Inactive ? status : null;
@@ -36,7 +36,7 @@ public class UsersController : Controller
         return View(vm);
     }
 
-    // Danh sách đăng ký CHƯA VÀO HỆ THỐNG (Pending / Rejected — cơ chế Phê duyệt / Từ chối / Xóa đơn).
+    /// <summary>Hiển thị hàng chờ phê duyệt đăng ký (Pending / Rejected) để Admin duyệt, từ chối hoặc xóa đơn.</summary>
     public async Task<IActionResult> Pending(string? q, string? status, int? majorId)
     {
         var safeStatus = status is UserStatuses.Pending or UserStatuses.Rejected ? status : null;
@@ -52,12 +52,14 @@ public class UsersController : Controller
         return View(vm);
     }
 
+    /// <summary>Mở form tạo tài khoản mới (nạp danh sách chuyên ngành từ DB).</summary>
     [HttpGet]
     public async Task<IActionResult> Create() => View(new UserFormViewModel
     {
         Majors = await _majors.GetAllAsync()
     });
 
+    /// <summary>Lưu tài khoản mới do Admin tạo; chặn trùng Email/MSSV và chỉ gắn chuyên ngành cho vai trò Student.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(UserFormViewModel form)
@@ -97,6 +99,7 @@ public class UsersController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Mở form chỉnh sửa thông tin người dùng theo mã.</summary>
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
@@ -116,6 +119,7 @@ public class UsersController : Controller
         });
     }
 
+    /// <summary>Lưu thông tin người dùng sau khi Admin sửa; chỉ băm lại mật khẩu khi có nhập mới.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(UserFormViewModel form)
@@ -155,6 +159,7 @@ public class UsersController : Controller
             : RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Đổi trạng thái tài khoản (Phê duyệt → Active, Từ chối → Rejected, Khóa → Inactive); chặn tự khóa chính mình.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetStatus(int id, string status, string? returnTo = null)
@@ -183,6 +188,7 @@ public class UsersController : Controller
         return RedirectToAction(targetAction);
     }
 
+    /// <summary>Bật/tắt nhanh trạng thái Khóa (Inactive) và Mở khóa (Active) cho tài khoản trong hệ thống.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleStatus(int id)
@@ -198,6 +204,7 @@ public class UsersController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Xóa tài khoản hoặc đơn đăng ký (chặn Admin tự xóa chính mình).</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id, string? returnTo = null)

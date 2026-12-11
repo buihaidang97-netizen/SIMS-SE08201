@@ -8,6 +8,7 @@ namespace SIMS.Tests;
 
 public class AuthorizationTests
 {
+    /// <summary>Kiểm tra UsersController bắt buộc gắn [Authorize(Roles = "ADMIN")] để chặn Teacher và Student.</summary>
     [Fact]
     public void UsersController_RestrictedToAdmin()
     {
@@ -20,12 +21,14 @@ public class AuthorizationTests
         Assert.Equal(Roles.Admin, attr!.Roles);
     }
 
+    /// <summary>Kiểm tra DashboardController bắt buộc đã đăng nhập ([Authorize]).</summary>
     [Fact]
     public void DashboardController_RequiresLogin()
     {
         Assert.NotEmpty(typeof(DashboardController).GetCustomAttributes(typeof(AuthorizeAttribute), true));
     }
 
+    /// <summary>Kiểm tra ProfileController bắt buộc đã đăng nhập ([Authorize]).</summary>
     [Fact]
     public void ProfileController_RequiresLogin()
     {

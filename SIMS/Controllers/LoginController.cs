@@ -9,13 +9,12 @@ namespace SIMS.Controllers;
 
 public class LoginController : Controller
 {
-    private const string ResetOkKey = "reset_ok";
-
     private readonly IAuthUserService _users;
     private readonly IMajorService _majors;
     private readonly IOtpService _otp;
     private readonly IAuthCookieService _cookie;
     private readonly IFirebaseTokenVerifier _firebase;
+    private readonly IPasswordHasher _hasher;
     private readonly IWebHostEnvironment _env;
 
     public LoginController(
@@ -24,6 +23,7 @@ public class LoginController : Controller
         IOtpService otp,
         IAuthCookieService cookie,
         IFirebaseTokenVerifier firebase,
+        IPasswordHasher hasher,
         IWebHostEnvironment env)
     {
         _users = users;
@@ -31,6 +31,7 @@ public class LoginController : Controller
         _otp = otp;
         _cookie = cookie;
         _firebase = firebase;
+        _hasher = hasher;
         _env = env;
     }
 
@@ -45,6 +46,7 @@ public class LoginController : Controller
         Majors = await _majors.GetAllAsync()
     };
 
+    /// <summary>Mở trang đăng nhập (nếu đã đăng nhập thì chuyển thẳng sang Dashboard).</summary>
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -53,6 +55,7 @@ public class LoginController : Controller
         return View("Auth", await BuildAuthVmAsync("login"));
     }
 
+    /// <summary>Xử lý đăng nhập: kiểm tra mật khẩu BCrypt, nếu chưa Active chuyển sang AccountStatus, ngược lại cấp Cookie vào Dashboard.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index([Bind(Prefix = "Login")] LoginViewModel login)
@@ -77,6 +80,7 @@ public class LoginController : Controller
         return RedirectToAction("Index", "Dashboard");
     }
 
+    /// <summary>Mở giao diện sổ tay ở chế độ đăng ký (nạp danh sách chuyên ngành động từ DB).</summary>
     [HttpGet]
     public async Task<IActionResult> Register()
     {
@@ -85,6 +89,7 @@ public class LoginController : Controller
         return View("Auth", await BuildAuthVmAsync("register"));
     }
 
+    /// <summary>Xử lý form đăng ký: kiểm tra trùng Email/MSSV, băm mật khẩu BCrypt trước khi lưu Session và phát mã OTP 6 số.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register([Bind(Prefix = "Register")] RegisterViewModel register)
@@ -113,11 +118,12 @@ public class LoginController : Controller
             Phone = register.Phone.Trim(),
             StudentCode = string.IsNullOrWhiteSpace(register.StudentCode) ? null : register.StudentCode.Trim().ToUpperInvariant(),
             MajorId = register.MajorId,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(register.Password)
+            PasswordHash = _hasher.Hash(register.Password)
         });
         return RedirectToAction(nameof(Otp));
     }
 
+    /// <summary>Hiển thị màn hình nhập mã OTP 6 số đang chờ trong Session.</summary>
     [HttpGet]
     public IActionResult Otp()
     {
@@ -127,6 +133,7 @@ public class LoginController : Controller
         return View(_otp.BuildViewModel(pending));
     }
 
+    /// <summary>Xác minh mã OTP: xử lý hết hạn/sai quá 5 lần; nếu đúng thì tạo tài khoản Pending (đăng ký) hoặc mở trang đặt lại mật khẩu.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Otp(string code)
@@ -194,7 +201,7 @@ public class LoginController : Controller
         }
 
         _otp.Clear();
-        HttpContext.Session.SetString(ResetOkKey, pending.Email);
+        _otp.MarkResetVerified(pending.Email);
         var reset = Url.Action(nameof(ResetPassword));
         return ajax ? Json(new { ok = true, redirect = reset }) : Redirect(reset!);
     }
@@ -207,6 +214,7 @@ public class LoginController : Controller
         return View("Otp", _otp.CreatePreview());
     }
 
+    /// <summary>Gửi lại mã OTP mới sau khi hết thời gian chờ cooldown 45 giây.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResendOtp()
@@ -226,6 +234,7 @@ public class LoginController : Controller
         return RedirectToAction(nameof(Otp));
     }
 
+    /// <summary>Mở trang quên mật khẩu.</summary>
     [HttpGet]
     public IActionResult Forgot()
     {
@@ -234,6 +243,7 @@ public class LoginController : Controller
         return View(new ForgotPasswordViewModel());
     }
 
+    /// <summary>Kiểm tra email tồn tại và gửi mã OTP phục vụ đặt lại mật khẩu.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Forgot(ForgotPasswordViewModel model)
@@ -251,21 +261,23 @@ public class LoginController : Controller
         return RedirectToAction(nameof(Otp));
     }
 
+    /// <summary>Mở trang nhập mật khẩu mới sau khi đã xác minh OTP thành công.</summary>
     [HttpGet]
     public IActionResult ResetPassword()
     {
-        var email = HttpContext.Session.GetString(ResetOkKey);
+        var email = _otp.GetVerifiedResetEmail();
         if (string.IsNullOrEmpty(email))
             return RedirectToAction(nameof(Forgot));
         ViewData["Email"] = email;
         return View(new ResetPasswordViewModel());
     }
 
+    /// <summary>Lưu mật khẩu mới (băm BCrypt) và xóa phiên đặt lại mật khẩu.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
     {
-        var email = HttpContext.Session.GetString(ResetOkKey);
+        var email = _otp.GetVerifiedResetEmail();
         if (string.IsNullOrEmpty(email))
             return RedirectToAction(nameof(Forgot));
 
@@ -276,17 +288,18 @@ public class LoginController : Controller
         var user = await _users.GetByEmailAsync(email);
         if (user == null)
         {
-            HttpContext.Session.Remove(ResetOkKey);
+            _otp.ClearResetVerified();
             TempData["AuthError"] = "Không tìm thấy tài khoản.";
             return RedirectToAction(nameof(Index));
         }
 
         await _users.UpdateAsync(user, model.Password);
-        HttpContext.Session.Remove(ResetOkKey);
+        _otp.ClearResetVerified();
         TempData["AuthOk"] = "Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.";
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Xử lý đăng nhập Google qua Firebase: xác thực token, tạo hoặc lấy tài khoản, ép bổ sung hồ sơ nếu chưa đủ thông tin.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Firebase(string idToken, bool rulesViewed, bool acceptRules)
@@ -329,6 +342,7 @@ public class LoginController : Controller
         return RedirectToAction("Index", "Dashboard");
     }
 
+    /// <summary>Hiển thị trạng thái tài khoản chưa kích hoạt (Pending / Inactive / Rejected); nếu Admin vừa duyệt thì tự chuyển vào Dashboard.</summary>
     [Authorize]
     [HttpGet]
     public async Task<IActionResult> AccountStatus()
@@ -356,11 +370,13 @@ public class LoginController : Controller
         return View();
     }
 
+    /// <summary>Đăng xuất, xóa Cookie phiên hiện tại và quay về trang đăng nhập.</summary>
     public async Task<IActionResult> Logout()
     {
         await _cookie.SignOutAsync();
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Hiển thị trang báo từ chối truy cập khi người dùng không đủ quyền.</summary>
     public IActionResult Denied() => View();
 }
