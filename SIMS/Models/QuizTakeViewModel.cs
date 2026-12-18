@@ -1,5 +1,6 @@
 namespace SIMS.Models;
 
+// [VIEWMODEL TRANG LÀM QUIZ] -> Views/Submission/Quiz.cshtml. Câu hỏi KHÔNG chứa đáp án đúng.
 public sealed class QuizTakeViewModel
 {
     public required AssignmentDetailDto Assignment { get; init; }

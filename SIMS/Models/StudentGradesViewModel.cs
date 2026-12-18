@@ -1,5 +1,7 @@
 namespace SIMS.Models;
 
+// [VIEWMODEL BẢNG ĐIỂM SV] -> Views/Submission/Grades.cshtml.
+// Rank: XẾP LOẠI theo điểm TB thang 10: >= 9 Xuất sắc, >= 8 Giỏi, >= 6.5 Khá, >= 5 Trung bình, còn lại Yếu.
 public sealed class StudentGradesViewModel
 {
     public IReadOnlyList<StudentGradeGroup> Groups { get; init; } = [];

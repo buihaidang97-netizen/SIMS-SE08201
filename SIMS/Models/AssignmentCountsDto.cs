@@ -1,4 +1,5 @@
+// khai báo namespace model
 namespace SIMS.Models;
 
-/// <summary>Sĩ số (Student Active), số bài đã nộp và đã có điểm của một bài tập.</summary>
+// thống kê bài tập: sĩ số, số bài đã nộp, số bài đã chấm
 public sealed record AssignmentCountsDto(int StudentCount, int SubmittedCount, int GradedCount);

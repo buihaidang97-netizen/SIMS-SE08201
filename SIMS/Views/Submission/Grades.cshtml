@@ -1,4 +1,11 @@
 @model StudentGradesViewModel
+@* ===================================================================================== *@
+@* [VIEW BẢNG ĐIỂM SINH VIÊN]  URL: /Submission/Grades -> SubmissionController.Grades                 *@
+@* Model: StudentGradesViewModel (SubmissionService.GetGradesAsync)                                  *@
+@* Gồm: 3 thẻ (Điểm TB tích lũy + xếp loại, số bài có điểm, tín chỉ) | lọc theo lớp/tìm kiếm         *@
+@*      | mỗi lớp 1 bảng điểm + điểm TB của lớp                                                    *@
+@* Điểm TB quy về thang 10: điểm × 10 / thang điểm; CHỈ tính bài đã được phép xem điểm.              *@
+@* ===================================================================================== *@
 @{
     ViewData["Title"] = "Bảng điểm";
     const string th = "whitespace-nowrap px-4 py-2.5";
@@ -8,12 +15,15 @@
     <p class="text-sm text-slate-500">Điểm từng bài tập; trung bình quy về thang 10 và chỉ tính bài đã có điểm được công bố.</p>
 </div>
 
+@* ---------- 3 THẺ TỔNG QUAN ---------- *@
+@* Rank = xếp loại: >= 9 Xuất sắc, >= 8 Giỏi, >= 6.5 Khá, >= 5 Trung bình, còn lại Yếu. *@
 <div class="mb-4 grid gap-3 sm:grid-cols-3">
     <div class="card-v p-4"><div class="text-xs text-slate-500">Điểm TB tích lũy</div><div class="mt-1 text-2xl font-bold text-emerald-700">@(Model.OverallAverage10?.ToString("0.00") ?? "—")</div><div class="text-xs text-slate-400">@Model.Rank</div></div>
     <div class="card-v p-4"><div class="text-xs text-slate-500">Bài đã có điểm</div><div class="mt-1 text-2xl font-bold text-slate-900">@Model.ScoredCount<span class="text-base font-medium text-slate-400">/@Model.TotalCount</span></div></div>
     <div class="card-v p-4"><div class="text-xs text-slate-500">Tín chỉ đang học</div><div class="mt-1 text-2xl font-bold text-slate-900">@Model.Credits</div></div>
 </div>
 
+@* ---------- LỌC (GET ?classId=&search=) ---------- *@
 <form method="get" class="mb-4 flex flex-wrap items-center gap-2">
     <select name="classId" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
         <option value="">Tất cả lớp</option>
@@ -30,10 +40,12 @@
 {
     <div class="card-v p-8 text-center text-sm text-slate-400">Chưa có bài tập nào.</div>
 }
+@* ---------- MỖI LỚP 1 BẢNG ---------- *@
 <div class="space-y-4">
     @foreach (var g in Model.Groups)
     {
         <div class="card-v overflow-hidden">
+            @* Tiêu đề nhóm: mã lớp, môn, điểm TB của lớp (thang 10). *@
             <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                 <div><span class="font-mono font-bold text-emerald-700">@g.ClassCode</span> <span class="text-sm text-slate-600">· @g.SubjectName</span></div>
                 <div class="text-sm text-slate-500">TB: <b class="text-slate-900">@(g.Average10?.ToString("0.00") ?? "—")</b></div>
@@ -48,6 +60,7 @@
                             <td class="px-4 py-2.5 text-slate-600">@AssignmentTypes.Label(item.Row.Type)</td>
                             <td class="px-4 py-2.5 whitespace-nowrap tabular-nums text-slate-600">@item.Row.Deadline.ToString("dd/MM/yyyy")</td>
                             <td class="px-4 py-2.5"><partial name="_StatusBadge" model="item" /></td>
+                            @* VisibleScore = null khi chưa công bố -> hiện "—" (không lộ điểm). *@
                             <td class="px-4 py-2.5 font-semibold tabular-nums">@(item.VisibleScore is { } sc ? $"{sc:0.##}/{item.Row.MaxScore:0.##}" : "—")</td>
                         </tr>
                     }

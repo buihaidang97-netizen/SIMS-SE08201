@@ -3,6 +3,9 @@ using SIMS.SimsDB.Entities;
 
 namespace SIMS.Interfaces;
 
+// [INTERFACE REPOSITORY BÀI NỘP] Cài đặt: SIMS/Repositories/SubmissionRepository.cs
+// Dùng ở SubmissionService và GradingService.
+
 /// <summary>Truy cập bài nộp và câu trả lời quiz.</summary>
 public interface ISubmissionRepository
 {
@@ -12,9 +15,13 @@ public interface ISubmissionRepository
     /// <summary>Tổng tín chỉ các môn của lớp đang ghi danh Active.</summary>
     Task<int> GetActiveCreditsAsync(int studentId);
 
+    // Bài nộp của SV cho 1 bài tập (có tracking).
     Task<Submission?> FindAsync(int assignmentId, int studentId);
+    // Bài nộp theo Id (có tracking, để chấm).
     Task<Submission?> FindByIdAsync(int submissionId);
+    // Bài nộp + thông tin SV (chỉ đọc).
     Task<SubmissionInfoDto?> GetInfoAsync(int submissionId);
+    // Câu trả lời quiz.
     Task<List<SubmissionDetail>> GetDetailsAsync(int submissionId);
 
     /// <summary>Sinh viên Active của lớp + bài nộp; thêm cả người đã rút lớp nhưng còn bài nộp.</summary>

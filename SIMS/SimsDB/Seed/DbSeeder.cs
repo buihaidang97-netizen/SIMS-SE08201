@@ -1,4 +1,4 @@
-using SIMS.SimsDB.Entities;
+ using SIMS.SimsDB.Entities;
 
 namespace SIMS.SimsDB.Seed;
 

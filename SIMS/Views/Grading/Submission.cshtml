@@ -1,24 +1,46 @@
+@* khai báo kiểu dữ liệu (model) mà view này nhận từ GradingController.Submission *@
 @model GradeSubmissionViewModel
+@* ===================================================================================== *@
+@* [VIEW CHẤM 1 BÀI NỘP - GV]  URL: /Grading/Submission/{submissionId} -> GradingController.Submission *@
+@* Cột trái:  - Quiz: bài làm + đúng/sai (_QuizReview)                                              *@
+@*            - Tự luận: KHUNG VẼ CHẤM (PDF hiển thị bằng pdf.js + canvas vẽ, JS: grading-canvas.js) *@
+@*              + ghi chú của SV                                                                   *@
+@* Cột phải:  FORM CHẤM ĐIỂM (điểm, nhận xét, gỡ bản đã chấm) -> POST /Grading/Grade                *@
+@* Đầu trang: nút "SV trước / SV tiếp" để chấm liên tục.                                           *@
+@* ===================================================================================== *@
 @{
+    // a = thông tin bài tập (viết tắt cho gọn)
     var a = Model.Assignment;
+    // s = thông tin bài nộp của sinh viên
     var s = Model.Submission;
+    // tiêu đề tab trình duyệt
     ViewData["Title"] = "Chấm bài — " + s.FullName;
+    // class CSS dùng chung cho ô nhập
     const string input = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none";
+    // class CSS dùng chung cho nút SV trước / SV tiếp
     const string navBtn = "inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 hover:bg-slate-50";
 }
+@* hiện banner thông báo (thành công / cảnh báo / lỗi) từ TempData *@
 <partial name="~/Views/Class/_Messages.cshtml" />
 
+@* ---------- ĐẦU TRANG: tên SV, thời điểm nộp, nút chuyển bài ---------- *@
 <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
     <div>
+        @* link quay lại bảng chấm của bài tập *@
         <a asp-action="Index" asp-route-id="@a.AssignmentId" class="mb-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-emerald-700"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Bảng chấm — @a.Title</a>
+        @* họ tên và mã sinh viên *@
         <h2 class="text-lg font-bold text-slate-900">@s.FullName <span class="font-mono text-sm font-medium text-slate-500">@s.StudentCode</span></h2>
+        @* thời điểm nộp, ghi "(muộn)" nếu nộp sau hạn, và loại bài *@
         <p class="text-sm text-slate-500">Nộp lúc @s.SubmittedAt.ToString("dd/MM/yyyy HH:mm") @(s.SubmittedAt > a.Deadline ? "(muộn)" : "") · @AssignmentTypes.Label(a.Type)</p>
     </div>
+    @* ---------- NÚT SV TRƯỚC / SV TIẾP (Id lấy từ GradingService.GetSubmissionAsync) ---------- *@
     <div class="flex gap-2">
+        @* có bài trước thì hiện nút "SV trước" *@
         @if (Model.PreviousSubmissionId is { } prev)
         {
             <a asp-action="Submission" asp-route-id="@prev" class="@navBtn"><i data-lucide="chevron-left" class="w-4 h-4"></i> SV trước</a>
         }
+        @* có bài sau thì hiện nút "SV tiếp" *@
         @if (Model.NextSubmissionId is { } next)
         {
             <a asp-action="Submission" asp-route-id="@next" class="@navBtn">SV tiếp <i data-lucide="chevron-right" class="w-4 h-4"></i></a>
@@ -26,99 +48,142 @@
     </div>
 </div>
 
+@* chia trang làm 3 cột: bài làm chiếm 2 cột, form chấm điểm chiếm 1 cột *@
 <div class="grid gap-4 lg:grid-cols-3">
+    @* ===== CỘT TRÁI: BÀI LÀM CỦA SINH VIÊN ===== *@
     <div class="space-y-4 lg:col-span-2">
+        @* ===== BÀI QUIZ: hiện bài làm + đáp án đúng/sai ===== *@
         @if (a.IsQuiz)
         {
             <div class="card-v p-5">
                 <h3 class="mb-3 text-sm font-semibold text-slate-900">Bài làm trắc nghiệm</h3>
+                @* dùng lại view con _QuizReview để hiện từng câu (xanh = đúng, đỏ = sai) *@
                 <partial name="_QuizReview" model="Model.Review" />
             </div>
         }
         else
         {
+            @* ===== BÀI TỰ LUẬN: KHUNG VẼ CHẤM ===== *@
+            @* chỉ hiện khung vẽ khi sinh viên có nộp file PDF *@
             @if (s.FileName != null)
             {
+                @* 6 công cụ vẽ (data-tool), 5 màu, 3 độ dày - JS grading-canvas.js đọc các thuộc tính data-* này. *@
+                @* mỗi công cụ gồm: (mã công cụ, tên icon, chữ hiển thị) *@
                 var tools = new[] { ("draw", "pencil", "Vẽ"), ("line", "minus", "Thẳng"), ("rect", "square", "Ô vuông"), ("arrow", "move-up-right", "Mũi tên"), ("highlight", "highlighter", "Đánh dấu"), ("text", "type", "Viết chữ") };
+                @* 5 màu bút: đỏ, xanh dương, xanh lá, vàng, đen *@
                 var colors = new[] { "#ef4444", "#2563eb", "#10b981", "#f59e0b", "#0f172a" };
+                @* class CSS dùng chung cho nút công cụ (data-[active=true]: tô xanh khi đang chọn) *@
                 const string toolBtn = "inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 data-[active=true]:border-emerald-500 data-[active=true]:bg-emerald-500 data-[active=true]:text-white";
+                @* data-original-url: URL tải PDF gốc; data-graded-url: URL bản đã chấm (nếu có) -> JS dùng pdf.js tải và vẽ từng trang. *@
                 <div class="card-v overflow-hidden" id="grading-canvas"
                      data-original-url="@Url.Action("File", new { id = s.SubmissionId })"
                      data-graded-url="@(s.GradedFileName != null ? Url.Action("GradedFile", new { id = s.SubmissionId }) : "")">
+                    @* Thanh trên: tên file + nút chọn nền "Bản đã chấm" / "Bản gốc" + nút tải. *@
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2.5">
+                        @* tên file sinh viên nộp *@
                         <div class="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-800"><i data-lucide="file-text" class="h-4 w-4 shrink-0 text-rose-500"></i><span class="truncate">@s.FileName</span></div>
                         <div class="flex flex-wrap gap-1.5">
+                            @* đã có bản chấm thì hiện nút xem "Bản đã chấm" *@
                             @if (s.GradedFileName != null)
                             {
                                 <button type="button" data-base="graded" class="@toolBtn"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Bản đã chấm</button>
                             }
+                            @* nút xem bản gốc sinh viên nộp *@
                             <button type="button" data-base="original" class="@toolBtn"><i data-lucide="file" class="w-3.5 h-3.5"></i> Bản gốc</button>
+                            @* nút tải file gốc về máy (gọi GradingController.File) *@
                             <a asp-action="File" asp-route-id="@s.SubmissionId" class="@toolBtn"><i data-lucide="download" class="w-3.5 h-3.5"></i> Tải gốc</a>
+                            @* đã có bản chấm thì hiện nút tải bản chấm (gọi GradingController.GradedFile) *@
                             @if (s.GradedFileName != null)
                             {
                                 <a asp-action="GradedFile" asp-route-id="@s.SubmissionId" class="@toolBtn"><i data-lucide="file-check" class="w-3.5 h-3.5"></i> Tải bản đã chấm</a>
                             }
                         </div>
                     </div>
+                    @* Thanh công cụ vẽ: Vẽ, Thẳng, Ô vuông, Mũi tên, Đánh dấu, Viết chữ | Hoàn tác | Xóa hết | màu | độ dày. *@
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2" data-canvas-toolbar>
                         <div class="flex flex-wrap items-center gap-1.5">
+                            @* tạo 1 nút cho mỗi công cụ vẽ *@
                             @foreach (var (key, icon, label) in tools)
                             {
                                 <button type="button" data-tool="@key" class="@toolBtn"><i data-lucide="@icon" class="w-3.5 h-3.5"></i> @label</button>
                             }
+                            @* vạch ngăn cách *@
                             <span class="mx-1 h-5 w-px bg-slate-200"></span>
+                            @* nút hoàn tác nét vẽ cuối *@
                             <button type="button" data-action="undo" class="@toolBtn"><i data-lucide="undo-2" class="w-3.5 h-3.5"></i> Hoàn tác</button>
+                            @* nút xóa toàn bộ nét vẽ *@
                             <button type="button" data-action="clear" class="@toolBtn !text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa hết</button>
                         </div>
                         <div class="flex items-center gap-2">
+                            @* tạo 1 nút tròn cho mỗi màu *@
                             @foreach (var c in colors)
                             {
                                 <button type="button" data-color="@c" title="@c" style="background:@c" class="h-5 w-5 rounded-full border-2 border-white shadow-[0_0_0_1px_#cbd5e1] data-[active=true]:shadow-[0_0_0_2px_#fff,0_0_0_4px_#10b981]"></button>
                             }
+                            @* ô chọn độ dày nét: mảnh / vừa / đậm *@
                             <select data-size class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
                                 <option value="2">Mảnh</option><option value="3" selected>Vừa</option><option value="5">Đậm</option>
                             </select>
                         </div>
                     </div>
+                    @* Vùng chứa các trang PDF: JS chèn mỗi trang 1 canvas nền (PDF) + 1 canvas vẽ phủ lên trên. *@
                     <div data-canvas-pages class="flex max-h-[78vh] flex-col items-center gap-4 overflow-auto bg-[#e6eeea] p-4">
+                        @* chữ hiện trong lúc JS đang tải PDF *@
                         <p data-canvas-status class="py-16 text-sm text-slate-500">Đang tải bài làm...</p>
                     </div>
+                    @* dòng hướng dẫn cho giảng viên *@
                     <p class="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500">Vẽ trực tiếp lên bài; khi bấm <b>Lưu điểm</b>, các trang có nét chấm được ghép thành PDF “bài đã chấm” để sinh viên tải sau khi công bố điểm.</p>
                 </div>
             }
+            @* Ghi chú SV gửi kèm bài nộp. *@
             <div class="card-v p-5">
                 <h3 class="mb-1 text-sm font-semibold text-slate-900">Ghi chú của sinh viên</h3>
+                @* không có ghi chú thì hiện "Không có ghi chú." *@
                 <p class="whitespace-pre-wrap text-sm text-slate-600">@(string.IsNullOrWhiteSpace(s.Content) ? "Không có ghi chú." : s.Content)</p>
             </div>
         }
     </div>
 
+    @* ===== CỘT PHẢI: FORM CHẤM ĐIỂM -> POST /Grading/Grade (GradeFormViewModel) ===== *@
     <div class="card-v h-fit p-5">
         <h3 class="mb-3 text-sm font-semibold text-slate-900">Chấm điểm</h3>
+        @* id="grade-form": grading-canvas.js chặn submit để gửi kèm ảnh các trang đã vẽ (annotatedPages) bằng fetch. *@
+        @* asp-action="Grade": form gửi tới GradingController.Grade; tag helper tự thêm token chống CSRF *@
         <form asp-action="Grade" method="post" class="space-y-3" id="grade-form">
+            @* ô ẩn chứa mã bài nộp đang chấm *@
             <input type="hidden" name="SubmissionId" value="@s.SubmissionId" />
             <div>
+                @* nhãn ô điểm, ghi rõ thang điểm *@
                 <label class="mb-1 block text-xs font-semibold text-slate-600" for="Score">Điểm (0 – @a.MaxScore.ToString("0.##"))</label>
+                @* Quiz: chỉ hiển thị điểm tự chấm (không cho nhập). Tự luận: ô nhập điểm 0..MaxScore, bước 0.25. *@
                 @if (a.IsQuiz)
                 {
+                    @* điểm quiz do hệ thống tự chấm, chưa có điểm thì hiện "—" *@
                     <div class="text-2xl font-bold text-emerald-700">@(s.Score?.ToString("0.##") ?? "—") <span class="text-sm font-medium text-slate-400">/ @a.MaxScore.ToString("0.##")</span></div>
                     <p class="text-xs text-slate-500">Quiz được chấm tự động; bấm lưu sẽ chấm lại theo đáp án hiện tại.</p>
                 }
                 else
                 {
+                    @* ô nhập điểm tự luận: bắt buộc, từ 0 đến thang điểm; InvariantCulture để dùng dấu chấm thập phân (7.5) *@
                     <input id="Score" name="Score" type="number" step="0.25" min="0" max="@a.MaxScore.ToString(System.Globalization.CultureInfo.InvariantCulture)" value="@s.Score?.ToString(System.Globalization.CultureInfo.InvariantCulture)" required class="@input text-lg font-semibold" />
                 }
             </div>
+            @* Nhận xét tối đa 2000 ký tự. *@
             <div>
                 <label class="mb-1 block text-xs font-semibold text-slate-600" for="Feedback">Nhận xét</label>
+                @* ô nhập nhận xét, điền sẵn nhận xét cũ nếu đã chấm *@
                 <textarea id="Feedback" name="Feedback" rows="6" maxlength="2000" class="@input">@s.Feedback</textarea>
             </div>
+            @* Ô gỡ bản đã vẽ chấm (chỉ hiện khi đã có bản chấm). *@
             @if (s.GradedFileName != null)
             {
                 <label class="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" name="RemoveAnnotation" value="true" class="accent-rose-500" /> Gỡ bản đã vẽ chấm (khi không vẽ thêm)</label>
             }
+            @* Dòng trạng thái khi JS đang gửi ảnh các trang. *@
             <p data-save-status class="hidden text-center text-xs text-slate-500"></p>
+            @* nút Lưu điểm (gửi form) *@
             <button class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600"><i data-lucide="save" class="w-4 h-4"></i> Lưu điểm</button>
+            @* đã chấm rồi thì hiện thời điểm chấm lần cuối *@
             @if (s.GradedAt != null)
             {
                 <p class="text-center text-xs text-slate-400">Chấm lần cuối @s.GradedAt?.ToString("dd/MM/yyyy HH:mm")</p>
@@ -127,9 +192,12 @@
     </div>
 </div>
 
+@* Chỉ nạp JS vẽ chấm cho bài tự luận có file (type="module" vì JS import pdf.js dạng ES module). *@
 @section Scripts {
+    @* bài tự luận và có file thì mới nạp grading-canvas.js *@
     @if (!a.IsQuiz && s.FileName != null)
     {
+        @* asp-append-version: thêm mã phiên bản vào URL để trình duyệt không dùng bản JS cũ *@
         <script type="module" src="~/js/grading-canvas.js" asp-append-version="true"></script>
     }
 }

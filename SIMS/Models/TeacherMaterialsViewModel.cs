@@ -1,5 +1,6 @@
 namespace SIMS.Models;
 
+// [VIEWMODEL TRANG HỌC LIỆU CỦA GV] -> Views/Material/Teacher.cshtml (danh sách + form đăng mới).
 public sealed class TeacherMaterialsViewModel
 {
     public IReadOnlyList<MaterialItemDto> Items { get; init; } = [];

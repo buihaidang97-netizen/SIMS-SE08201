@@ -1,7 +1,14 @@
 @model TeacherMaterialsViewModel
+@* ===================================================================================== *@
+@* [VIEW HỌC LIỆU - GIẢNG VIÊN]  URL: /Material -> MaterialController.Index (vai trò GV)             *@
+@* Cột trái:  FORM ĐĂNG HỌC LIỆU -> POST /Material/Upload (MaterialUploadViewModel, file ≤ 20MB)    *@
+@* Cột phải:  lọc (tiêu đề/mô tả, môn) + danh sách tài liệu GV đã đăng + nút Tải / Xóa               *@
+@* Học liệu gắn theo MÔN: đăng ở 1 lớp thì mọi lớp cùng môn đều thấy.                              *@
+@* ===================================================================================== *@
 @{
     ViewData["Title"] = "Học liệu";
     const string input = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none";
+    // Danh sách môn (bỏ trùng) từ các lớp GV dạy -> dùng cho dropdown lọc theo môn.
     var subjects = Model.Classes.GroupBy(c => c.SubjectId).Select(g => g.First()).OrderBy(c => c.SubjectCode).ToList();
 }
 <partial name="~/Views/Class/_Messages.cshtml" />
@@ -12,6 +19,7 @@
 </div>
 
 <div class="grid gap-4 lg:grid-cols-3">
+    @* ---------- FORM ĐĂNG HỌC LIỆU ---------- *@
     <div class="card-v h-fit p-5">
         <h3 class="mb-3 text-sm font-semibold text-slate-900">Đăng học liệu mới</h3>
         @if (Model.Classes.Count == 0)
@@ -20,6 +28,7 @@
         }
         else
         {
+            @* name="Upload.xxx": bind vào thuộc tính Upload (MaterialUploadViewModel) của action Upload. *@
             <form asp-action="Upload" method="post" enctype="multipart/form-data" class="space-y-3">
                 <div>
                     <label class="mb-1 block text-xs font-semibold text-slate-600" for="Upload_ClassId">Lớp / môn</label>
@@ -36,6 +45,7 @@
                     <label class="mb-1 block text-xs font-semibold text-slate-600" for="Upload_Description">Mô tả</label>
                     <textarea id="Upload_Description" name="Upload.Description" rows="3" maxlength="1000" class="@input"></textarea>
                 </div>
+                @* Đuôi file cho phép + giới hạn 20MB được kiểm tra lại ở server (CourseworkFileRules). *@
                 <div>
                     <label class="mb-1 block text-xs font-semibold text-slate-600" for="Upload_File">File (PDF, Word, PowerPoint, Excel, ZIP, TXT ≤ 20MB)</label>
                     <input id="Upload_File" name="Upload.File" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.txt" class="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1.5 file:text-emerald-700" />
@@ -46,6 +56,7 @@
     </div>
 
     <div class="lg:col-span-2">
+        @* ---------- LỌC (GET ?search=&subjectId=) ---------- *@
         <form method="get" class="mb-3 flex flex-wrap items-center gap-2">
             <input name="search" value="@Model.Search" placeholder="Tìm tiêu đề, mô tả..." class="w-56 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" />
             <select name="subjectId" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
@@ -58,17 +69,21 @@
         {
             <div class="card-v p-8 text-center text-sm text-slate-400">Chưa có học liệu.</div>
         }
+        @* ---------- DANH SÁCH TÀI LIỆU ---------- *@
         <div class="space-y-2">
             @foreach (var m in Model.Items)
             {
                 <div class="card-v flex items-center gap-3 p-4">
+                    @* Ô vuông hiện loại file (PDF, DOCX...). *@
                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-[10px] font-bold text-emerald-700">@m.FileType</div>
                     <div class="min-w-0 flex-1">
                         <div class="truncate font-medium text-slate-900">@m.Title</div>
                         <div class="truncate text-xs text-slate-500">@m.SubjectCode — @m.SubjectName · @m.FileName</div>
                         @if (!string.IsNullOrWhiteSpace(m.Description)) { <div class="mt-0.5 line-clamp-2 text-xs text-slate-500">@m.Description</div> }
                     </div>
+                    @* Tải về -> MaterialController.Download (kiểm tra quyền). *@
                     <a asp-action="Download" asp-route-id="@m.MaterialId" class="rounded-lg border border-emerald-200 p-2 text-emerald-700 hover:bg-emerald-50" title="Tải về"><i data-lucide="download" class="w-4 h-4"></i></a>
+                    @* Xóa -> POST /Material/Delete/{id} + hộp xác nhận. *@
                     <form asp-action="Delete" asp-route-id="@m.MaterialId" method="post" data-confirm="Xóa học liệu @m.Title?" onsubmit="return confirm(this.dataset.confirm);">
                         <button class="rounded-lg border border-rose-200 p-2 text-rose-600 hover:bg-rose-50" title="Xóa"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                     </form>

@@ -1,25 +1,40 @@
 @model AssignmentDetailsViewModel
+@* // trang chi tiết bài tập, dùng dữ liệu chi tiết bài tập *@
 @{
+    // lấy thông tin bài tập
     var a = Model.Assignment;
+    // đặt tiêu đề trang là tên bài tập
     ViewData["Title"] = a.Title;
+    // tính số sinh viên chưa nộp bài
     var missing = Math.Max(0, Model.Counts.StudentCount - Model.Counts.SubmittedCount);
 }
+@* // hiển thị thông báo thành công / lỗi *@
 <partial name="~/Views/Class/_Messages.cshtml" />
 
+@* // phần đầu trang: thông tin bài tập và nút thao tác *@
 <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
     <div>
+        @* // nút quay lại danh sách bài tập *@
         <a asp-action="Index" class="mb-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-emerald-700"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Danh sách bài tập</a>
+        @* // hiển thị tên bài tập *@
         <h2 class="text-lg font-bold text-slate-900">@a.Title</h2>
+        @* // hiển thị loại bài, lớp, môn, giảng viên *@
         <p class="text-sm text-slate-500">@AssignmentTypes.Label(a.Type) · Lớp <span class="font-mono font-semibold text-emerald-700">@a.ClassCode</span> · @a.SubjectName · GV @(a.TeacherName ?? "chưa phân công")</p>
     </div>
+    @* // chỉ giảng viên mới thấy nút sửa, chấm bài, xóa *@
     @if (Model.CanManage)
     {
         <div class="flex gap-2">
+            @* // nút sửa bài tập *@
             <a asp-action="Edit" asp-route-id="@a.AssignmentId" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"><i data-lucide="pencil" class="w-4 h-4"></i> Sửa</a>
+            @* // nút chấm bài *@
             <a asp-controller="Grading" asp-action="Index" asp-route-id="@a.AssignmentId" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600"><i data-lucide="check-square" class="w-4 h-4"></i> Chấm bài</a>
+            @* // chỉ hiện nút xóa khi chưa có bài nộp *@
             @if (Model.Counts.SubmittedCount == 0)
             {
+                @* // form xóa bài tập, hỏi xác nhận trước khi xóa *@
                 <form asp-action="Delete" asp-route-id="@a.AssignmentId" method="post" data-confirm="Xóa bài tập @a.Title? Câu hỏi và file đề cũng bị xóa." onsubmit="return confirm(this.dataset.confirm);">
+                    @* // nút xóa bài tập *@
                     <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i> Xóa</button>
                 </form>
             }
@@ -27,30 +42,45 @@
     }
 </div>
 
+@* // các thẻ thống kê bài tập *@
 <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    @* // thẻ hạn nộp và trạng thái đang mở / đã đóng *@
     <div class="card-v p-4"><div class="text-xs text-slate-500">Hạn nộp</div><div class="mt-1 font-bold tabular-nums text-slate-900">@a.Deadline.ToString("dd/MM/yyyy HH:mm")</div><div class="text-xs @(a.IsOpen ? "text-emerald-600" : "text-slate-400")">@(a.IsOpen ? "Đang mở" : "Đã đóng")</div></div>
+    @* // thẻ sĩ số lớp *@
     <div class="card-v p-4"><div class="text-xs text-slate-500">Sĩ số</div><div class="mt-1 text-xl font-bold text-slate-900">@Model.Counts.StudentCount</div></div>
+    @* // thẻ số bài đã nộp / chưa nộp *@
     <div class="card-v p-4"><div class="text-xs text-slate-500">Đã nộp / chưa nộp</div><div class="mt-1 text-xl font-bold text-slate-900">@Model.Counts.SubmittedCount <span class="text-sm font-medium text-slate-400">/ @missing</span></div></div>
+    @* // thẻ số bài đã chấm và trạng thái công bố điểm *@
     <div class="card-v p-4"><div class="text-xs text-slate-500">Đã chấm</div><div class="mt-1 text-xl font-bold text-slate-900">@Model.Counts.GradedCount</div><div class="text-xs text-slate-400">@(a.GradesPublishedAt != null ? $"Công bố {a.GradesPublishedAt:dd/MM HH:mm}" : "Chưa công bố điểm")</div></div>
 </div>
 
+@* // phần mô tả bài tập và file đề *@
 <div class="card-v mb-4 p-5">
+    @* // tiêu đề phần mô tả *@
     <h3 class="mb-2 text-sm font-semibold text-slate-900">Mô tả</h3>
+    @* // hiển thị mô tả bài tập *@
     <p class="whitespace-pre-wrap text-sm text-slate-600">@(string.IsNullOrWhiteSpace(a.Description) ? "Không có mô tả." : a.Description)</p>
     <div class="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
+        @* // hiển thị thang điểm *@
         <span>Thang điểm: <b class="text-slate-700">@a.MaxScore.ToString("0.##")</b></span>
+        @* // bài trắc nghiệm thì hiển thị có cho xem đáp án không *@
         @if (a.IsQuiz) { <span>Cho xem đáp án sau khi nộp: <b class="text-slate-700">@(a.ShowAnswers ? "Có" : "Không")</b></span> }
+        @* // có file đề thì hiển thị nút tải *@
         @if (a.AttachmentName != null)
         {
+            @* // nút tải file đề *@
             <a asp-action="Attachment" asp-route-id="@a.AssignmentId" class="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i> @a.AttachmentName</a>
         }
     </div>
 </div>
 
+@* // bài trắc nghiệm thì hiển thị danh sách câu hỏi kèm đáp án *@
 @if (a.IsQuiz)
 {
     <div class="card-v p-5">
+        @* // tiêu đề và số câu hỏi *@
         <h3 class="mb-3 text-sm font-semibold text-slate-900">Ngân hàng câu hỏi (@Model.Questions.Count câu)</h3>
+        @* // hiển thị danh sách câu hỏi và đáp án *@
         <partial name="_QuizReview" model="Model.Questions" />
     </div>
 }

@@ -1,5 +1,6 @@
 namespace SIMS.Models;
 
+// [VIEWMODEL TRANG HỌC LIỆU CỦA SV] -> Views/Material/Student.cshtml.
 public sealed class StudentMaterialsViewModel
 {
     public IReadOnlyList<MaterialGroup> Groups { get; init; } = [];

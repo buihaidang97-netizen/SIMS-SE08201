@@ -91,16 +91,26 @@ builder.Services.AddScoped<ITeacherClassService, TeacherClassService>();
 builder.Services.AddScoped<IAttendanceEditRepository, AttendanceEditRepository>();
 builder.Services.AddScoped<IAttendanceEditLogService, AttendanceEditLogService>();
 // THẮNG – Bài tập / Chấm điểm / Báo cáo / Học liệu
+// ===== [DEPENDENCY INJECTION của module Bài tập] - thầy hỏi "đăng ký DI ở đâu" thì chỉ khối này =====
+// Singleton = 1 đối tượng dùng chung cả ứng dụng (dùng cho class KHÔNG giữ trạng thái theo request).
+// Scoped    = mỗi HTTP request 1 đối tượng (bắt buộc cho Repository/Service vì dùng SimsDbContext - cũng là Scoped).
+// Đồng hồ giờ Việt Nam để so hạn nộp.
 builder.Services.AddSingleton<AssignmentClock>();
+// Lưu file vào App_Data/uploads.
 builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
+// STRATEGY PATTERN: đăng ký 2 chiến lược chấm cho CÙNG interface -> GradingService nhận IEnumerable<IAssignmentGrader> gồm cả 2.
 builder.Services.AddSingleton<IAssignmentGrader, EssayGrader>();
 builder.Services.AddSingleton<IAssignmentGrader, QuizGrader>();
+// FACTORY PATTERN: factory tạo bộ xuất CSV/PDF.
 builder.Services.AddSingleton<IReportExporterFactory, ReportExporterFactory>();
+// Ghép ảnh trang đã vẽ chấm thành PDF.
 builder.Services.AddSingleton<IAnnotatedPdfBuilder, AnnotatedPdfBuilder>();
+// REPOSITORY (truy cập DB).
 builder.Services.AddScoped<IAssignmentRepository, AssignmentRepository>();
 builder.Services.AddScoped<ISubmissionRepository, SubmissionRepository>();
 builder.Services.AddScoped<IMaterialRepository, MaterialRepository>();
 builder.Services.AddScoped<IReportRepository, ReportRepository>();
+// SERVICE (nghiệp vụ).
 builder.Services.AddScoped<IGradingService, GradingService>();
 builder.Services.AddScoped<IAssignmentService, AssignmentService>();
 builder.Services.AddScoped<ISubmissionService, SubmissionService>();

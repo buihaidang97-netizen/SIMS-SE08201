@@ -1,5 +1,6 @@
 namespace SIMS.Models;
 
+// [VIEWMODEL TRANG BÀI TẬP CỦA SV] -> Views/Submission/Index.cshtml.
 public sealed class StudentAssignmentsViewModel
 {
     public StudentAssignmentFilter Filter { get; init; } = new();

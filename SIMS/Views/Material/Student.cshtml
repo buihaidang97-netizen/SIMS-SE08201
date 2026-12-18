@@ -1,4 +1,8 @@
 @model StudentMaterialsViewModel
+@* ===================================================================================== *@
+@* [VIEW HỌC LIỆU - SINH VIÊN]  URL: /Material -> MaterialController.Index (vai trò SV)              *@
+@* Chỉ hiện tài liệu của các MÔN mà SV đang học; nhóm theo môn; bấm vào để tải về (chỉ xem, không sửa). *@
+@* ===================================================================================== *@
 @{
     ViewData["Title"] = "Học liệu";
 }
@@ -9,6 +13,7 @@
     <p class="text-sm text-slate-500">Tài liệu của các môn bạn đang học.</p>
 </div>
 
+@* ---------- LỌC (GET ?search=&subjectId=) ---------- *@
 <form method="get" class="mb-4 flex flex-wrap items-center gap-2">
     <input name="search" value="@Model.Search" placeholder="Tìm tài liệu..." class="w-56 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" />
     <select name="subjectId" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
@@ -22,6 +27,7 @@
 {
     <div class="card-v p-8 text-center text-sm text-slate-400">@(Model.Subjects.Count == 0 ? "Bạn chưa ghi danh lớp nào." : "Không có học liệu phù hợp.")</div>
 }
+@* ---------- MỖI MÔN 1 KHỐI ---------- *@
 <div class="space-y-4">
     @foreach (var g in Model.Groups)
     {
@@ -34,6 +40,7 @@
             {
                 <p class="text-sm text-slate-400">Giảng viên chưa đăng học liệu cho môn này.</p>
             }
+            @* Mỗi tài liệu là 1 link tải -> MaterialController.Download (server kiểm tra SV có học môn đó không). *@
             <div class="grid gap-2 md:grid-cols-2">
                 @foreach (var m in g.Items)
                 {

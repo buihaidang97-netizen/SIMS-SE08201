@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Http;
 
 namespace SIMS.Models;
 
+// [FORM ĐĂNG HỌC LIỆU] Validation bằng DataAnnotations: chọn lớp, tiêu đề <= 191, mô tả <= 1000.
+// Controller bind với Prefix "Upload" (input name="Upload.Title"...). Kiểm tra file nằm ở CourseworkFileRules.
 public sealed class MaterialUploadViewModel
 {
     [Range(1, int.MaxValue, ErrorMessage = "Chọn lớp học")]

@@ -1,5 +1,6 @@
 namespace SIMS.Models;
 
+// [1 DÒNG BÀI TẬP PHÍA SV] VisibleScore/VisibleFeedback trả null nếu chưa được xem điểm -> view không lộ điểm trước khi công bố.
 /// <summary>
 /// Dòng bài tập phía sinh viên. Điểm tự luận chỉ hiện sau khi giảng viên công bố;
 /// điểm quiz tự chấm hiện ngay sau khi nộp.

@@ -1,37 +1,46 @@
+// dùng các model, dto
 using SIMS.Models;
+// dùng các entity
 using SIMS.SimsDB.Entities;
 
+// khai báo namespace interface
 namespace SIMS.Interfaces;
 
-/// <summary>Truy cập bài tập, câu hỏi quiz và thông tin lớp liên quan. Không chứa quy tắc nghiệp vụ.</summary>
+// khai báo các hàm đọc/ghi dữ liệu bài tập trong cơ sở dữ liệu
 public interface IAssignmentRepository
 {
-    /// <summary>Lớp do giảng viên phụ trách; teacherId null = mọi lớp (Admin).</summary>
+    // lấy danh sách lớp cho ô chọn lớp (giảng viên thấy lớp mình, admin thấy tất cả)
     Task<List<CourseClassOptionDto>> GetClassOptionsAsync(int? teacherId);
 
-    /// <summary>Exists = lớp có tồn tại; TeacherId = giảng viên đang phụ trách (null nếu chưa phân công).</summary>
+    // kiểm tra lớp có tồn tại và ai là giảng viên phụ trách
     Task<(bool Exists, int? TeacherId)> GetClassOwnerAsync(int classId);
 
+    // lấy danh sách bài tập có lọc theo lớp, loại, từ khóa
     Task<List<AssignmentListItemDto>> ListAsync(int? teacherId, AssignmentFilter filter);
+    // lấy chi tiết một bài tập
     Task<AssignmentDetailDto?> GetDetailAsync(int assignmentId);
+    // đếm sĩ số, số bài đã nộp, số bài đã chấm
     Task<AssignmentCountsDto> GetCountsAsync(int assignmentId, int classId);
+    // lấy danh sách câu hỏi trắc nghiệm của bài tập
     Task<List<Question>> GetQuestionsAsync(int assignmentId);
+    // kiểm tra bài tập đã có sinh viên nộp chưa
     Task<bool> HasSubmissionsAsync(int assignmentId);
 
-    /// <summary>Entity có tracking để sửa rồi gọi UpdateAsync/SaveChangesAsync.</summary>
+    // tìm bài tập theo id để sửa
     Task<Assignment?> FindAsync(int assignmentId);
 
-    /// <summary>Lưu bài tập và câu hỏi trong một transaction (commit xong mới trả về).</summary>
+    // thêm bài tập mới kèm câu hỏi
     Task AddAsync(Assignment assignment, IReadOnlyList<Question> questions);
 
-    /// <summary>Lưu thay đổi bài tập; replaceQuestions khác null thì xóa câu cũ và thêm câu mới cùng transaction.</summary>
+    // cập nhật bài tập, có thể thay toàn bộ câu hỏi
     Task UpdateAsync(Assignment assignment, IReadOnlyList<Question>? replaceQuestions);
 
-    /// <summary>Xóa bài tập cùng câu hỏi và dữ liệu thông báo/nhắc hạn của nó trong một transaction.</summary>
+    // xóa bài tập cùng câu hỏi và thông báo liên quan
     Task DeleteAsync(Assignment assignment);
 
+    // lưu các thay đổi xuống cơ sở dữ liệu
     Task SaveChangesAsync();
 
-    /// <summary>User có role STUDENT và ghi danh Active (so sánh ordinal) ở lớp.</summary>
+    // kiểm tra sinh viên có đang học lớp này không
     Task<bool> IsActiveStudentAsync(int studentId, int classId);
 }

@@ -1,44 +1,69 @@
 @model (int Index, QuestionFormViewModel Question, bool Locked)
+@* // ô soạn một câu hỏi trắc nghiệm trong form bài tập *@
 @{
-    // Index = -1 là khuôn mẫu cho JS: "__i__" được thay bằng chỉ số thật khi thêm câu.
+    // lấy số thứ tự câu hỏi (khuôn mẫu thì dùng "__i__")
     var i = Model.Index < 0 ? "__i__" : Model.Index.ToString();
+    // lấy dữ liệu câu hỏi
     var q = Model.Question;
+    // tạo tiền tố tên ô nhập của câu hỏi
     var name = $"Questions[{i}]";
+    // kiểu chữ cho các ô nhập
     const string input = "w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-emerald-400 focus:outline-none";
 }
+@* // khung một câu hỏi *@
 <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4" data-question>
+    @* // phần đầu câu hỏi: số thứ tự, loại câu, nút xóa *@
     <div class="mb-2 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 text-sm font-semibold text-slate-700">
+            @* // hiển thị số thứ tự câu hỏi *@
             Câu <span data-question-number>@(Model.Index + 1)</span>
+            @* // ô chọn loại câu hỏi *@
             <select name="@(name).QuestionType" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs" data-question-type disabled="@Model.Locked">
+                @* // hiển thị các loại câu hỏi *@
                 @foreach (var t in QuestionTypes.All)
                 {
+                    @* // một loại câu hỏi, giữ loại đang chọn *@
                     <option value="@t" selected="@(q.QuestionType == t)">@QuestionTypes.Label(t)</option>
                 }
             </select>
         </div>
+        @* // câu hỏi không bị khóa thì hiện nút xóa *@
         @if (!Model.Locked)
         {
+            @* // nút xóa câu hỏi *@
             <button type="button" data-remove-question class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa</button>
         }
     </div>
+    @* // nhóm ô nhập câu hỏi, khóa lại khi bài tập đã có bài nộp *@
     <fieldset disabled="@Model.Locked" class="space-y-2">
+        @* // ô nhập nội dung câu hỏi *@
         <textarea name="@(name).Content" rows="2" class="@input font-mono" placeholder="Nội dung câu hỏi (với câu đọc code có thể dán đoạn code)">@q.Content</textarea>
+        @* // phần 4 phương án A-D (ẩn với câu điền khuyết) *@
         <div class="grid gap-2 sm:grid-cols-2" data-choice-only>
+            @* // hiển thị từng phương án A, B, C, D *@
             @foreach (var key in QuestionTypes.OptionKeys)
             {
+                // lấy nội dung phương án theo chữ cái
                 var value = key switch { "A" => q.OptionA, "B" => q.OptionB, "C" => q.OptionC, _ => q.OptionD };
+                @* // một dòng phương án *@
                 <label class="flex items-center gap-2">
+                    @* // nút tròn chọn đáp án đúng *@
                     <input type="radio" name="@(name).CorrectAnswer" value="@key" checked="@(q.CorrectAnswer == key)" class="accent-emerald-500" title="Đáp án đúng" />
+                    @* // hiển thị chữ cái phương án *@
                     <span class="w-4 text-xs font-bold text-slate-500">@key</span>
+                    @* // ô nhập nội dung phương án *@
                     <input name="@(name).Option@(key)" value="@value" class="@input" placeholder="Phương án @key" />
                 </label>
             }
         </div>
+        @* // hướng dẫn chọn đáp án đúng *@
         <p class="text-[11px] text-slate-400" data-choice-only>Chọn nút tròn ở phương án đúng.</p>
+        @* // phần đáp án điền khuyết (chỉ hiện với câu điền khuyết) *@
         <div data-blank-only>
+            @* // ô nhập đáp án điền khuyết *@
             <input name="@(name).CorrectText" value="@q.CorrectText" class="@input" placeholder="Đáp án đúng; nhiều đáp án chấp nhận cách nhau bởi dấu |" />
         </div>
+        @* // ô nhập giải thích đáp án *@
         <input name="@(name).Explanation" value="@q.Explanation" class="@input" placeholder="Giải thích (hiện khi cho xem đáp án)" />
     </fieldset>
 </div>

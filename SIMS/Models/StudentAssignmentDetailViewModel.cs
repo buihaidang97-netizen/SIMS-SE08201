@@ -1,5 +1,7 @@
 namespace SIMS.Models;
 
+// [VIEWMODEL CHI TIẾT BÀI TẬP PHÍA SV] -> Views/Submission/Details.cshtml (tạo ở SubmissionService.GetDetailAsync).
+// ScoreVisible: điểm đã được phép xem chưa (quiz: ngay; tự luận: sau khi công bố).
 public sealed class StudentAssignmentDetailViewModel
 {
     public required AssignmentDetailDto Assignment { get; init; }

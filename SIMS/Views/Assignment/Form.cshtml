@@ -1,121 +1,186 @@
 @model AssignmentFormViewModel
+@* // trang form tạo và sửa bài tập *@
 @{
+    // đặt tiêu đề trang: sửa hoặc tạo bài tập
     ViewData["Title"] = Model.IsEdit ? "Sửa bài tập" : "Tạo bài tập";
+    // kiểu chữ cho các ô nhập
     const string input = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none";
+    // kiểu chữ cho nhãn ô nhập
     const string label = "mb-1 block text-xs font-semibold text-slate-600";
+    // đã có bài nộp thì khóa lớp, loại bài, câu hỏi
     var lockQuestions = Model.HasSubmissions;
 }
+@* // form gửi dữ liệu tạo/sửa bài tập (có gửi file) *@
 <form asp-action="@(Model.IsEdit ? "Edit" : "Create")" asp-route-id="@Model.AssignmentId" method="post" enctype="multipart/form-data" id="assignment-form">
+@* // phần đầu trang: tiêu đề và nút hủy, lưu *@
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <div>
+        @* // nút quay lại danh sách bài tập *@
         <a asp-action="Index" class="mb-1 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-emerald-700"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Danh sách bài tập</a>
+        @* // hiển thị tiêu đề trang *@
         <h2 class="text-lg font-bold text-slate-900">@ViewData["Title"]</h2>
     </div>
     <div class="flex gap-2">
+        @* // nút hủy, quay lại trang trước *@
         <a asp-action="@(Model.IsEdit ? "Details" : "Index")" asp-route-id="@Model.AssignmentId" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Hủy</a>
+        @* // nút lưu thay đổi hoặc giao bài *@
         <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600"><i data-lucide="save" class="w-4 h-4"></i> @(Model.IsEdit ? "Lưu thay đổi" : "Giao bài")</button>
     </div>
 </div>
 
+@* // hiển thị danh sách lỗi nhập liệu *@
 <div asp-validation-summary="All" class="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 [&.validation-summary-valid]:hidden [&_ul]:list-disc [&_ul]:pl-4"></div>
+@* // đã có bài nộp thì hiện cảnh báo khóa *@
 @if (lockQuestions)
 {
+    @* // cảnh báo không đổi được lớp, loại bài, câu hỏi *@
     <div class="mb-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
         <i data-lucide="lock" class="w-4 h-4"></i> Đã có sinh viên nộp bài: không đổi được lớp, loại bài và câu hỏi.
     </div>
 }
 
+@* // phần thông tin chung của bài tập *@
 <div class="card-v mb-4 grid gap-4 p-5 md:grid-cols-2">
+    @* // ô nhập tiêu đề *@
     <div class="md:col-span-2">
+        @* // nhãn tiêu đề *@
         <label asp-for="Title" class="@label">Tiêu đề</label>
+        @* // ô nhập tiêu đề bài tập *@
         <input asp-for="Title" class="@input" placeholder="VD: Bài tập tuần 3 — Lập trình hướng đối tượng" />
     </div>
+    @* // ô chọn lớp *@
     <div>
+        @* // nhãn lớp áp dụng *@
         <label asp-for="ClassId" class="@label">Lớp áp dụng</label>
+        @* // bị khóa thì vẫn gửi lớp cũ bằng ô ẩn *@
         @if (lockQuestions)
         {
+            @* // ô ẩn giữ lớp cũ *@
             <input type="hidden" asp-for="ClassId" />
         }
+        @* // ô chọn lớp *@
         <select asp-for="ClassId" class="@input" disabled="@lockQuestions">
+            @* // lựa chọn chưa chọn lớp *@
             <option value="0">-- Chọn lớp --</option>
+            @* // hiển thị danh sách lớp giảng viên dạy *@
             @foreach (var c in Model.Classes)
             {
+                @* // một lớp trong danh sách *@
                 <option value="@c.ClassId">@c.Label</option>
             }
         </select>
     </div>
+    @* // ô chọn loại bài tập *@
     <div>
+        @* // nhãn loại bài *@
         <span class="@label">Loại bài</span>
+        @* // bị khóa thì vẫn gửi loại bài cũ bằng ô ẩn *@
         @if (lockQuestions)
         {
+            @* // ô ẩn giữ loại bài cũ *@
             <input type="hidden" asp-for="Type" />
         }
         <div class="flex gap-2">
+            @* // hiển thị các loại bài: tự luận, trắc nghiệm *@
             @foreach (var t in AssignmentTypes.All)
             {
+                @* // khung một loại bài *@
                 <label class="flex flex-1 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm has-[:checked]:border-emerald-400 has-[:checked]:bg-emerald-50">
+                    @* // nút chọn loại bài *@
                     <input type="radio" name="Type" value="@t" checked="@(Model.Type == t)" disabled="@lockQuestions" data-type-radio class="accent-emerald-500" /> @AssignmentTypes.Label(t)
                 </label>
             }
         </div>
     </div>
+    @* // ô chọn hạn nộp *@
     <div>
+        @* // nhãn hạn nộp *@
         <label asp-for="Deadline" class="@label">Hạn nộp</label>
+        @* // ô chọn ngày giờ hạn nộp *@
         <input asp-for="Deadline" type="datetime-local" class="@input" value="@Model.Deadline?.ToString("yyyy-MM-ddTHH:mm")" />
     </div>
+    @* // ô nhập thang điểm *@
     <div>
+        @* // nhãn thang điểm *@
         <label asp-for="MaxScore" class="@label">Thang điểm</label>
+        @* // ô nhập thang điểm từ 1 đến 1000 *@
         <input asp-for="MaxScore" type="number" step="0.25" min="1" max="1000" class="@input" value="@Model.MaxScore.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
     </div>
+    @* // ô nhập mô tả *@
     <div class="md:col-span-2">
+        @* // nhãn mô tả *@
         <label asp-for="Description" class="@label">Mô tả / yêu cầu</label>
+        @* // ô nhập mô tả, yêu cầu đề bài *@
         <textarea asp-for="Description" rows="4" class="@input"></textarea>
     </div>
+    @* // phần file đề (chỉ hiện với bài tự luận) *@
     <div class="md:col-span-2" data-essay-only>
+        @* // nhãn file đề *@
         <label asp-for="Attachment" class="@label">File đề bài (PDF, DOC, DOCX, ZIP ≤ 10MB, không bắt buộc)</label>
+        @* // ô chọn file đề *@
         <input asp-for="Attachment" type="file" accept=".pdf,.doc,.docx,.zip" class="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1.5 file:text-emerald-700" />
+        @* // đã có file đề thì hiện ô gỡ file *@
         @if (Model.CurrentAttachmentName != null)
         {
+            @* // dòng gỡ file đề hiện tại *@
             <label class="mt-2 flex items-center gap-2 text-xs text-slate-600">
+                @* // ô tick gỡ file đề và tên file hiện tại *@
                 <input asp-for="RemoveAttachment" class="accent-rose-500" /> Gỡ file hiện tại: <b>@Model.CurrentAttachmentName</b>
             </label>
         }
     </div>
+    @* // ô cho xem đáp án (chỉ hiện với bài trắc nghiệm) *@
     <label class="flex items-center gap-2 text-sm text-slate-600 md:col-span-2" data-quiz-only>
+        @* // ô tick cho sinh viên xem đáp án sau khi nộp *@
         <input asp-for="ShowAnswers" class="accent-emerald-500" /> Cho sinh viên xem đáp án và giải thích sau khi nộp
     </label>
 </div>
 
+@* // phần câu hỏi trắc nghiệm (chỉ hiện với bài trắc nghiệm) *@
 <div class="card-v p-5" data-quiz-only>
+    @* // tiêu đề và các nút thêm câu hỏi *@
     <div class="mb-3 flex items-center justify-between">
+        @* // tiêu đề phần câu hỏi *@
         <h3 class="text-sm font-semibold text-slate-900">Ngân hàng câu hỏi</h3>
+        @* // không bị khóa thì hiện các nút thêm câu hỏi *@
         @if (!lockQuestions)
         {
             <div class="flex gap-2">
+                @* // hiển thị nút thêm câu theo từng loại câu hỏi *@
                 @foreach (var qt in QuestionTypes.All)
                 {
+                    @* // nút thêm câu hỏi *@
                     <button type="button" data-add-question="@qt" class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50"><i data-lucide="plus" class="w-3.5 h-3.5"></i> @QuestionTypes.Label(qt)</button>
                 }
             </div>
         }
     </div>
+    @* // danh sách câu hỏi *@
     <div id="question-list" class="space-y-3" data-locked="@(lockQuestions ? "true" : "false")">
+        @* // hiển thị từng câu hỏi đã có *@
         @for (var i = 0; i < Model.Questions.Count; i++)
         {
+            @* // ô soạn một câu hỏi *@
             <partial name="_QuestionEditor" model="(i, Model.Questions[i], lockQuestions)" />
         }
     </div>
+    @* // dòng "chưa có câu hỏi" khi danh sách trống *@
     <p id="question-empty" class="text-sm text-slate-400 @(Model.Questions.Count > 0 ? "hidden" : "")">Chưa có câu hỏi. Bấm nút phía trên để thêm.</p>
 </div>
 </form>
 
+@* // không bị khóa thì tạo khuôn mẫu câu hỏi để thêm câu mới *@
 @if (!lockQuestions)
 {
+    @* // khuôn mẫu câu hỏi trống *@
     <template id="question-template">
+        @* // ô soạn câu hỏi trống *@
         <partial name="_QuestionEditor" model="(-1, new QuestionFormViewModel(), false)" />
     </template>
 }
 
+@* // nạp file JavaScript xử lý form bài tập *@
 @section Scripts {
+    @* // file JavaScript của form bài tập *@
     <script src="~/js/assignment-form.js" asp-append-version="true"></script>
 }

@@ -1,5 +1,6 @@
 namespace SIMS.Models;
 
+// [CÁC TAB BÁO CÁO] Admin có 4 tab; GV chỉ có 2 tab (Điểm số, Chuyên cần) - PHÂN QUYỀN theo vai trò.
 public static class ReportTabs
 {
     public const string Grades = "grades";
@@ -10,6 +11,7 @@ public static class ReportTabs
     public static readonly string[] Admin = { Grades, Attendance, Courses, Users };
     public static readonly string[] Teacher = { Grades, Attendance };
 
+    // Nhãn tiếng Việt của tab.
     public static string Label(string tab) => tab switch
     {
         Attendance => "Chuyên cần",

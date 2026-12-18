@@ -2,6 +2,8 @@ using SIMS.Models;
 
 namespace SIMS.Interfaces;
 
+// [INTERFACE SERVICE HỌC LIỆU] Cài đặt: SIMS/Services/MaterialService.cs ; dùng ở MaterialController.
+
 /// <summary>Học liệu theo môn: giảng viên đăng/xóa của mình, sinh viên tải học liệu môn đang học.</summary>
 public interface IMaterialService
 {

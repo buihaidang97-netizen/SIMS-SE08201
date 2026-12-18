@@ -1,9 +1,15 @@
 @using System.Text.Json
 @model ReportPageViewModel
+@* ===================================================================================== *@
+@* [VIEW THỐNG KÊ & BÁO CÁO - Admin/GV]  URL: /Report -> ReportController.Index                      *@
+@* Gồm: nút XUẤT CSV / XUẤT PDF (Factory pattern) | các TAB (Admin 4 tab, GV 2 tab)                  *@
+@*      | form LỌC (ngày, ngành, môn, lớp, giảng viên) | thẻ số liệu | BIỂU ĐỒ (Chart.js) | bảng chi tiết *@
+@* ===================================================================================== *@
 @{
     ViewData["Title"] = Model.IsAdmin ? "Thống kê & báo cáo" : "Thống kê lớp";
     var f = Model.Filter;
     const string select = "rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm";
+    // Hàm cục bộ tạo bộ tham số URL từ bộ lọc hiện tại -> link đổi tab / xuất file GIỮ NGUYÊN bộ lọc đang chọn.
     Dictionary<string, string?> Route(string? tab = null, string? format = null) => new()
     {
         ["tab"] = tab ?? f.Tab,
@@ -15,21 +21,26 @@
         ["teacherId"] = f.TeacherId?.ToString(),
         ["format"] = format
     };
+    // Tham số cho 2 nút xuất: format=csv / format=pdf -> ReportExporterFactory.Create(format) chọn exporter.
     var csvRoute = Route(format: "csv");
     var pdfRoute = Route(format: "pdf");
+    // Lọc theo môn/lớp/GV chỉ có ý nghĩa ở tab Điểm số và Chuyên cần.
     var usesClassFilters = f.Tab is ReportTabs.Grades or ReportTabs.Attendance;
 }
 <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
     <div>
         <h2 class="text-lg font-bold text-slate-900">@ViewData["Title"]</h2>
+        @* Admin: toàn trường; GV: chỉ các lớp mình dạy (ReportService ép TeacherId = GV đang đăng nhập). *@
         <p class="text-sm text-slate-500">@(Model.IsAdmin ? "Số liệu toàn trường" : "Số liệu các lớp bạn phụ trách") · @Model.Table.Subtitle</p>
     </div>
+    @* ---------- NÚT XUẤT FILE -> GET /Report/Export?format=csv|pdf&... ---------- *@
     <div class="flex gap-2">
         <a asp-action="Export" asp-all-route-data="csvRoute" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất CSV</a>
         <a asp-action="Export" asp-all-route-data="pdfRoute" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600"><i data-lucide="file-down" class="w-4 h-4"></i> Xuất PDF</a>
     </div>
 </div>
 
+@* ---------- CÁC TAB: Model.Tabs = ReportTabs.Admin (4 tab) hoặc ReportTabs.Teacher (2 tab) ---------- *@
 <div class="mb-4 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 w-fit">
     @foreach (var tab in Model.Tabs)
     {
@@ -37,8 +48,10 @@
     }
 </div>
 
+@* ---------- FORM LỌC (GET) -> bind vào ReportFilter ---------- *@
 <form method="get" class="card-v mb-4 flex flex-wrap items-end gap-3 p-4">
     <input type="hidden" name="tab" value="@f.Tab" />
+    @* Khoảng ngày (tab Khóa học không lọc theo ngày). *@
     @if (f.Tab != ReportTabs.Courses)
     {
         <label class="text-xs font-semibold text-slate-600">Từ ngày<input type="date" name="from" value="@f.From?.ToString("yyyy-MM-dd")" class="@select mt-1 block" /></label>
@@ -61,6 +74,7 @@
                 @foreach (var o in Model.Options.Classes) { <option value="@o.Id" selected="@(f.ClassId == o.Id)">@o.Label</option> }
             </select>
         </label>
+        @* Lọc theo giảng viên: CHỈ Admin mới thấy (phân quyền ở giao diện + ReportService.Normalize). *@
         @if (Model.IsAdmin)
         {
             <label class="text-xs font-semibold text-slate-600">Giảng viên
@@ -74,6 +88,7 @@
     <a asp-action="Index" asp-route-tab="@f.Tab" class="py-2 text-sm text-slate-500 hover:underline">Xóa lọc</a>
 </form>
 
+@* ---------- THẺ SỐ LIỆU TỔNG HỢP (Model.Stats do ReportService tính) ---------- *@
 <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
     @foreach (var s in Model.Stats)
     {
@@ -84,6 +99,7 @@
     }
 </div>
 
+@* ---------- BIỂU ĐỒ: mỗi biểu đồ 1 <canvas data-report-chart="i">, JS report-charts.js vẽ ---------- *@
 <div class="mb-4 grid gap-4 @(Model.Charts.Count > 1 ? "lg:grid-cols-2" : "")">
     @for (var i = 0; i < Model.Charts.Count; i++)
     {
@@ -95,6 +111,7 @@
     }
 </div>
 
+@* ---------- BẢNG CHI TIẾT: hiện tối đa 500 dòng đầu (file xuất có đủ) ---------- *@
 <div class="card-v overflow-auto">
     <div class="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">@Model.Table.Title <span class="font-normal text-slate-400">(@Model.Table.Rows.Count dòng@(Model.Table.Rows.Count > 500 ? ", hiển thị 500 dòng đầu — xuất file để xem đủ" : ""))</span></div>
     <table class="w-full text-sm">
@@ -114,8 +131,10 @@
     </table>
 </div>
 
+@* Dữ liệu biểu đồ in ra dạng JSON cho JS đọc. Replace("<", "\u003c") chống chèn thẻ </script> (XSS). *@
 <script type="application/json" id="report-charts">@Html.Raw(JsonSerializer.Serialize(Model.Charts, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
 
+@* Nạp Chart.js từ CDN rồi đến file vẽ biểu đồ. *@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="~/js/report-charts.js" asp-append-version="true"></script>

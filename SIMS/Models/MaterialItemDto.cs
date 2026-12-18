@@ -1,5 +1,6 @@
 namespace SIMS.Models;
 
+// [DTO 1 HỌC LIỆU] Kèm môn + người đăng; FileName/FileType tính từ đường dẫn file để hiển thị.
 public sealed record MaterialItemDto(
     int MaterialId,
     string Title,

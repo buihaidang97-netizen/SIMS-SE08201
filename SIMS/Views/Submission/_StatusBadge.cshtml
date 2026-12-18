@@ -1,5 +1,8 @@
 @model StudentAssignmentItem
 @* Nhãn trạng thái bài tập phía sinh viên: Chưa nộp / Quá hạn / Đã nộp · Chờ chấm / Đã chấm X. *@
+@* [PARTIAL VIEW] dùng chung ở Views/Submission/Index.cshtml và Grades.cshtml.                    *@
+@* Thứ tự kiểm tra: chưa nộp (còn hạn -> vàng "Chưa nộp"; hết hạn/rời lớp -> đỏ "Quá hạn")          *@
+@*                  -> đã nộp + được xem điểm -> xanh "Đã chấm x/y" -> còn lại -> "Chờ chấm".       *@
 @if (!Model.HasSubmitted)
 {
     if (Model.IsOpen && Model.Row.IsEnrolled)

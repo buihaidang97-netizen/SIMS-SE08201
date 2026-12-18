@@ -1,5 +1,7 @@
 namespace SIMS.Models;
 
+// [DTO THÔNG TIN BÀI NỘP] Bài nộp + họ tên/mã SV/email (SubmissionRepository.GetInfoAsync).
+// FileName: tên file hiển thị; GradedFileName: tên tải về của bản đã vẽ chấm, vd "bai-lam-da-cham.pdf".
 public sealed record SubmissionInfoDto(
     int SubmissionId,
     int AssignmentId,

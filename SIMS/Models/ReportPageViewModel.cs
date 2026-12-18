@@ -1,5 +1,6 @@
 namespace SIMS.Models;
 
+// [VIEWMODEL TRANG BÁO CÁO] -> Views/Report/Index.cshtml: bộ lọc, tab, thẻ thống kê, biểu đồ, bảng.
 public sealed class ReportPageViewModel
 {
     public required ReportFilter Filter { get; init; }
